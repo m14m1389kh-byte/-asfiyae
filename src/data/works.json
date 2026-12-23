@@ -1,0 +1,151 @@
+[
+  {
+    "id": "work-001",
+    "slug": "preview-visual-01",
+    "title": "نمونه اثر تصویری ۰۱",
+    "categoryId": "image",
+    "type": "image",
+    "description": "متن پیش‌نمایش؛ با توضیح واقعی اثر جایگزین می‌شود.",
+    "longDescription": "این رکورد صرفاً نمونه‌ای برای نمایش ساختار صفحه جزئیات اثر است. توضیحات کامل، مشخصات پروژه، عوامل و سایر اطلاعات پس از دریافت محتوای واقعی از کارفرما در همین فیلدها ثبت می‌شود.",
+    "cover": "/assets/images/works/preview-01.webp",
+    "coverAlt": "تصویر پیش‌نمایش انتزاعی با نورهای آبی روی پس‌زمینه تیره",
+    "aspect": "16/9",
+    "media": [
+      {
+        "type": "image",
+        "src": "/assets/images/works/preview-01.webp",
+        "alt": "تصویر پیش‌نمایش انتزاعی با نورهای آبی روی پس‌زمینه تیره"
+      }
+    ],
+    "layout": "split",
+    "publishedAt": "2026-01-15",
+    "tags": ["پیش‌نمایش", "تصویر"],
+    "featured": true,
+    "published": true,
+    "isPlaceholder": true,
+    "order": 10
+  },
+  {
+    "id": "work-002",
+    "slug": "preview-glass-02",
+    "title": "نمونه اثر تصویری ۰۲",
+    "categoryId": "image",
+    "type": "image",
+    "description": "متن پیش‌نمایش؛ با توضیح واقعی اثر جایگزین می‌شود.",
+    "cover": "/assets/images/works/preview-02.webp",
+    "coverAlt": "تصویر پیش‌نمایش انتزاعی از قطعات شیشه‌ای یخی‌رنگ",
+    "aspect": "3/4",
+    "media": [
+      {
+        "type": "image",
+        "src": "/assets/images/works/preview-02.webp",
+        "alt": "تصویر پیش‌نمایش انتزاعی از قطعات شیشه‌ای یخی‌رنگ"
+      }
+    ],
+    "layout": "centered",
+    "publishedAt": "2026-01-10",
+    "tags": ["پیش‌نمایش"],
+    "featured": true,
+    "published": true,
+    "isPlaceholder": true,
+    "order": 20
+  },
+  {
+    "id": "work-003",
+    "slug": "preview-particles-03",
+    "title": "نمونه اثر تصویری ۰۳",
+    "categoryId": "image",
+    "type": "image",
+    "description": "متن پیش‌نمایش؛ با توضیح واقعی اثر جایگزین می‌شود.",
+    "cover": "/assets/images/works/preview-03.webp",
+    "coverAlt": "تصویر پیش‌نمایش انتزاعی از شبکه ذرات نورانی آبی",
+    "aspect": "1/1",
+    "media": [
+      {
+        "type": "image",
+        "src": "/assets/images/works/preview-03.webp",
+        "alt": "تصویر پیش‌نمایش انتزاعی از شبکه ذرات نورانی آبی"
+      }
+    ],
+    "layout": "centered",
+    "publishedAt": "2026-01-05",
+    "tags": ["پیش‌نمایش"],
+    "featured": true,
+    "published": true,
+    "isPlaceholder": true,
+    "order": 30
+  },
+  {
+    "id": "work-004",
+    "slug": "preview-flare-04",
+    "title": "نمونه اثر تصویری ۰۴",
+    "categoryId": "image",
+    "type": "image",
+    "description": "متن پیش‌نمایش؛ با توضیح واقعی اثر جایگزین می‌شود.",
+    "cover": "/assets/images/works/preview-04.webp",
+    "coverAlt": "تصویر پیش‌نمایش انتزاعی با نور آبی و ذرات نوری ملایم",
+    "aspect": "16/9",
+    "media": [
+      {
+        "type": "image",
+        "src": "/assets/images/works/preview-04.webp",
+        "alt": "تصویر پیش‌نمایش انتزاعی با نور آبی و ذرات نوری ملایم"
+      }
+    ],
+    "layout": "split",
+    "publishedAt": "2025-12-28",
+    "tags": ["پیش‌نمایش"],
+    "featured": true,
+    "published": true,
+    "isPlaceholder": true,
+    "order": 40
+  },
+  {
+    "id": "work-005",
+    "slug": "preview-wave-05",
+    "title": "نمونه اثر شنیداری ۰۵",
+    "categoryId": "audio",
+    "type": "audio",
+    "description": "متن پیش‌نمایش؛ با توضیح واقعی اثر جایگزین می‌شود. این رکورد ساختار صفحه آثار شنیداری را نمایش می‌دهد.",
+    "cover": "/assets/images/works/preview-05.webp",
+    "coverAlt": "تصویر پیش‌نمایش انتزاعی از موج‌های نورانی آبی",
+    "aspect": "3/4",
+    "media": [
+      {
+        "type": "image",
+        "src": "/assets/images/works/preview-05.webp",
+        "alt": "تصویر پیش‌نمایش انتزاعی از موج‌های نورانی آبی"
+      }
+    ],
+    "layout": "centered",
+    "publishedAt": "2025-12-20",
+    "tags": ["پیش‌نمایش", "شنیداری"],
+    "published": true,
+    "isPlaceholder": true,
+    "order": 50
+  },
+  {
+    "id": "work-006",
+    "slug": "preview-studio-06",
+    "title": "نمونه اثر ویدئویی ۰۶",
+    "categoryId": "video",
+    "type": "video",
+    "description": "متن پیش‌نمایش؛ با توضیح واقعی اثر جایگزین می‌شود. فایل ویدئوی واقعی پس از ارائه توسط کارفرما و از طریق میزبان ویدئوی معتبر اضافه می‌شود.",
+    "cover": "/assets/images/works/preview-06.webp",
+    "coverAlt": "تصویر پیش‌نمایش انتزاعی از سطح‌های هندسی با نور آبی",
+    "aspect": "16/9",
+    "media": [
+      {
+        "type": "image",
+        "src": "/assets/images/works/preview-06.webp",
+        "alt": "پوستر پیش‌نمایش برای اثر ویدئویی"
+      }
+    ],
+    "layout": "centered",
+    "publishedAt": "2025-12-15",
+    "tags": ["پیش‌نمایش", "ویدئو"],
+    "published": true,
+    "isPlaceholder": true,
+    "order": 60
+  }
+]

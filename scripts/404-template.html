@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>صفحه پیدا نشد | اصفیاء</title>
+    <style>
+      :root {
+        --primary: #55b9f5;
+        --deep: #1686d9;
+        --navy: #111d2b;
+        --bg: #f5f8fc;
+        --text: #172536;
+        --muted: #5a6b80;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: Vazirmatn, 'Segoe UI', Tahoma, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background-image: radial-gradient(
+            circle at 20% 20%,
+            rgba(85, 185, 245, 0.18),
+            transparent 45%
+          ),
+          radial-gradient(
+            circle at 80% 80%,
+            rgba(22, 134, 217, 0.12),
+            transparent 45%
+          );
+      }
+      .card {
+        max-width: 520px;
+        width: 100%;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        box-shadow: 0 18px 50px rgba(17, 29, 43, 0.1);
+        border-radius: 28px;
+        padding: 48px 32px;
+        text-align: center;
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+      .code {
+        font-size: 64px;
+        font-weight: 800;
+        line-height: 1;
+        background: linear-gradient(135deg, var(--primary), var(--deep));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        letter-spacing: 4px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 16px 0 8px;
+      }
+      p {
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.9;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 28px;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 22px;
+        border-radius: 999px;
+        text-decoration: none;
+        font-size: 14.5px;
+        font-weight: 600;
+        transition: transform 0.18s ease, box-shadow 0.18s ease,
+          background 0.18s ease;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--deep);
+        outline-offset: 3px;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: var(--navy);
+        box-shadow: 0 8px 24px rgba(85, 185, 245, 0.35);
+      }
+      .btn-primary:hover {
+        background: #6ac4f7;
+        transform: translateY(-1px);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid rgba(17, 29, 43, 0.16);
+      }
+      .btn-ghost:hover {
+        border-color: var(--deep);
+        color: var(--deep);
+      }
+      .brand {
+        margin-top: 28px;
+        font-size: 13px;
+        color: var(--muted);
+        letter-spacing: 2px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0b1420;
+          color: #e7f0f9;
+        }
+        .card {
+          background: rgba(17, 29, 43, 0.72);
+          border-color: rgba(85, 185, 245, 0.18);
+        }
+        p,
+        .brand {
+          color: #9fb0c3;
+        }
+        .btn-ghost {
+          color: #e7f0f9;
+          border-color: rgba(231, 240, 249, 0.24);
+        }
+        .btn-ghost:hover {
+          border-color: var(--primary);
+          color: var(--primary);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="code">۴۰۴</div>
+      <h1>صفحه‌ای پیدا نشد</h1>
+      <p>
+        آدرس واردشده وجود ندارد یا جابه‌جا شده است. می‌توانید از صفحه اصلی
+        به بخش‌های سایت بروید.
+      </p>
+      <div class="actions">
+        <a class="btn-primary" href="__BASE__">بازگشت به صفحه اصلی</a>
+        <a class="btn-ghost" href="__BASE__#/works">مشاهده آثار</a>
+      </div>
+      <div class="brand">ASFIYAE — اصفیاء</div>
+    </main>
+    <script>
+      (function () {
+        var BASE = '__BASE__';
+        var loc = window.location;
+        try {
+          var path = loc.pathname || '/';
+          var rest = path;
+          if (BASE !== '/') {
+            var baseNoSlash = BASE.replace(/\/+$/, '');
+            if (path === baseNoSlash) {
+              rest = '';
+            } else if (path.indexOf(BASE) === 0) {
+              rest = path.slice(BASE.length);
+            }
+          } else {
+            rest = path.replace(/^\//, '');
+          }
+          rest = rest.replace(/\/+$/, '').replace(/\.html?$/i, '');
+          // بازدید مستقیم از /404.html → همان صفحه 404 طراحی‌شده بماند
+          if (rest === '404') return;
+          // «ریشه سایت» دقیقاً همان صفحه اصلی است؛ 404 واقعی نیست
+          if (!rest || rest === 'index') {
+            if (loc.hash) return;
+            loc.replace(BASE);
+            return;
+          }
+          // مسیرهای بدون hash (مثلاً /works/slug) را به مسیر hash تبدیل کن
+          // تا مستقیم‌بازشدن آدرس‌ها به نتیجه درست برسد.
+          if (!loc.hash) {
+            loc.replace(BASE + '#/' + rest.replace(/^\/+/, '') + loc.search);
+          }
+        } catch (e) {
+          /* در صورت خطا همان صفحه 404 نمایش داده می‌شود */
+        }
+      })();
+    </script>
+  </body>
+</html>

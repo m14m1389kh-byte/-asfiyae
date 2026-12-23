@@ -1,0 +1,42 @@
+[
+  {
+    "id": "social-instagram",
+    "network": "اینستاگرام",
+    "url": "https://example.com/asfiyae-instagram",
+    "handle": "@example",
+    "icon": "instagram",
+    "enabled": true,
+    "isPlaceholder": true,
+    "order": 10
+  },
+  {
+    "id": "social-telegram",
+    "network": "تلگرام",
+    "url": "https://example.com/asfiyae-telegram",
+    "handle": "@example",
+    "icon": "telegram",
+    "enabled": true,
+    "isPlaceholder": true,
+    "order": 20
+  },
+  {
+    "id": "social-aparat",
+    "network": "آپارات",
+    "url": "https://example.com/asfiyae-aparat",
+    "handle": "example",
+    "icon": "aparat",
+    "enabled": true,
+    "isPlaceholder": true,
+    "order": 30
+  },
+  {
+    "id": "social-youtube",
+    "network": "یوتیوب",
+    "url": "https://example.com/asfiyae-youtube",
+    "handle": "@example",
+    "icon": "youtube",
+    "enabled": true,
+    "isPlaceholder": true,
+    "order": 40
+  }
+]

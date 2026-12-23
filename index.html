@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#55B9F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111D2B" media="(prefers-color-scheme: dark)" />
+    <title>اصفیاء | ASFIYAE</title>
+    <meta
+      name="description"
+      content="وب‌سایت رسمی گروه هنر رسانه‌ای اصفیاء (ASFIYAE)؛ نمایش آثار، پشت‌صحنه و راه‌های همکاری."
+    />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="اصفیاء | ASFIYAE" />
+    <meta property="og:title" content="اصفیاء | ASFIYAE" />
+    <meta
+      property="og:description"
+      content="وب‌سایت رسمی گروه هنر رسانه‌ای اصفیاء (ASFIYAE)."
+    />
+    <meta property="og:locale" content="fa_IR" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="اصفیاء | ASFIYAE" />
+    <meta
+      name="twitter:description"
+      content="وب‌سایت رسمی گروه هنر رسانه‌ای اصفیاء (ASFIYAE)."
+    />
+
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <script>
+      // اعمال تم ذخیره‌شده پیش از رندر اولیه برای جلوگیری از پرش بصری
+      (function () {
+        try {
+          var stored = localStorage.getItem('asfiyae-theme');
+          var theme =
+            stored === 'light' || stored === 'dark' || stored === 'system'
+              ? stored
+              : 'system';
+          var resolved =
+            theme === 'system'
+              ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : theme;
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.setAttribute('data-theme-pref', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div
+        style="
+          padding: 24px;
+          text-align: center;
+          font-family: Vazirmatn, Tahoma, sans-serif;
+        "
+      >
+        برای نمایش این وب‌سایت لطفاً JavaScript را در مرورگر خود فعال کنید.
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

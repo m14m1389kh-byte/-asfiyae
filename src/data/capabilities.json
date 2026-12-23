@@ -1,0 +1,30 @@
+[
+  {
+    "id": "cap-video",
+    "title": "تولید ویدئو",
+    "description": "متن پیش‌نمایش؛ فهرست توانمندی‌ها پس از تأیید کارفرما نهایی می‌شود.",
+    "isPlaceholder": true,
+    "order": 10
+  },
+  {
+    "id": "cap-motion",
+    "title": "موشن گرافیک",
+    "description": "متن پیش‌نمایش؛ فهرست توانمندی‌ها پس از تأیید کارفرما نهایی می‌شود.",
+    "isPlaceholder": true,
+    "order": 20
+  },
+  {
+    "id": "cap-photo",
+    "title": "عکاسی",
+    "description": "متن پیش‌نمایش؛ فهرست توانمندی‌ها پس از تأیید کارفرما نهایی می‌شود.",
+    "isPlaceholder": true,
+    "order": 30
+  },
+  {
+    "id": "cap-design",
+    "title": "طراحی گرافیک",
+    "description": "متن پیش‌نمایش؛ فهرست توانمندی‌ها پس از تأیید کارفرما نهایی می‌شود.",
+    "isPlaceholder": true,
+    "order": 40
+  }
+]

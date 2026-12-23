@@ -1,0 +1,6 @@
+[
+  { "id": "image", "label": "تصویر", "order": 10 },
+  { "id": "video", "label": "ویدئو", "order": 20 },
+  { "id": "audio", "label": "شنیداری", "order": 30 },
+  { "id": "other", "label": "سایر", "order": 40 }
+]

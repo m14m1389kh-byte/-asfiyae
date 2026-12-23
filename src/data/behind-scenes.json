@@ -1,0 +1,46 @@
+[
+  {
+    "id": "bs-001",
+    "slug": "preview-set-light",
+    "title": "پیش‌نمایش: نورپردازی پشت‌صحنه",
+    "cover": "/assets/images/behind-scenes/preview-01.webp",
+    "coverAlt": "تصویر پیش‌نمایش از پرتو نور آبی در فضای تاریک",
+    "aspect": "16/9",
+    "media": [
+      {
+        "type": "image",
+        "src": "/assets/images/behind-scenes/preview-01.webp",
+        "alt": "تصویر پیش‌نمایش از پرتو نور آبی در فضای تاریک"
+      }
+    ],
+    "description": "متن پیش‌نمایش؛ با توضیح واقعی روند تولید جایگزین می‌شود.",
+    "publishedAt": "2026-01-12",
+    "relatedWorkId": "work-001",
+    "tags": ["پیش‌نمایش"],
+    "published": true,
+    "isPlaceholder": true,
+    "order": 10
+  },
+  {
+    "id": "bs-002",
+    "slug": "preview-grid-surface",
+    "title": "پیش‌نمایش: فضای تولید",
+    "cover": "/assets/images/behind-scenes/preview-02.webp",
+    "coverAlt": "تصویر پیش‌نمایش از سطح تیره با بازتاب آبی",
+    "aspect": "4/3",
+    "media": [
+      {
+        "type": "image",
+        "src": "/assets/images/behind-scenes/preview-02.webp",
+        "alt": "تصویر پیش‌نمایش از سطح تیره با بازتاب آبی"
+      }
+    ],
+    "description": "متن پیش‌نمایش؛ با توضیح واقعی روند تولید جایگزین می‌شود.",
+    "publishedAt": "2026-01-08",
+    "relatedWorkId": "work-003",
+    "tags": ["پیش‌نمایش"],
+    "published": true,
+    "isPlaceholder": true,
+    "order": 20
+  }
+]
