@@ -43,6 +43,14 @@ jobs:
           if (!sitemap.includes('https://asfiyae.ir/')) throw new Error('Sitemap does not use the production domain');
           console.log('Validated required routes, titles, descriptions, language attributes, canonical URLs, robots.txt and sitemap.xml.');
           NODE
+      - name: Audit dependency vulnerabilities
+        run: |
+          set +e
+          npm audit --audit-level=high --json > npm-audit.json
+          audit_status=$?
+          set -e
+          node -e "const r=require('./npm-audit.json'); console.log(JSON.stringify({summary:r.metadata?.vulnerabilities ?? {}, packages:Object.entries(r.vulnerabilities ?? {}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable}))}, null, 2))"
+          exit "$audit_status"
       - name: Report generated asset sizes
         run: |
           echo "Total dist size:"; du -sh dist
