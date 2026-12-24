@@ -142,23 +142,40 @@ const l = fa
     const lit = Math.round(total * p);
     ruler.querySelectorAll('i').forEach((tick, i) => tick.classList.toggle('is-on', i < lit));
   };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(1);
-  else {
-    const t0 = performance.now();
+  // شمارش پس از تمام شدن لودینگ و محو شدن اسکلت شروع می‌شود
+  const count = () => {
+    set(0);
+    let t0 = 0;
     const tick = (now: number) => {
+      t0 ||= now + 600;
       const r = Math.min(1, Math.max(0, (now - t0) / 1800));
       set(1 - (1 - r) ** 3);
       if (r < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+  };
+  const root = document.documentElement;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(1);
+  else if (!root.classList.contains('loading')) count();
+  else {
+    const wait = new MutationObserver(() => {
+      if (root.classList.contains('loading')) return;
+      wait.disconnect();
+      count();
+    });
+    wait.observe(root, { attributeFilter: ['class'] });
   }
 
-  const line = document.querySelector<HTMLElement>('.ab-line')!;
+  // خط زمان: هر تکه از مرکز یک دایره تا مرکز دایره‌ی بعدی است
+  const items = [...document.querySelectorAll<HTMLElement>('.ab-line li')];
   const update = () => {
-    const box = line.getBoundingClientRect();
     const mark = innerHeight * 0.65;
-    line.style.setProperty('--p', String(Math.min(1, Math.max(0, (mark - box.top) / box.height))));
-    line.querySelectorAll('li').forEach((li) => li.classList.toggle('is-lit', li.getBoundingClientRect().top < mark));
+    items.forEach((li) => {
+      const box = li.getBoundingClientRect();
+      const passed = mark - box.top - parseFloat(getComputedStyle(li, '::before').top) - 8;
+      li.style.setProperty('--f', `${Math.min(box.height, Math.max(0, passed))}px`);
+      li.classList.toggle('is-lit', passed >= 0);
+    });
   };
   addEventListener('scroll', update, { passive: true });
   addEventListener('resize', update);
@@ -192,11 +209,12 @@ const l = fa
   .ab-quote { margin: 1rem 0 0; padding-inline-start: 1.25rem; border-inline-start: 3px solid var(--primary); font-size: clamp(1.2rem, 2.5vw, 1.6rem); font-weight: 700; line-height: 2; }
   .ab-text p { margin: 0 0 1rem; color: var(--muted); font-size: 1rem; line-height: 2.1; }
   .ab-line { position: relative; margin: 0; padding: 0; padding-inline-start: 2rem; list-style: none; }
-  .ab-line::before, .ab-line::after { content: ''; position: absolute; inset-inline-start: .35rem; top: .5rem; bottom: .5rem; width: 2px; background: var(--border); }
-  .ab-line::after { bottom: auto; height: calc(var(--p, 0) * (100% - 1rem)); background: var(--primary); }
-  .ab-line li { position: relative; padding-bottom: 2.5rem; opacity: .55; transition: opacity .4s; }
-  .ab-line li.is-lit { opacity: 1; }
-  .ab-line li::before { content: ''; position: absolute; z-index: 1; inset-inline-start: -2rem; top: .55rem; width: .8rem; height: .8rem; border: 2px solid var(--border); border-radius: 50%; background: var(--bg); }
+  /* --dot مرکز دایره از بالای هر مورد است؛ خط و دایره هر دو روی یک محور (۰٫۵rem) قرار می‌گیرند */
+  .ab-line li { --dot: 1.05rem; position: relative; padding-bottom: 2.5rem; }
+  .ab-line li > * { opacity: .55; transition: opacity .4s; }
+  .ab-line li.is-lit > * { opacity: 1; }
+  .ab-line li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: calc(-1.5rem - 1px); top: var(--dot); width: 2px; height: 100%; background: linear-gradient(var(--primary) var(--f, 0px), var(--border) var(--f, 0px)); }
+  .ab-line li::before { content: ''; position: absolute; z-index: 1; box-sizing: border-box; inset-inline-start: -2rem; top: calc(var(--dot) - .5rem); width: 1rem; height: 1rem; border: 2px solid var(--border); border-radius: 50%; background: var(--bg); }
   .ab-line li.is-lit::before { border-color: var(--primary); background: var(--primary); }
   .ab-line b { display: block; color: var(--primary); font-size: 1.5rem; font-weight: 900; }
   .ab-line p { margin: 0; color: var(--muted); }

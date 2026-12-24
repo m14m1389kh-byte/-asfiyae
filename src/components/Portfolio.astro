@@ -45,6 +45,8 @@ const groups = categories.map((c) => ({
 }));
 const Heading = mode === 'home' ? 'h2' : 'h1';
 const title = mode === 'favorites' ? t.favorites : t.works;
+// در صفحه‌ی خود نمونه‌کارها عنوان صفحه h1 است، پس عنوان بخش‌ها h2 می‌شود (ظاهر یکسان)
+const Sub = mode === 'home' ? 'h3' : 'h2';
 ---
 <section class="pf" id="portfolio" data-pf={mode} aria-labelledby="pf-title">
   <div class="wrap">
@@ -72,7 +74,7 @@ const title = mode === 'favorites' ? t.favorites : t.works;
       <div class="pf-group" data-group={g.id} data-title={g.title} hidden={mode === 'home' && gi > 0}>
         {g.sections.map((s) => (
           <div class="pf-section" data-section={s.tag}>
-            <h3>{g.title}{s.title && <span>{s.title}</span>}</h3>
+            <Sub class="pf-sub">{g.title}{s.title && <span>{s.title}</span>}</Sub>
             <ul class={`pf-grid pf-${s.shape}`}>
               {s.items.map((w) => (
                 <li class="pf-card" data-id={w.id} data-title={w.title} data-text={w.text} data-media={w.media} data-cover={w.cover} data-shape={s.shape} data-video={w.video ? '1' : ''} data-sample={w.sample ? '1' : ''}>

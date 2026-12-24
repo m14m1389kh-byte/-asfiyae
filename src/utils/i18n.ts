@@ -9,7 +9,7 @@ export const ui = {
   fa: {
     home: 'صفحه اصلی', works: 'نمونه‌کارها', allWorks: 'همه نمونه‌کارها', backstage: 'پشت صحنه',
     about: 'درباره ما', contact: 'ارتباط با ما', featured: 'آثار منتخب', latest: 'جدیدترین آثار',
-    order: 'سفارش پروژه', favorites: 'علاقه‌مندی‌ها', search: 'جستجو', searchTitle: 'جستجوی نمونه‌کارها',
+    order: 'سفارش پروژه', social: 'شبکه‌های اجتماعی', favorites: 'علاقه‌مندی‌ها', search: 'جستجو', searchTitle: 'جستجوی نمونه‌کارها',
     searchHint: 'عنوان، دسته‌بندی یا برچسب', searchPlaceholder: 'جستجو در نمونه‌کارها…',
     allCategories: 'همه دسته‌ها', category: 'دسته‌بندی', quickSearch: 'جستجوی سریع:',
     noResults: 'نتیجه‌ای پیدا نشد.', noWorks: 'هنوز اثری ثبت نشده است.',
@@ -22,7 +22,7 @@ export const ui = {
   en: {
     home: 'Home', works: 'Works', allWorks: 'All works', backstage: 'Behind the Scenes',
     about: 'About', contact: 'Contact', featured: 'Featured', latest: 'Latest works',
-    order: 'Order a project', favorites: 'Favorites', search: 'Search', searchTitle: 'Search works',
+    order: 'Order a project', social: 'Social media', favorites: 'Favorites', search: 'Search', searchTitle: 'Search works',
     searchHint: 'Title, category or tag', searchPlaceholder: 'Search works…',
     allCategories: 'All categories', category: 'Category', quickSearch: 'Quick search:',
     noResults: 'No results found.', noWorks: 'No works have been added yet.',

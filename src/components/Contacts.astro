@@ -1,6 +1,5 @@
 ---
 import site from '../../data/site.json';
-import social from '../../data/social-links.json';
 import type { Lang } from '../utils/i18n';
 
 // تا وقتی sample در site.json برابر true است، اطلاعات به‌صورت نمونه و بدون لینک نمایش داده می‌شود
@@ -23,5 +22,4 @@ const rows = [
       </div>
     ))}
   </dl>
-  <ul>{social.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener">{s.title[lang]}</a> : <button type="button" data-soon={fa ? 'به‌زودی' : 'Soon'}>{s.title[lang]}</button>}</li>)}</ul>
 </div>

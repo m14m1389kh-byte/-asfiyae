@@ -2,13 +2,14 @@
 import site from '../../data/site.json';
 import { asset, url, type Lang } from '../utils/i18n';
 const { lang } = Astro.props as { lang: Lang };
-const { light, dark } = site.logo;
+// نسخه‌ی کوچک لوگو برای هدر و فوتر (ارتفاع نمایش حداکثر ۳۶ پیکسل)
+const { light, dark } = site.logo.small;
 ---
-<a class="logo" href={url(lang, '#team')} aria-label={site.name[lang]}>
+<a class="logo" href={url(lang, '#team')}>
   {light && (
     <Fragment>
-      <img class:list={['logo-img', dark && 'logo-light']} src={asset(light)} alt="" width="369" height="400" />
-      {dark && <img class="logo-img logo-dark" src={asset(dark)} alt="" width="369" height="400" loading="lazy" />}
+      <img class:list={['logo-img', dark && 'logo-light']} src={asset(light)} alt="" width="111" height="120" />
+      {dark && <img class="logo-img logo-dark" src={asset(dark)} alt="" width="111" height="120" loading="lazy" />}
     </Fragment>
   )}
   <span class="logo-text">

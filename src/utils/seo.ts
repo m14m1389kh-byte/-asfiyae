@@ -37,6 +37,13 @@ export const pages: Record<string, { index: boolean; title?: Record<Lang, string
       en: 'Get in touch with ASFIYAE Media Group to order video, poster or AI video work.',
     },
   },
+  social: {
+    index: true,
+    description: {
+      fa: 'کانال‌ها و صفحه‌های گروه رسانه‌ای اصفیاء در ایتا، تلگرام، اینستاگرام، روبیکا و آپارات.',
+      en: 'ASFIYAE Media Group channels on Eitaa, Telegram, Instagram, Rubika and Aparat.',
+    },
+  },
   // صفحه‌های شخصی، خالی یا خطا ایندکس نمی‌شوند
   backstage: { index: false, description: { fa: 'بخش پشت صحنه‌ی گروه رسانه‌ای اصفیاء به‌زودی ساخته می‌شود.', en: 'The ASFIYAE behind-the-scenes section is coming soon.' } },
   favorites: { index: false, description: { fa: 'آثاری که در همین مرورگر نشان کرده‌اید.', en: 'Works you saved in this browser.' } },

@@ -1,3 +1,18 @@
 # Cloudflare Pages: فایل‌های _astro نام یکتا دارند و می‌توانند همیشه در کش بمانند
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# تصاویر ثابت: یک روز در کش، بعد بررسی دوباره
+/logo*.webp
+  Cache-Control: public, max-age=86400
+
+/seo/*
+  Cache-Control: public, max-age=86400
+
+# سرآیندهای امنیتی که اسکریپت‌ها و استایل‌های سایت را محدود نمی‌کنند
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'

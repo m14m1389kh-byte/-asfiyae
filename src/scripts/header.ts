@@ -98,7 +98,7 @@ const skeleton = $('.skel');
 if (skeleton) {
   const drop = () => {
     if (root.classList.contains('loading')) return false;
-    setTimeout(() => skeleton.remove(), 500);
+    setTimeout(() => skeleton.remove(), 1100);
     return true;
   };
   if (!drop()) {

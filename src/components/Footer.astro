@@ -31,7 +31,7 @@ const showCta = page !== 'about' && page !== 'contact';
     </div>
     <nav aria-label={t.quickAccess}>
       <h2>{t.quickAccess}</h2>
-      {(['works', 'backstage', 'about', 'contact'] as const).map((p) => <a href={url(lang, `${p}/`)}>{t[p]}</a>)}
+      {(['works', 'backstage', 'about', 'social', 'contact'] as const).map((p) => <a href={url(lang, `${p}/`)}>{t[p]}</a>)}
     </nav>
     <div>
       <h2>{t.categories}</h2>

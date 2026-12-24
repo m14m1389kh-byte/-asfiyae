@@ -11,12 +11,13 @@ const canvas = section.querySelector<HTMLCanvasElement>('.lab-canvas')!;
 const items: Item[] = JSON.parse(section.querySelector('.lab-data')!.textContent!);
 const modal = document.querySelector<HTMLDialogElement>('#lab-modal')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const previews: string[] = [];
+// تصویر کارت‌های جایگزین؛ خروجی JPEG فقط هنگام باز شدن پنجره ساخته می‌شود چون گران است
+const previews: HTMLCanvasElement[] = [];
 
 function openItem(i: number) {
   const item = items[i];
   const img = modal.querySelector('img')!;
-  img.src = item.image || previews[i] || '';
+  img.src = item.image || previews[i]?.toDataURL('image/jpeg', 0.85) || '';
   img.hidden = !img.getAttribute('src');
   img.alt = item.title;
   modal.querySelector('h2')!.textContent = item.title;
@@ -46,17 +47,54 @@ skip.addEventListener('click', () => {
 const root = document.documentElement;
 // وقتی مخاطب به سایت رسید، ورودی برداشته می‌شود تا دوباره به آن برنگردد
 const team = document.getElementById('team');
+// فقط پس از ایستادن اسکرول و وقتی بخش لوگو به جای نهایی‌اش رسیده؛ جای دیده‌شده‌ی صفحه تغییر نمی‌کند
 function leave() {
   if (!team || root.classList.contains('lab-done')) return;
   const before = team.getBoundingClientRect().top;
-  // گالری در این نقطه محو شده است؛ لازم نیست مخاطب دقیقاً تا لبه اسکرول کند
-  if (before > innerHeight * 0.35) return;
+  const rest = parseFloat(getComputedStyle(team.closest('main')!).paddingTop); // جای آن بدون ورودی: زیر هدر
+  if (before > rest + 1) return;
   root.classList.add('lab-done');
   root.classList.remove('intro');
-  scrollTo({ top: 0, behavior: 'instant' }); // ابتدای سایت، همان بخش لوگو
-  removeEventListener('scroll', leave);
+  // ارتفاع ورودی که حذف شد از اسکرول کم می‌شود تا هیچ پرشی دیده نشود
+  scrollBy({ top: team.getBoundingClientRect().top - before, behavior: 'instant' });
+  removeEventListener('scroll', settle);
 }
-addEventListener('scroll', leave, { passive: true });
+// وقتی بخش لوگو با اسکرول بالا آمد و اسکرول ایستاد، خیلی نرم تا وسط صفحه می‌لغزد
+let idle = 0, glideFrame = 0, touching = false;
+function glide() {
+  if (!team || touching || modal.open || reduced || root.classList.contains('lab-done') || root.classList.contains('loading')) return leave();
+  const rest = parseFloat(getComputedStyle(team.closest('main')!).paddingTop);
+  const distance = team.getBoundingClientRect().top - rest; // منفی یعنی از وسط رد شده
+  // دست‌کم یک‌پنجم لوگو باید دیده شود؛ وگرنه مخاطب هنوز در گالری است یا از لوگو گذشته
+  const logo = team.querySelector('.team-logo')!.getBoundingClientRect();
+  const visible = Math.min(logo.bottom, innerHeight) - Math.max(logo.top, rest);
+  if (Math.abs(distance) <= 1 || visible < logo.height * 0.2) return leave();
+  const from = scrollY, duration = Math.min(1800, 800 + Math.abs(distance) * 1.8);
+  let start = 0;
+  const frame = (now: number) => {
+    start ||= now;
+    const r = clamp((now - start) / duration);
+    const eased = r < 0.5 ? 4 * r ** 3 : 1 - (-2 * r + 2) ** 3 / 2; // شروع و پایان آرام
+    scrollTo({ top: from + distance * eased, behavior: 'instant' });
+    glideFrame = r < 1 ? requestAnimationFrame(frame) : 0;
+  };
+  glideFrame = requestAnimationFrame(frame);
+}
+function settle(delay = 200) {
+  clearTimeout(idle);
+  if (!glideFrame) idle = window.setTimeout(glide, delay);
+  else idle = window.setTimeout(() => !glideFrame && leave(), 200);
+}
+// هر دخالت مخاطب حرکت خودکار را متوقف می‌کند؛ اگر بعدش کاری نکند، دوباره فعال می‌شود
+function halt() {
+  cancelAnimationFrame(glideFrame);
+  glideFrame = 0;
+  settle(700);
+}
+addEventListener('scroll', () => settle(), { passive: true });
+for (const type of ['wheel', 'pointerdown', 'keydown']) addEventListener(type, halt, { passive: true });
+addEventListener('touchstart', () => { touching = true; halt(); }, { passive: true });
+for (const type of ['touchend', 'touchcancel']) addEventListener(type, () => { touching = false; settle(700); }, { passive: true });
 function chrome() {
   if (root.classList.contains('lab-done')) return;
   const p = progress();
@@ -94,7 +132,7 @@ function placeholder(item: Item, i: number) {
   g.font = "800 54px 'Peyda', sans-serif"; g.fillText(item.title, 256, 330);
   g.font = "400 28px 'Peyda', sans-serif"; g.fillStyle = 'rgb(255 255 255 / .75)';
   g.fillText([item.meta, section.dataset.placeholder].filter(Boolean).join(' · '), 256, 390);
-  previews[i] = c.toDataURL('image/jpeg', 0.85);
+  previews[i] = c;
   return new CanvasTexture(c);
 }
 
@@ -259,7 +297,8 @@ async function init() {
   function frame(now: number) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    const scrolled = scrollY - lastScroll;
+    // سقف دارد تا پس از یک مکث کوتاه مرورگر، استوانه ناگهان نچرخد
+    const scrolled = Math.max(-120, Math.min(120, scrollY - lastScroll));
     lastScroll = scrollY;
     if (!reduced) velocity += scrolled * 0.00012;
     velocity *= Math.pow(0.04, dt);
@@ -279,11 +318,26 @@ async function init() {
     bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5));
     if (progress() < 0.985) renderer.render(scene, camera);
   }
-  new IntersectionObserver(([entry]) => {
+  // پشت صفحه‌ی لودینگ چیزی دیده نمی‌شود؛ تا برداشته شدنش حلقه‌ی رندر اجرا نمی‌شود
+  let onScreen = false;
+  const run = () => {
     last = performance.now();
     lastScroll = scrollY;
-    renderer.setAnimationLoop(entry.isIntersecting ? frame : null);
+    renderer.setAnimationLoop(onScreen && !root.classList.contains('loading') ? frame : null);
+  };
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    run();
   }).observe(section);
+  if (root.classList.contains('loading')) {
+    const wait = new MutationObserver(() => {
+      if (root.classList.contains('loading')) return;
+      wait.disconnect();
+      run();
+    });
+    wait.observe(root, { attributeFilter: ['class'] });
+  }
+  frame(performance.now()); // یک فریم آماده‌سازی، تا کارت‌ها پیش از کنار رفتن لودینگ ساخته شده باشند
   section.classList.add('is-ready');
 }
 
