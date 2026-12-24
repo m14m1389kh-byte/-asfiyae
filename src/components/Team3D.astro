@@ -30,6 +30,6 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
       if (!entry.isIntersecting) return;
       observer.disconnect();
       import('../scripts/logo3d');
-    }, { rootMargin: '100% 0px' }).observe(host);
+    }, { rootMargin: '0px' }).observe(host);
   }
 </script>
