@@ -45,6 +45,10 @@ skip.addEventListener('click', () => {
   next.focus({ preventScroll: true });
 });
 const root = document.documentElement;
+// ورودی پس از رسیدن به سایت دیگر برنمی‌گردد: شنونده‌ها برداشته و حافظه‌ی گالری آزاد می‌شود
+const intro = new AbortController();
+const listen = { passive: true, signal: intro.signal };
+let release = () => {};
 // وقتی مخاطب به سایت رسید، ورودی برداشته می‌شود تا دوباره به آن برنگردد
 const team = document.getElementById('team');
 // فقط پس از ایستادن اسکرول و وقتی بخش لوگو به جای نهایی‌اش رسیده؛ جای دیده‌شده‌ی صفحه تغییر نمی‌کند
@@ -57,7 +61,10 @@ function leave() {
   root.classList.remove('intro');
   // ارتفاع ورودی که حذف شد از اسکرول کم می‌شود تا هیچ پرشی دیده نشود
   scrollBy({ top: team.getBoundingClientRect().top - before, behavior: 'instant' });
-  removeEventListener('scroll', settle);
+  intro.abort();
+  // در وقت بیکاری مرورگر، تا رسیدن به سایت مکثی نداشته باشد
+  if (window.requestIdleCallback) requestIdleCallback(() => release(), { timeout: 4000 });
+  else setTimeout(release, 2000);
 }
 // وقتی بخش لوگو با اسکرول بالا آمد و اسکرول ایستاد، خیلی نرم تا وسط صفحه می‌لغزد
 let idle = 0, glideFrame = 0, touching = false;
@@ -91,10 +98,10 @@ function halt() {
   glideFrame = 0;
   settle(700);
 }
-addEventListener('scroll', () => settle(), { passive: true });
-for (const type of ['wheel', 'pointerdown', 'keydown']) addEventListener(type, halt, { passive: true });
-addEventListener('touchstart', () => { touching = true; halt(); }, { passive: true });
-for (const type of ['touchend', 'touchcancel']) addEventListener(type, () => { touching = false; settle(700); }, { passive: true });
+addEventListener('scroll', () => settle(), listen);
+for (const type of ['wheel', 'pointerdown', 'keydown']) addEventListener(type, halt, listen);
+addEventListener('touchstart', () => { touching = true; halt(); }, listen);
+for (const type of ['touchend', 'touchcancel']) addEventListener(type, () => { touching = false; settle(700); }, listen);
 function chrome() {
   if (root.classList.contains('lab-done')) return;
   const p = progress();
@@ -110,8 +117,8 @@ function chrome() {
 }
 if (reduced) section.classList.add('is-static');
 else {
-  addEventListener('scroll', chrome, { passive: true });
-  addEventListener('resize', chrome);
+  addEventListener('scroll', chrome, listen);
+  addEventListener('resize', chrome, listen);
   chrome();
 }
 
@@ -174,6 +181,7 @@ async function init() {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   await Promise.all([800, 400].map((w) => document.fonts.load(`${w} 54px Peyda`, 'آ A'))).catch(() => {});
+  if (root.classList.contains('lab-done')) return renderer.dispose();
 
   const RADIUS = 9, COLS = 18, ROWS = 6; // ۱۰۸ کارت
   const step = (Math.PI * 2 * RADIUS) / 22; // اندازه‌ی کارت، مستقل از تعداد
@@ -245,7 +253,8 @@ async function init() {
     camera.position.z = baseZ;
     camera.updateProjectionMatrix();
   }
-  new ResizeObserver(resize).observe(canvas);
+  const sizeWatch = new ResizeObserver(resize);
+  sizeWatch.observe(canvas);
   resize();
 
   let spin = 0, velocity = 0, shown = progress(), last = performance.now(), lastScroll = scrollY;
@@ -303,7 +312,8 @@ async function init() {
     if (!reduced) velocity += scrolled * 0.00012;
     velocity *= Math.pow(0.04, dt);
     if (!drag && !modal.open) spin += (reduced ? 0 : 0.09 * dt) + velocity * dt * 8;
-    shown += (progress() - shown) * (reduced ? 1 : 1 - Math.pow(0.0006, dt));
+    const at = progress(); // یک بار خوانده می‌شود
+    shown += (at - shown) * (reduced ? 1 : 1 - Math.pow(0.0006, dt));
     const turn = reduced ? 0 : clamp(shown / 0.7);
     const fly = reduced ? 0 : ease(clamp((shown - 0.6) / 0.36));
     drum.position.y = (turn * 2 - 1) * rowStep; // حرکت از پایین به بالا
@@ -316,7 +326,7 @@ async function init() {
       m.position.y = u.y + (reduced ? 0 : Math.sin(now * 0.0006 + u.phase) * 0.28);
     }
     bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5));
-    if (progress() < 0.985) renderer.render(scene, camera);
+    if (at < 0.985) renderer.render(scene, camera);
   }
   // پشت صفحه‌ی لودینگ چیزی دیده نمی‌شود؛ تا برداشته شدنش حلقه‌ی رندر اجرا نمی‌شود
   let onScreen = false;
@@ -325,10 +335,11 @@ async function init() {
     lastScroll = scrollY;
     renderer.setAnimationLoop(onScreen && !root.classList.contains('loading') ? frame : null);
   };
-  new IntersectionObserver(([entry]) => {
+  const viewWatch = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
     run();
-  }).observe(section);
+  });
+  viewWatch.observe(section);
   if (root.classList.contains('loading')) {
     const wait = new MutationObserver(() => {
       if (root.classList.contains('loading')) return;
@@ -339,6 +350,18 @@ async function init() {
   }
   frame(performance.now()); // یک فریم آماده‌سازی، تا کارت‌ها پیش از کنار رفتن لودینگ ساخته شده باشند
   section.classList.add('is-ready');
+  release = () => {
+    viewWatch.disconnect();
+    sizeWatch.disconnect();
+    renderer.setAnimationLoop(null);
+    materials.forEach((m) => { m.uniforms.uMap.value?.dispose(); m.dispose(); });
+    geometry.dispose();
+    drum.clear();
+    meshes.length = 0;
+    previews.length = 0;
+    renderer.setSize(1, 1, false); // بافر تمام‌صفحه‌ی بوم کوچک می‌شود
+    renderer.dispose();
+  };
 }
 
 init().catch(() => section.classList.add('no-webgl'));

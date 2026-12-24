@@ -68,6 +68,8 @@ const type = page === '' ? 'home' : 'mirror';
           const css = getComputedStyle(el);
           if (css.display === 'none' || css.visibility === 'hidden' || el.matches('dialog:not([open]), .skip, script, style')) return;
           const rect = el.getBoundingClientRect();
+          // بخش‌های کاملاً پایین‌تر از صفحه پیمایش نمی‌شوند
+          if (rect.height && rect.top >= innerHeight && css.position !== 'fixed') return;
           const image = css.backgroundImage !== 'none';
           const filled = image || solid(css.backgroundColor);
           const bordered = parseFloat(css.borderTopWidth) > 0 && solid(css.borderTopColor);
@@ -99,7 +101,8 @@ const type = page === '' ? 'home' : 'mirror';
       addEventListener('DOMContentLoaded', () => { draw(); document.fonts.ready.then(draw); });
       // پس از انیمیشن‌های ورود صفحه و تغییر اندازه دوباره اندازه‌گیری می‌شود
       addEventListener('load', () => { draw(); setTimeout(draw, 1200); });
-      addEventListener('resize', draw);
+      let queued = 0;
+      addEventListener('resize', () => { queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); });
     })();
   </script>
 )}
