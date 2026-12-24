@@ -1,0 +1,56 @@
+---
+import Base from '../../layouts/Base.astro';
+import social from '../../../data/social-links.json';
+import { icons } from '../../utils/social-icons';
+import { langs, ui, url, type Lang } from '../../utils/i18n';
+
+export const getStaticPaths = () => langs.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Lang;
+const fa = lang === 'fa';
+const about: Record<string, Record<Lang, string>> = {
+  eitaa: { fa: 'خبرها و کارهای تازه‌ی گروه در کانال ایتا.', en: 'News and new work on our Eitaa channel.' },
+  telegram: { fa: 'ویدیوها و پوسترها در کانال تلگرام.', en: 'Videos and posters on our Telegram channel.' },
+  instagram: { fa: 'گزیده‌ی تصویرها و ریلزها در اینستاگرام.', en: 'Selected images and reels on Instagram.' },
+  rubika: { fa: 'دنبال کردن گروه در روبیکا.', en: 'Follow us on Rubika.' },
+  aparat: { fa: 'تماشای ویدیوهای گروه در آپارات.', en: 'Watch our videos on Aparat.' },
+};
+---
+<Base lang={lang} page="social" title={ui[lang].social}>
+  <section class="sp">
+    <div class="wrap">
+      <header class="sp-head">
+        <p class="sp-label" dir="ltr">SOCIAL</p>
+        <h1>{ui[lang].social}</h1>
+        <p>{fa ? 'گروه رسانه‌ای اصفیاء را در شبکه‌ای که راحت‌ترید دنبال کنید.' : 'Follow ASFIYAE Media Group wherever you prefer.'}</p>
+      </header>
+      <ul class="sp-grid">
+        {social.map((s) => (
+          <li class="soc-card">
+            <span class="sp-icon"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.id]} /></span>
+            <h2>{s.title[lang]}</h2>
+            <p>{about[s.id]?.[lang]}</p>
+            {s.url
+              ? <a class="btn" href={s.url} target="_blank" rel="noopener noreferrer">{fa ? 'ورود به کانال' : 'Open channel'}</a>
+              : <button type="button" class="btn btn-ghost" data-soon={fa ? 'نشانی به‌زودی اضافه می‌شود' : 'Link coming soon'}>{fa ? 'دنبال کردن' : 'Follow'}</button>}
+          </li>
+        ))}
+      </ul>
+      <p class="sp-contact">{fa ? 'برای سفارش کار، مستقیم پیام دهید:' : 'To order work, message us directly:'} <a class="btn" href={url(lang, 'contact/')}>{ui[lang].contact}</a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sp { padding-block: clamp(3rem, 8vw, 6rem); }
+  .sp-head { margin-bottom: 2.5rem; text-align: center; }
+  .sp-label { margin: 0; color: var(--primary); font-size: .7rem; font-weight: 700; letter-spacing: .3em; }
+  h1 { margin: .5rem 0; font-size: clamp(2rem, 5vw, 3rem); font-weight: 900; line-height: 1.5; }
+  .sp-head > p:last-child { margin: 0; color: var(--muted); }
+  .sp-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+  .sp-grid li { display: flex; flex-direction: column; align-items: center; gap: .75rem; width: min(100%, 20rem); padding: 2rem 1.5rem 1.5rem; border: 1px solid var(--border); border-radius: 1.5rem; text-align: center; }
+  .sp-icon { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 1.4rem; background: var(--grad); color: #fff; }
+  svg { width: 2.2rem; height: 2.2rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  h2 { margin: 0; font-size: 1.25rem; }
+  .sp-grid p { flex: 1; margin: 0; color: var(--muted); font-size: .9rem; }
+  .sp-contact { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem; margin: 3rem 0 0; }
+</style>

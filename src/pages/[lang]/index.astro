@@ -1,6 +1,5 @@
 ---
 import Base from '../../layouts/Base.astro';
-import SocialSection from '../../components/SocialSection.astro';
 import Portfolio from '../../components/Portfolio.astro';
 import Team3D from '../../components/Team3D.astro';
 import LabGallery from '../../components/LabGallery.astro';
@@ -12,5 +11,4 @@ const lang = Astro.params.lang as Lang;
   <LabGallery lang={lang} />
   <Team3D lang={lang} />
   <Portfolio lang={lang} mode="home" />
-  <SocialSection lang={lang} />
 </Base>

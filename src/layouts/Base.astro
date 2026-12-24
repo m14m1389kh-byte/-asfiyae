@@ -42,7 +42,7 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
         if (home || internal || type === 'reload' || type === 'back_forward') document.documentElement.classList.add('lab-done');
       })();
     </script>
-    {/* اسکلت لودینگ فقط با جاوااسکریپت؛ حداکثر پس از ۴ ثانیه برداشته می‌شود */}
+    {/* اسکلت لودینگ فقط با جاوااسکریپت؛ ۳ ثانیه می‌ماند (ورود به صفحه‌ی اصلی ۵ ثانیه) (اگر صفحه دیرتر بار شود، حداکثر ۸ ثانیه) */}
     {/* ورودی چرخان لودینگ درصدی خودش را دارد (Skeleton.astro) */}
     <script is:inline>
       (() => {
@@ -53,8 +53,10 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
           if (document.querySelector('.skel-loader') && !root.classList.contains('lab-done')) return;
           root.classList.remove('loading');
         };
-        addEventListener('load', () => setTimeout(done, Math.max(0, 450 - (performance.now() - start))), { once: true });
-        setTimeout(done, 4000);
+        // بازگشت داخلی به صفحه‌ی اصلی اسکلت دیده‌شدنی ندارد، پس معطل نمی‌شود
+        const wait = () => (document.querySelector('.skel-home') && root.classList.contains('lab-done') ? 450 : 3000);
+        addEventListener('load', () => setTimeout(done, Math.max(0, wait() - (performance.now() - start))), { once: true });
+        setTimeout(done, 8000);
       })();
     </script>
   </head>
@@ -72,6 +74,7 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
     <script>
       import '../scripts/header';
       import '../scripts/net';
+      import '../scripts/scroll';
     </script>
   </body>
 </html>

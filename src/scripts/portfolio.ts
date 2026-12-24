@@ -80,7 +80,7 @@ function show(i: number) {
   at = (i + list.length) % list.length;
   const { title, text, media, cover, shape, video, sample } = list[at].dataset;
   one('#pf-viewer-title').textContent = title!;
-  one('.pf-crumb').textContent = [list[at].closest<HTMLElement>('.pf-group')!.dataset.title, list[at].closest('.pf-section')!.querySelector('h3 span')?.textContent].filter(Boolean).join(' / ');
+  one('.pf-crumb').textContent = [list[at].closest<HTMLElement>('.pf-group')!.dataset.title, list[at].closest('.pf-section')!.querySelector('.pf-sub span')?.textContent].filter(Boolean).join(' / ');
   one('.pf-text').textContent = text!;
   frame.className = `pf-frame pf-${shape}`;
   let el: HTMLElement;

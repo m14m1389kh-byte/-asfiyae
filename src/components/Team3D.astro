@@ -22,9 +22,12 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
 </section>
 
 <script>
-  // کتابخانه‌ی سه‌بعدی فقط وقتی لوگو نزدیک دید است بارگذاری می‌شود
+  // هنگام ورود، لوگو پشت صفحه‌ی لودینگ ساخته می‌شود تا وسط اسکرول گالری مکث و پرش نسازد؛
+  // در بقیه‌ی حالت‌ها فقط وقتی نزدیک دید است بارگذاری می‌شود
   const host = document.querySelector('[data-logo3d]');
-  if (host) {
+  const root = document.documentElement;
+  if (host && root.classList.contains('loading') && !root.classList.contains('lab-done')) import('../scripts/logo3d');
+  else if (host) {
     new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();

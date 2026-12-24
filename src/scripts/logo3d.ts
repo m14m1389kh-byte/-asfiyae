@@ -7,6 +7,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import logo from '../../data/logo-shape.json';
 
 const MAX = Math.PI / 6; // حداکثر ۳۰ درجه
+const FOLLOW = 0.25; // دنبال کردن موس: یک‌چهارم دامنه، یعنی حداکثر ۷٫۵ درجه
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
 // لوگوی لعابی: رویه‌ی براق با گرادینت آبی، پخ گرد و پهلوی فلزی سرمه‌ای
@@ -91,8 +92,8 @@ function init(host: HTMLElement) {
   const draw = (now: number) => {
     // روی صفحه‌ی لمسی و وقتی لمس نمی‌شود، تاب آرام
     const idle = !fine && now - moved > 3000;
-    const x = idle ? Math.sin(now * 0.0007) * 0.5 : tx;
-    const y = idle ? Math.sin(now * 0.0005) * 0.2 : ty;
+    const x = idle ? Math.sin(now * 0.0007) * 0.5 : tx * FOLLOW;
+    const y = idle ? Math.sin(now * 0.0005) * 0.2 : ty * FOLLOW;
     model.rotation.y += (x * MAX - model.rotation.y) * 0.08;
     model.rotation.x += (y * MAX - model.rotation.x) * 0.08;
     model.position.y = Math.sin(now * 0.001) * 0.16;
