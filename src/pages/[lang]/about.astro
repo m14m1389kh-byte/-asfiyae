@@ -137,10 +137,12 @@ const l = fa
   const ruler = dial.querySelector('.ab-ruler')!;
   const total = Math.max(48, Math.ceil(days / 7.6));
   for (let i = 0; i < total; i++) ruler.append(document.createElement('i'));
+  const ticks = ruler.querySelectorAll('i');
   const set = (p: number) => {
-    counters.forEach((c) => (c.textContent = format.format(Math.round(days * p))));
+    const value = format.format(Math.round(days * p));
+    counters.forEach((c) => c.textContent !== value && (c.textContent = value));
     const lit = Math.round(total * p);
-    ruler.querySelectorAll('i').forEach((tick, i) => tick.classList.toggle('is-on', i < lit));
+    ticks.forEach((tick, i) => tick.classList.toggle('is-on', i < lit));
   };
   // شمارش پس از تمام شدن لودینگ و محو شدن اسکلت شروع می‌شود
   const count = () => {
@@ -168,17 +170,21 @@ const l = fa
 
   // خط زمان: هر تکه از مرکز یک دایره تا مرکز دایره‌ی بعدی است
   const items = [...document.querySelectorAll<HTMLElement>('.ab-line li')];
+  // جای دایره در هر مورد ثابت است؛ فقط با تغییر اندازه دوباره خوانده می‌شود
+  let offsets: number[] = [];
+  const measure = () => (offsets = items.map((li) => parseFloat(getComputedStyle(li, '::before').top) + 8));
   const update = () => {
     const mark = innerHeight * 0.65;
-    items.forEach((li) => {
+    items.forEach((li, i) => {
       const box = li.getBoundingClientRect();
-      const passed = mark - box.top - parseFloat(getComputedStyle(li, '::before').top) - 8;
+      const passed = mark - box.top - offsets[i];
       li.style.setProperty('--f', `${Math.min(box.height, Math.max(0, passed))}px`);
       li.classList.toggle('is-lit', passed >= 0);
     });
   };
   addEventListener('scroll', update, { passive: true });
-  addEventListener('resize', update);
+  addEventListener('resize', () => { measure(); update(); });
+  measure();
   update();
 </script>
 

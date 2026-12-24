@@ -532,3 +532,6 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 
 /* کارت‌های صفحه‌ی شبکه‌های اجتماعی: بالا آمدن و برگشت نرم */
 :root body .sp-grid .soc-card { transition: transform .8s cubic-bezier(.4, 0, .2, 1), box-shadow .8s cubic-bezier(.4, 0, .2, 1), border-color .6s ease; }
+
+/* جداسازی محاسبه‌ی چیدمان و رسم لایه‌های تمام‌صفحه؛ بدون تغییر ظاهر (هر دو از قبل overflow: hidden دارند) */
+.skel, .net-glow { contain: strict; }
