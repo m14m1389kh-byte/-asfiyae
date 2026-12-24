@@ -30,8 +30,8 @@ const button = `<g class="bot-head"><g class="bot-antenna"><path d="M12 7V4.6" /
   <button type="button" class="as-launch btn" aria-expanded="false" aria-controls="as-panel" aria-label={name}>
     <svg class="as-robot" viewBox="0 0 24 24" aria-hidden="true" set:html={button} />
     <svg class="as-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-    <span class="as-badge" aria-hidden="true"></span>
   </button>
+  <span class="as-online" aria-hidden="true" title={fa ? 'ربات آنلاین است' : 'The assistant is online'}></span>
   <section class="as-panel" id="as-panel" role="dialog" aria-labelledby="as-title" hidden>
     <header class="as-head">
       <div class="as-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={robot} /></div>
@@ -51,12 +51,5 @@ const button = `<g class="bot-head"><g class="bot-antenna"><path d="M12 7V4.6" /
 <script>
   const host = document.querySelector<HTMLElement>('[data-assistant]')!;
   const launch = host.querySelector<HTMLButtonElement>('.as-launch')!;
-  // علامت اعلان تا اولین باز شدن پنجره (در همان بازدید) می‌ماند
-  const badge = host.querySelector<HTMLElement>('.as-badge')!;
-  try { badge.hidden = sessionStorage.getItem('as-seen') === '1'; } catch {}
-  launch.addEventListener('click', () => {
-    badge.hidden = true;
-    try { sessionStorage.setItem('as-seen', '1'); } catch {}
-  });
   launch.addEventListener('click', () => import('../scripts/assistant').then((m) => m.start(host)), { once: true });
 </script>

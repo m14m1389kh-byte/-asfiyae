@@ -590,8 +590,11 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 :root body .as-launch .as-robot { width: 2.5rem; height: 2.5rem; overflow: visible; }
 .as svg .as-eye { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: as-blink 5s infinite; }
 .as svg .as-lid { transform-box: fill-box; transform-origin: center; animation: as-blink 5s infinite; }
-.as-badge { position: absolute; top: -.1rem; inset-inline-start: -.1rem; width: 1rem; height: 1rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; animation: as-glow 1.4s ease-in-out infinite; pointer-events: none; }
-.as-badge[hidden] { display: none; }
+/* دایره‌ی سبز «آنلاین» کنار دکمه‌ی شناور؛ همراه پرش دکمه جابه‌جا نمی‌شود */
+.as-online { position: fixed; z-index: 60; inset-inline-end: calc(max(1rem, env(safe-area-inset-right)) + 4.35rem); bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 1.4rem); width: .95rem; height: .95rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; animation: as-glow 1.4s ease-in-out infinite; pointer-events: none; transition: opacity .4s, visibility .4s; }
+.as-online::after { content: ''; position: absolute; inset: -2px; border: 2px solid #2bff88; border-radius: inherit; animation: as-online 1.8s ease-out infinite; }
+.as.is-open .as-online, :root:is(.intro, .loading) body .as:not(.is-open) .as-online { opacity: 0; visibility: hidden; }
+@keyframes as-online { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
 .as.is-open .as-x { opacity: 1; transform: none; }
 /* همان دکمه‌ی اصلی سایت (گرادیان و برق شیشه)؛ برای جلب توجه فقط موج و پرش دارد */
 .as-launch::before, .as-launch::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--primary); border-radius: inherit; opacity: 0; animation: as-ping 2.4s ease-out infinite; pointer-events: none; }
