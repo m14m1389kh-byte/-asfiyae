@@ -535,3 +535,35 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 
 /* جداسازی محاسبه‌ی چیدمان و رسم لایه‌های تمام‌صفحه؛ بدون تغییر ظاهر (هر دو از قبل overflow: hidden دارند) */
 .skel, .net-glow { contain: strict; }
+
+/* ---------- دستیار اصفیاء ---------- */
+.as-launch { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 3.5rem; height: 3.5rem; padding: 0; border: 1px solid rgb(255 255 255 / .4); border-radius: 50%; background: var(--grad); color: #fff; box-shadow: 0 14px 30px -10px rgb(30 64 175 / .7); transition: transform .3s cubic-bezier(.22, 1, .36, 1), opacity .4s, visibility .4s; }
+.as-launch:hover { transform: translateY(-3px); }
+.as svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* هنگام لودینگ و گالری ورودی دیده نمی‌شود تا چیزی را نپوشاند */
+:is(html.intro, html.loading) .as:not(.is-open) .as-launch { opacity: 0; visibility: hidden; }
+.as-panel { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.25rem); display: flex; flex-direction: column; width: min(23rem, calc(100vw - 2rem)); height: min(34rem, calc(100dvh - var(--header) - 6.5rem)); overflow: hidden; border: 1px solid var(--border); border-radius: 1.5rem; background: var(--surface); box-shadow: 0 30px 70px -20px rgb(15 23 42 / .45); animation: as-in .35s cubic-bezier(.22, 1, .36, 1); }
+@keyframes as-in { from { opacity: 0; transform: translateY(1rem) scale(.97); } }
+.as-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; background: var(--grad); color: #fff; }
+.as-head h2 { margin: 0; font-size: 1.05rem; font-weight: 900; }
+.as-head p { margin: 0; font-size: .75rem; }
+.as-close { width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: rgb(255 255 255 / .16); color: #fff; }
+.as-log { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; padding: 1rem; }
+.as-msg { flex-shrink: 0; max-width: 88%; padding: .6rem .85rem; border-radius: 1.1rem; overflow-wrap: anywhere; line-height: 1.9; }
+.as-msg p { margin: 0; }
+.as-bot { background: var(--subtle); border: 1px solid var(--border); border-start-start-radius: .35rem; }
+.as-me { align-self: flex-end; background: var(--primary); color: #fff; border-start-end-radius: .35rem; }
+.as-link { display: inline-block; margin-top: .4rem; color: var(--primary); font-weight: 800; text-decoration: underline; text-underline-offset: .25em; }
+.as-chips { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: .4rem; max-width: 100%; }
+.as-chip { padding: .3rem .8rem; border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent); border-radius: 10rem; background: var(--surface); font-size: .8rem; font-weight: 600; text-align: start; }
+.as-chip:hover { background: var(--primary-soft); border-color: var(--primary); }
+.as-form { display: flex; gap: .5rem; padding: .7rem; border-top: 1px solid var(--border); }
+.as-form input { flex: 1; min-width: 0; height: 2.75rem; padding-inline: .9rem; border: 1px solid var(--border); border-radius: 10rem; background: var(--subtle); font-size: 1rem; }
+.as-form button { display: grid; flex-shrink: 0; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--grad); color: #fff; }
+.as-form button svg { width: 1.2rem; height: 1.2rem; }
+[dir='rtl'] .as-form button svg { transform: scaleX(-1); }
+@media (max-width: 639px) { .as-panel { inset-inline: .5rem; width: auto; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.25rem); height: min(32rem, calc(100dvh - var(--header) - 6rem)); } }
+@media (prefers-reduced-motion: reduce) { .as-panel { animation: none; } .as-launch { transition: none; } }
+/* دکمه‌ی دستیار روی «بالای صفحه» نیفتد */
+:root body .ftr-bottom { padding-inline-end: 5.25rem; }
+@media print { .as { display: none; } }

@@ -1,0 +1,622 @@
+{
+  "texts": {
+    "fallback": {
+      "fa": "پاسخ این سؤال را ندارم. می‌توانید آن را به شکل دیگری بپرسید یا مستقیم با ما در تماس باشید.",
+      "en": "I do not have an answer to that. Try asking another way, or contact us directly."
+    },
+    "maybe": {
+      "fa": "مطمئن نیستم منظورتان را درست فهمیدم. یکی از این‌ها را می‌خواهید؟",
+      "en": "I am not sure I understood. Did you mean one of these?"
+    }
+  },
+  "fallbackLink": {
+    "path": "contact/",
+    "label": {
+      "fa": "ارتباط با ما",
+      "en": "Contact us"
+    }
+  },
+  "categories": [
+    {
+      "id": "about",
+      "title": {
+        "fa": "درباره گروه",
+        "en": "About us"
+      }
+    },
+    {
+      "id": "services",
+      "title": {
+        "fa": "خدمات",
+        "en": "Services"
+      }
+    },
+    {
+      "id": "order",
+      "title": {
+        "fa": "سفارش کار",
+        "en": "Ordering"
+      }
+    },
+    {
+      "id": "site",
+      "title": {
+        "fa": "سایت و ارتباط",
+        "en": "Website and contact"
+      }
+    },
+    {
+      "id": "chat",
+      "title": {
+        "fa": "گفت‌وگو",
+        "en": "Chat"
+      },
+      "hidden": true
+    }
+  ],
+  "items": [
+    {
+      "id": "who",
+      "category": "about",
+      "q": {
+        "fa": "گروه اصفیاء چیست؟",
+        "en": "What is ASFIYAE?"
+      },
+      "alt": {
+        "fa": [
+          "شما کی هستید",
+          "اصفیا کیه",
+          "درباره گروه",
+          "معرفی گروه",
+          "خودتان را معرفی کنید",
+          "شما کی هستین"
+        ],
+        "en": [
+          "who are you",
+          "about your group",
+          "tell me about asfiyae"
+        ]
+      },
+      "a": {
+        "fa": "گروه رسانه‌ای اصفیاء در سه دسته کار می‌کند: ویدیو، پوستر و ویدیو هوش مصنوعی. از ۱ مهر ۱۴۰۵ فعالیت خود را آغاز کرده‌ایم.",
+        "en": "ASFIYAE Media Group works in video, posters and AI video. We have been active since 23 September 2026."
+      },
+      "link": {
+        "path": "about/",
+        "label": {
+          "fa": "صفحه درباره ما",
+          "en": "About page"
+        }
+      }
+    },
+    {
+      "id": "since",
+      "category": "about",
+      "q": {
+        "fa": "از چه زمانی فعالیت می‌کنید؟",
+        "en": "Since when have you been active?"
+      },
+      "alt": {
+        "fa": [
+          "تاریخ تأسیس",
+          "کی شروع کردید",
+          "سال تاسیس",
+          "سابقه کار",
+          "چند وقته فعالیت دارید",
+          "از کی فعالیت دارید",
+          "فعالیت از چه تاریخی"
+        ],
+        "en": [
+          "when were you founded",
+          "when did you start",
+          "how long have you existed"
+        ]
+      },
+      "a": {
+        "fa": "از ۱ مهر ۱۴۰۵. گروهی تازه‌ایم و می‌خواهیم با کارهایمان شناخته شویم.",
+        "en": "Since 23 September 2026. We are a new group and want to be known by our work."
+      },
+      "link": {
+        "path": "about/",
+        "label": {
+          "fa": "صفحه درباره ما",
+          "en": "About page"
+        }
+      }
+    },
+    {
+      "id": "how",
+      "category": "about",
+      "q": {
+        "fa": "چطور کار می‌کنید؟",
+        "en": "How do you work?"
+      },
+      "alt": {
+        "fa": [
+          "روند کار",
+          "مراحل انجام پروژه",
+          "فرایند همکاری",
+          "شیوه کار"
+        ],
+        "en": [
+          "your process",
+          "workflow",
+          "project stages"
+        ]
+      },
+      "a": {
+        "fa": "اول هدف، مخاطب و پیام را روشن می‌کنیم، بعد ایده و روایت را می‌سازیم و سپس اجرا می‌کنیم. کار را مرحله‌به‌مرحله نشان می‌دهیم و بازخورد می‌گیریم.",
+        "en": "We first clarify the goal, audience and message, then shape the idea and story, then produce it. We share work stage by stage and gather feedback."
+      },
+      "link": {
+        "path": "about/",
+        "label": {
+          "fa": "صفحه درباره ما",
+          "en": "About page"
+        }
+      }
+    },
+    {
+      "id": "services",
+      "category": "services",
+      "q": {
+        "fa": "چه خدماتی ارائه می‌دهید؟",
+        "en": "What services do you offer?"
+      },
+      "alt": {
+        "fa": [
+          "چه کارهایی انجام می‌دهید",
+          "خدمات شما چیست",
+          "تخصص شما چیست",
+          "حوزه فعالیت"
+        ],
+        "en": [
+          "what do you do",
+          "your services",
+          "what can you make"
+        ]
+      },
+      "a": {
+        "fa": "ساخت ویدیو و ویدیو هوش مصنوعی در سایز عمودی و افقی، و طراحی پوستر.",
+        "en": "Video and AI video in vertical and horizontal formats, and poster design."
+      },
+      "link": {
+        "path": "works/",
+        "label": {
+          "fa": "دیدن نمونه‌کارها",
+          "en": "See our work"
+        }
+      }
+    },
+    {
+      "id": "video",
+      "category": "services",
+      "q": {
+        "fa": "ویدیو هم می‌سازید؟",
+        "en": "Do you make videos?"
+      },
+      "alt": {
+        "fa": [
+          "ساخت ویدیو",
+          "تولید فیلم و کلیپ",
+          "کلیپ می‌سازید",
+          "تیزر",
+          "ریلز"
+        ],
+        "en": [
+          "video production",
+          "clips",
+          "reels",
+          "teaser"
+        ]
+      },
+      "a": {
+        "fa": "بله، ویدیو می‌سازیم؛ هم در سایز عمودی و هم در سایز افقی.",
+        "en": "Yes, we make videos in both vertical and horizontal formats."
+      },
+      "link": {
+        "path": "works/?category=video",
+        "label": {
+          "fa": "نمونه ویدیوها",
+          "en": "Video samples"
+        }
+      }
+    },
+    {
+      "id": "poster",
+      "category": "services",
+      "q": {
+        "fa": "طراحی پوستر دارید؟",
+        "en": "Do you design posters?"
+      },
+      "alt": {
+        "fa": [
+          "پوستر طراحی می‌کنید",
+          "سفارش پوستر",
+          "طرح گرافیکی پوستر"
+        ],
+        "en": [
+          "poster design",
+          "graphic poster"
+        ]
+      },
+      "a": {
+        "fa": "بله، طراحی پوستر یکی از سه دسته‌ی کاری ماست.",
+        "en": "Yes, poster design is one of our three areas."
+      },
+      "link": {
+        "path": "works/?category=poster",
+        "label": {
+          "fa": "نمونه پوسترها",
+          "en": "Poster samples"
+        }
+      }
+    },
+    {
+      "id": "ai",
+      "category": "services",
+      "q": {
+        "fa": "ویدیو هوش مصنوعی می‌سازید؟",
+        "en": "Do you make AI videos?"
+      },
+      "alt": {
+        "fa": [
+          "ویدیو با ای آی",
+          "کلیپ هوش مصنوعی",
+          "ساخت ویدیو با هوش مصنوعی"
+        ],
+        "en": [
+          "ai video",
+          "video with artificial intelligence"
+        ]
+      },
+      "a": {
+        "fa": "بله، ویدیو هوش مصنوعی را هم در سایز عمودی و هم افقی می‌سازیم.",
+        "en": "Yes, we make AI videos in vertical and horizontal formats."
+      },
+      "link": {
+        "path": "works/?category=ai-video",
+        "label": {
+          "fa": "نمونه ویدیوهای هوش مصنوعی",
+          "en": "AI video samples"
+        }
+      }
+    },
+    {
+      "id": "sizes",
+      "category": "services",
+      "q": {
+        "fa": "ویدیوها در چه سایزی ساخته می‌شوند؟",
+        "en": "What video formats do you make?"
+      },
+      "alt": {
+        "fa": [
+          "سایز عمودی و افقی",
+          "ابعاد ویدیو",
+          "ویدیو عمودی"
+        ],
+        "en": [
+          "video size",
+          "vertical or horizontal",
+          "aspect ratio"
+        ]
+      },
+      "a": {
+        "fa": "هم سایز عمودی و هم سایز افقی.",
+        "en": "Both vertical and horizontal."
+      },
+      "link": {
+        "path": "works/",
+        "label": {
+          "fa": "دیدن نمونه‌کارها",
+          "en": "See our work"
+        }
+      }
+    },
+    {
+      "id": "order",
+      "category": "order",
+      "q": {
+        "fa": "چطور سفارش بدهم؟",
+        "en": "How do I place an order?"
+      },
+      "alt": {
+        "fa": [
+          "ثبت سفارش",
+          "می‌خواهم سفارش کار بدهم",
+          "همکاری با شما",
+          "درخواست پروژه",
+          "سفارش پروژه",
+          "سفارش بدم",
+          "چطوری سفارش بدیم"
+        ],
+        "en": [
+          "order a project",
+          "hire you",
+          "start a project"
+        ]
+      },
+      "a": {
+        "fa": "از صفحه «ارتباط با ما» با گروه در تماس باشید و موضوع، نوع کار و زمان مورد نظر را بگویید.",
+        "en": "Contact us through the Contact page and tell us the subject, type of work and timing."
+      },
+      "link": {
+        "path": "contact/",
+        "label": {
+          "fa": "ارتباط با ما",
+          "en": "Contact us"
+        }
+      }
+    },
+    {
+      "id": "price",
+      "category": "order",
+      "q": {
+        "fa": "هزینه کار چقدر است؟",
+        "en": "How much does it cost?"
+      },
+      "alt": {
+        "fa": [
+          "قیمت",
+          "تعرفه",
+          "هزینه ساخت ویدیو",
+          "قیمت طراحی پوستر",
+          "چند می‌گیرید",
+          "هزینه پوستر",
+          "قیمت پوستر",
+          "قیمت ساخت ویدیو",
+          "هزینه ویدیو",
+          "قیمت ویدیو هوش مصنوعی",
+          "قیمت چنده"
+        ],
+        "en": [
+          "price",
+          "pricing",
+          "quote",
+          "rates",
+          "cost of a poster",
+          "cost of a video",
+          "how much is a video"
+        ]
+      },
+      "a": {
+        "fa": "تعرفه‌ای در سایت منتشر نشده است. موضوع و نوع کار را از صفحه «ارتباط با ما» بفرستید تا درباره هزینه گفت‌وگو کنیم.",
+        "en": "No price list is published. Send us the subject and type of work through the Contact page to discuss cost."
+      },
+      "link": {
+        "path": "contact/",
+        "label": {
+          "fa": "ارتباط با ما",
+          "en": "Contact us"
+        }
+      }
+    },
+    {
+      "id": "time",
+      "category": "order",
+      "q": {
+        "fa": "تحویل کار چقدر طول می‌کشد؟",
+        "en": "How long does delivery take?"
+      },
+      "alt": {
+        "fa": [
+          "زمان تحویل",
+          "مدت انجام پروژه",
+          "کی آماده می‌شود",
+          "چند روزه تحویل می‌دهید"
+        ],
+        "en": [
+          "delivery time",
+          "turnaround",
+          "how soon"
+        ]
+      },
+      "a": {
+        "fa": "زمان تحویل به نوع و حجم کار بستگی دارد. زمان مورد نظرتان را از صفحه «ارتباط با ما» بگویید.",
+        "en": "Delivery time depends on the type and size of the work. Tell us your timing through the Contact page."
+      },
+      "link": {
+        "path": "contact/",
+        "label": {
+          "fa": "ارتباط با ما",
+          "en": "Contact us"
+        }
+      }
+    },
+    {
+      "id": "portfolio",
+      "category": "site",
+      "q": {
+        "fa": "نمونه‌کارها را کجا ببینم؟",
+        "en": "Where can I see your work?"
+      },
+      "alt": {
+        "fa": [
+          "نمونه کار دارید",
+          "آثار گروه",
+          "کارهای قبلی شما",
+          "پورتفولیو",
+          "نمونه کارها کجاست",
+          "نمونه"
+        ],
+        "en": [
+          "portfolio",
+          "examples of work",
+          "previous projects"
+        ]
+      },
+      "a": {
+        "fa": "در بخش «نمونه‌کارها»ی همین سایت. آثار به‌تدریج اضافه می‌شوند.",
+        "en": "In the Works section of this site. Works are added over time."
+      },
+      "link": {
+        "path": "works/",
+        "label": {
+          "fa": "دیدن نمونه‌کارها",
+          "en": "See our work"
+        }
+      }
+    },
+    {
+      "id": "favorites",
+      "category": "site",
+      "q": {
+        "fa": "علاقه‌مندی‌ها چطور کار می‌کند؟",
+        "en": "How do favorites work?"
+      },
+      "alt": {
+        "fa": [
+          "ذخیره کردن اثر",
+          "نشان کردن نمونه کار",
+          "علامت قلب"
+        ],
+        "en": [
+          "save a work",
+          "bookmark",
+          "heart button"
+        ]
+      },
+      "a": {
+        "fa": "با دکمه قلب روی هر اثر، آن را نشان کنید. فهرست آن فقط در همین مرورگر ذخیره می‌شود.",
+        "en": "Tap the heart on a work to save it. The list is stored only in this browser."
+      },
+      "link": {
+        "path": "favorites/",
+        "label": {
+          "fa": "علاقه‌مندی‌ها",
+          "en": "Favorites"
+        }
+      }
+    },
+    {
+      "id": "contact",
+      "category": "site",
+      "q": {
+        "fa": "چطور با شما تماس بگیرم؟",
+        "en": "How can I contact you?"
+      },
+      "alt": {
+        "fa": [
+          "شماره تماس",
+          "تلفن",
+          "ایمیل",
+          "آدرس",
+          "نشانی دفتر",
+          "ساعت کاری",
+          "راه ارتباطی",
+          "تلفن تماس",
+          "شماره تلفن",
+          "آدرس شما",
+          "ایمیل شما"
+        ],
+        "en": [
+          "phone number",
+          "email",
+          "address",
+          "opening hours"
+        ]
+      },
+      "a": {
+        "fa": "راه‌های ارتباط در صفحه «ارتباط با ما» آمده است.",
+        "en": "Contact details are on the Contact page."
+      },
+      "link": {
+        "path": "contact/",
+        "label": {
+          "fa": "ارتباط با ما",
+          "en": "Contact us"
+        }
+      }
+    },
+    {
+      "id": "social",
+      "category": "site",
+      "q": {
+        "fa": "در کدام شبکه‌های اجتماعی هستید؟",
+        "en": "Which social networks are you on?"
+      },
+      "alt": {
+        "fa": [
+          "شبکه های مجازی",
+          "کانال تلگرام",
+          "پیج اینستاگرام",
+          "کانال ایتا",
+          "روبیکا",
+          "آپارات",
+          "تلگرام",
+          "اینستاگرام",
+          "ایتا"
+        ],
+        "en": [
+          "telegram channel",
+          "instagram page",
+          "follow you"
+        ]
+      },
+      "a": {
+        "fa": "ایتا، تلگرام، اینستاگرام، روبیکا و آپارات. پیوند کانال‌ها در صفحه شبکه‌های اجتماعی قرار می‌گیرد.",
+        "en": "Eitaa, Telegram, Instagram, Rubika and Aparat. Channel links are posted on the Social media page."
+      },
+      "link": {
+        "path": "social/",
+        "label": {
+          "fa": "شبکه‌های اجتماعی",
+          "en": "Social media"
+        }
+      }
+    },
+    {
+      "id": "hello",
+      "category": "chat",
+      "q": {
+        "fa": "سلام",
+        "en": "Hello"
+      },
+      "alt": {
+        "fa": [
+          "درود",
+          "سلام وقت بخیر",
+          "سلام خسته نباشید",
+          "روز بخیر",
+          "سلام خوبی",
+          "سلام خوبید"
+        ],
+        "en": [
+          "hi",
+          "hey",
+          "good morning"
+        ]
+      },
+      "a": {
+        "fa": "سلام! درباره گروه، خدمات یا سفارش کار بپرسید.",
+        "en": "Hello! Ask me about the group, our services or ordering."
+      }
+    },
+    {
+      "id": "thanks",
+      "category": "chat",
+      "q": {
+        "fa": "ممنون",
+        "en": "Thank you"
+      },
+      "alt": {
+        "fa": [
+          "مرسی",
+          "متشکرم",
+          "تشکر",
+          "دستت درد نکنه",
+          "مرسی ممنون",
+          "ممنون از شما"
+        ],
+        "en": [
+          "thanks",
+          "thank you very much"
+        ]
+      },
+      "a": {
+        "fa": "خواهش می‌کنم. اگر سؤال دیگری دارید بپرسید.",
+        "en": "You are welcome. Ask if you have another question."
+      }
+    }
+  ]
+}
