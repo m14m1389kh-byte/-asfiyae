@@ -1,5 +1,6 @@
 {
   "texts": {
+    "welcome": {"fa": "سلام، خوش آمدید! من «دستیار اصفیاء» هستم، ربات پاسخ‌گوی گروه رسانه‌ای اصفیاء. درباره‌ی گروه، خدمات و سفارش کار راهنمایی‌تان می‌کنم. سؤال خود را بنویسید یا یکی از موضوع‌ها را انتخاب کنید.", "en": "Hello and welcome! I am the ASFIYAE Assistant, the media group’s answering bot. I can help with questions about the group, our services and ordering work. Type your question or pick a topic."},
     "fallback": {
       "fa": "پاسخ این سؤال را ندارم. می‌توانید آن را به شکل دیگری بپرسید یا مستقیم با ما در تماس باشید.",
       "en": "I do not have an answer to that. Try asking another way, or contact us directly."

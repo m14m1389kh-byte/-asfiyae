@@ -544,7 +544,12 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 :root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 3.5rem; height: 3.5rem; padding: 0; transition: transform .4s var(--spring), filter .3s, opacity .4s, visibility .4s; animation: as-pop .7s var(--spring); }
 .as-launch svg { grid-area: 1 / 1; transition: transform .5s var(--spring), opacity .3s; }
 .as-launch .as-x { opacity: 0; transform: rotate(-90deg) scale(.4); }
-.as.is-open .as-chat { opacity: 0; transform: rotate(90deg) scale(.4); }
+.as.is-open .as-robot { opacity: 0; transform: rotate(90deg) scale(.4); }
+:root body .as-launch .as-robot { width: 2rem; height: 2rem; }
+.as svg .as-eye { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: as-blink 4s infinite; }
+.as svg .as-antenna { fill: currentColor; }
+.as-badge { position: absolute; top: -.1rem; inset-inline-start: -.1rem; width: 1rem; height: 1rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; animation: as-glow 1.4s ease-in-out infinite; pointer-events: none; }
+.as-badge[hidden] { display: none; }
 .as.is-open .as-x { opacity: 1; transform: none; }
 .as-launch::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--primary); border-radius: inherit; opacity: 0; animation: as-ping 2.2s ease-out 1s 3; pointer-events: none; }
 /* هنگام لودینگ و گالری ورودی دیده نمی‌شود تا چیزی را نپوشاند */
@@ -553,10 +558,20 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as-panel { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.25rem); display: flex; flex-direction: column; width: min(23rem, calc(100vw - 2rem)); height: min(34rem, calc(100dvh - var(--header) - 6.5rem)); overflow: hidden; border: 1px solid var(--border); border-radius: 1.5rem; background: var(--surface); box-shadow: var(--box-shadow-hover); transform-origin: left bottom; animation: as-open .55s var(--ease) both; }
 [dir='ltr'] .as-panel { transform-origin: right bottom; }
 .as-panel.is-closing { animation: as-close .3s ease-in both; pointer-events: none; }
-.as-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; background: var(--grad); color: #fff; animation: as-down .6s var(--ease) .1s both; }
+.as-head { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; background: var(--grad); color: #fff; animation: as-down .6s var(--ease) .1s both; }
 .as-head h2 { margin: 0; font-size: 1.05rem; font-weight: 900; }
-.as-head p { margin: 0; font-size: .75rem; }
-:root body .as-close { width: 2.25rem; height: 2.25rem; padding: 0; }
+.as-who { flex: 1; min-width: 0; }
+.as-status { display: flex; margin: .15rem 0 0; min-height: 1.5rem; font-size: .75rem; line-height: 1.5rem; }
+.as-status span { display: block; border-radius: 10rem; white-space: nowrap; animation: as-status-in .45s var(--spring); }
+/* وضعیت‌ها: متن سبز درخشان با برق روان روی زمینه‌ی تیره تا خوانا بماند */
+.as:is([data-state='send'], [data-state='think'], [data-state='reply']) .as-status span { padding-inline: .65rem; background: rgb(2 12 40 / .6); color: #4dff9e; font-weight: 700; text-shadow: 0 0 8px rgb(43 255 136 / .85); animation: as-status-in .45s var(--spring), as-shine 1.1s ease-in-out .45s infinite; }
+.as-avatar { position: relative; display: grid; flex-shrink: 0; place-items: center; width: 3rem; height: 3rem; border: 2px solid rgb(255 255 255 / .85); border-radius: 1rem; background: rgb(255 255 255 / .18); transition: border-color .3s; }
+.as-avatar svg { width: 2.1rem; height: 2.1rem; }
+.as-avatar::after { content: ''; position: absolute; bottom: -.2rem; inset-inline-end: -.2rem; width: .65rem; height: .65rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; box-shadow: 0 0 8px #2bff88; }
+.as:is([data-state='send'], [data-state='think'], [data-state='reply']) .as-avatar { border-color: #4dff9e; animation: as-glow 1.2s ease-in-out infinite; }
+.as[data-state='think'] .as-avatar svg { animation: as-think 1.2s ease-in-out infinite; }
+.as[data-state='reply'] .as-avatar svg { animation: as-talk .45s ease-in-out infinite; }
+:root body .as-close { flex-shrink: 0; width: 2.25rem; height: 2.25rem; padding: 0; }
 .as-close:hover { transform: rotate(90deg); }
 .as-log { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; padding: 1rem; }
 .as-msg { flex-shrink: 0; max-width: 88%; padding: .6rem .85rem; border-radius: 1.1rem; overflow-wrap: anywhere; line-height: 1.9; }
@@ -595,6 +610,12 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 [dir='rtl'] .as-send svg { transform: scaleX(-1); }
 .as-send.is-sending svg { animation: as-fly .6s var(--ease); }
 
+@keyframes as-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes as-glow { 0%, 100% { box-shadow: 0 0 4px 0 #2bff88; } 50% { box-shadow: 0 0 14px 4px #2bff88; } }
+@keyframes as-status-in { from { opacity: 0; transform: translateY(.8rem) scale(.9); } }
+@keyframes as-shine { 50% { color: #8dffc4; text-shadow: 0 0 14px #2bff88; } }
+@keyframes as-think { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes as-talk { 50% { transform: translateY(-.15rem) scale(1.07); } }
 @keyframes as-pop { from { opacity: 0; transform: scale(.3); } }
 @keyframes as-ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
 @keyframes as-open { from { opacity: 0; transform: translateY(2rem) scale(.6); clip-path: inset(70% 40% 0 40% round 1.5rem); } to { clip-path: inset(0 round 1.5rem); } }
@@ -608,7 +629,7 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 @keyframes as-fly { 45% { opacity: 0; translate: -1.6rem -1.6rem; } 46% { opacity: 0; translate: 1.6rem 1.6rem; } }
 
 @media (max-width: 639px) { .as-panel { inset-inline: .5rem; width: auto; height: min(32rem, calc(100dvh - var(--header) - 6rem)); } }
-@media (prefers-reduced-motion: reduce) { .as *, .as *::before { animation: none !important; transition: none !important; } .as-typing i { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .as *, .as *::before, .as *::after { animation: none !important; transition: none !important; } .as-typing i { opacity: .8; } }
 /* دکمه‌ی دستیار روی «بالای صفحه» نیفتد */
 :root body .ftr-bottom { padding-inline-end: 5.25rem; }
 @media print { .as { display: none; } }

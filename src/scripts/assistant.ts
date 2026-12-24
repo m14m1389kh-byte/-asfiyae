@@ -93,28 +93,53 @@ export function start(host: HTMLElement) {
     } else return reply(data.texts.fallback[lang], data.fallbackLink, categories());
   }
 
-  // پرسش‌ها به ترتیب پاسخ داده می‌شوند: اول «…» (۱ تا ۳ ثانیه)، بعد پاسخ
+  // نوشته‌ی کنار عکس نمایه بر اساس وضعیت
+  const STATUS = {
+    send: { fa: 'در حال ارسال سؤال…', en: 'Sending your question…' },
+    think: { fa: 'در حال فکر کردن…', en: 'Thinking…' },
+    reply: { fa: 'در حال ارسال پاسخ…', en: 'Sending the answer…' },
+  };
+  const status = $<HTMLElement>('.as-status');
+  const idle = status.textContent!;
+  let settle = 0;
+  function setState(state?: keyof typeof STATUS) {
+    clearTimeout(settle);
+    host.dataset.state = state ?? 'idle';
+    // عنصر تازه ساخته می‌شود تا انیمیشن ورود متن هر بار اجرا شود
+    status.replaceChildren(el('span', '', state ? STATUS[state][lang] : idle));
+  }
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+  // پیام‌ها به ترتیب فرستاده می‌شوند
   let queue = Promise.resolve();
+
+  // «…» و فکر کردن، سپس ارسال پاسخ؛ در مجموع `ms` میلی‌ثانیه
+  async function respond(after: Element, ms: number, make: () => HTMLElement[]) {
+    setState('think');
+    const dots = el('div', 'as-msg as-bot as-typing');
+    dots.setAttribute('aria-label', lang === 'fa' ? 'در حال نوشتن' : 'Typing');
+    dots.append(el('i', ''), el('i', ''), el('i', ''));
+    after.after(dots); // پاسخ هر پرسش زیر خودش می‌آید
+    await wait(ms - 500);
+    setState('reply');
+    await wait(500);
+    dots.replaceWith(...make());
+    settle = window.setTimeout(setState, 800);
+  }
+
   function ask(text: string, known?: Item) {
     const mine = el('div', 'as-msg as-me', text);
     log.append(mine);
     scrollLog(mine.offsetTop - 12);
-    queue = queue.then(
-      () =>
-        new Promise<void>((done) => {
-          const dots = el('div', 'as-msg as-bot as-typing');
-          dots.setAttribute('aria-label', lang === 'fa' ? 'در حال نوشتن' : 'Typing');
-          dots.append(el('i', ''), el('i', ''), el('i', ''));
-          mine.after(dots); // پاسخ هر پرسش زیر خودش می‌آید
-          scrollLog(mine.offsetTop - 12);
-          setTimeout(() => {
-            dots.replaceWith(...answer(text, known));
-            // پرسش کاربر بالای دید می‌ماند تا پاسخ از ابتدا خوانده شود
-            scrollLog(mine.offsetTop - 12);
-            done();
-          }, 1000 + Math.random() * 2000);
-        }),
-    );
+    queue = queue.then(async () => {
+      setState('send');
+      await wait(500);
+      const reading = respond(mine, 1000 + Math.random() * 1500, () => answer(text, known)); // با ارسال، ۱٫۵ تا ۳ ثانیه
+      scrollLog(mine.offsetTop - 12);
+      await reading;
+      // پرسش کاربر بالای دید می‌ماند تا پاسخ از ابتدا خوانده شود
+      scrollLog(mine.offsetTop - 12);
+    });
   }
 
   let closing = 0;
@@ -148,6 +173,9 @@ export function start(host: HTMLElement) {
     ask(text);
   });
 
-  log.append(...reply(lang === 'fa' ? 'سلام! من دستیار اصفیاء هستم. سؤال خود را بنویسید یا یک موضوع را انتخاب کنید.' : 'Hello! I am the ASFIYAE assistant. Type your question or pick a topic.', undefined, categories()));
+  // اولین پیام: خوشامد و معرفی ربات، و پس از آن موضوع‌ها
+  const top = el('span', '');
+  log.append(top);
+  queue = respond(top, 1100, () => reply(data.texts.welcome[lang], undefined, categories())).then(() => top.remove());
   toggle(true);
 }

@@ -5,15 +5,19 @@ import type { Lang } from '../utils/i18n';
 const { lang } = Astro.props as { lang: Lang };
 const fa = lang === 'fa';
 const name = fa ? 'دستیار اصفیاء' : 'ASFIYAE Assistant';
+// وکتور ربات: روی دکمه‌ی شناور و کادر عکس نمایه
+const robot = '<path d="M12 7V4.6" /><circle class="as-antenna" cx="12" cy="3.2" r="1.4" /><rect x="4" y="7" width="16" height="13" rx="4.5" /><path d="M1.8 12v3M22.2 12v3" /><circle class="as-eye" cx="8.8" cy="12.4" r="1.5" /><circle class="as-eye" cx="15.2" cy="12.4" r="1.5" /><path d="M9 16.4q3 1.8 6 0" />';
 ---
 <div class="as" data-assistant data-lang={lang}>
   <button type="button" class="as-launch btn" aria-expanded="false" aria-controls="as-panel" aria-label={name}>
-    <svg class="as-chat" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 20.5l1.5-4.7A8.4 8.4 0 1 1 21 11.5Z" /><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" /></svg>
+    <svg class="as-robot" viewBox="0 0 24 24" aria-hidden="true" set:html={robot} />
     <svg class="as-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    <span class="as-badge" aria-hidden="true"></span>
   </button>
   <section class="as-panel" id="as-panel" role="dialog" aria-labelledby="as-title" hidden>
     <header class="as-head">
-      <div><h2 id="as-title">{name}</h2><p>{fa ? 'پاسخ‌گوی خودکار گروه' : 'The group’s automatic assistant'}</p></div>
+      <div class="as-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={robot} /></div>
+      <div class="as-who"><h2 id="as-title">{name}</h2><p class="as-status"><span>{fa ? 'پاسخ‌گوی خودکار گروه' : 'The group’s automatic assistant'}</span></p></div>
       <button type="button" class="as-close btn btn-ghost" aria-label={fa ? 'بستن' : 'Close'}>✕</button>
     </header>
     <div class="as-log" role="log" aria-live="polite"></div>
@@ -29,5 +33,12 @@ const name = fa ? 'دستیار اصفیاء' : 'ASFIYAE Assistant';
 <script>
   const host = document.querySelector<HTMLElement>('[data-assistant]')!;
   const launch = host.querySelector<HTMLButtonElement>('.as-launch')!;
+  // علامت اعلان تا اولین باز شدن پنجره (در همان بازدید) می‌ماند
+  const badge = host.querySelector<HTMLElement>('.as-badge')!;
+  try { badge.hidden = sessionStorage.getItem('as-seen') === '1'; } catch {}
+  launch.addEventListener('click', () => {
+    badge.hidden = true;
+    try { sessionStorage.setItem('as-seen', '1'); } catch {}
+  });
   launch.addEventListener('click', () => import('../scripts/assistant').then((m) => m.start(host)), { once: true });
 </script>
