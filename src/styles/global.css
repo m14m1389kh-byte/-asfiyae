@@ -575,7 +575,7 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as { --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.45, .5, 1); }
 .as svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-:root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 3.75rem; height: 3.75rem; padding: 0; border: 1px solid rgb(255 255 255 / .55); box-shadow: 0 12px 30px -8px rgb(2 6 23 / .4), inset 0 1.5px 1px rgb(255 255 255 / .55), inset 0 0 16px rgb(255 255 255 / .14); transform-origin: 50% 100%; transition: transform .4s var(--spring), filter .3s, opacity .4s, visibility .4s; animation: as-pop .7s var(--spring), bot-hop 5s infinite; }
+:root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1.75rem, env(safe-area-inset-right)); bottom: max(1.75rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 3.75rem; height: 3.75rem; padding: 0; border: 1px solid rgb(255 255 255 / .55); box-shadow: 0 12px 30px -8px rgb(2 6 23 / .4), inset 0 1.5px 1px rgb(255 255 255 / .55), inset 0 0 16px rgb(255 255 255 / .14); transform-origin: 50% 100%; transition: transform .4s var(--spring), filter .3s, opacity .4s, visibility .4s; animation: as-pop .7s var(--spring), bot-hop 5s infinite; }
 .as-launch svg { grid-area: 1 / 1; transition: transform .5s var(--spring), opacity .3s, visibility .3s; }
 .as-launch .as-x { opacity: 0; transform: rotate(-90deg) scale(.4); }
 .as.is-open .as-robot { visibility: hidden; opacity: 0; transform: rotate(90deg) scale(.4); }
@@ -650,5 +650,5 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 :root:is(.intro, .loading) body .as:not(.is-open) .as-launch::before, :root:is(.intro, .loading) body .as:not(.is-open) .as-launch::after,
 :root:is(.intro, .loading) body .as:not(.is-open) .as-launch *, .as.is-open .as-launch .as-robot * { animation-play-state: paused; }
 /* دکمه‌ی دستیار روی «بالای صفحه» نیفتد */
-:root body .ftr-bottom { padding-inline-end: 5.25rem; }
+:root body .ftr-bottom { padding-inline-end: 6rem; }
 @media print { .as { display: none; } }
