@@ -47,6 +47,29 @@ jobs:
             if (!html.includes('rel="canonical"') || !html.includes('https://asfiyae.ir/')) throw new Error('Invalid production canonical: ' + route);
             if (!html.includes('<html lang="' + lang + '"')) throw new Error('Missing document language: ' + route);
           }
+          for (const route of ['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html','fa/works/index.html','en/works/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html']) {
+            const html = fs.readFileSync(path.join('dist', route), 'utf8');
+            const imageTags = html.split('<img').slice(1).map(part => part.slice(0, part.indexOf('>') + 1));
+            const missingAlt = imageTags.some(tag => !tag.includes('alt='));
+            if (missingAlt) throw new Error('Image without alt attribute: ' + route);
+            let cursor = 0;
+            let schemaCount = 0;
+            while ((cursor = html.indexOf('application/ld+json', cursor)) !== -1) {
+              const start = html.indexOf('>', cursor) + 1;
+              const end = html.indexOf('</script>', start);
+              if (start === 0 || end < 0) throw new Error('Malformed JSON-LD script: ' + route);
+              JSON.parse(html.slice(start, end));
+              schemaCount++;
+              cursor = end + 9;
+            }
+            if (['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html'].includes(route) && schemaCount === 0) {
+              throw new Error('Missing JSON-LD structured data: ' + route);
+            }
+          }
+          for (const route of ['fa/works/index.html','en/works/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html']) {
+            const html = fs.readFileSync(path.join('dist', route), 'utf8');
+            if (!html.includes('noindex')) throw new Error('Expected noindex on placeholder page: ' + route);
+          }
           const robots = fs.readFileSync('dist/robots.txt','utf8');
           if (!robots.includes('https://asfiyae.ir/sitemap.xml')) throw new Error('robots.txt sitemap origin is incorrect');
           const sitemap = fs.readFileSync('dist/sitemap.xml','utf8');
