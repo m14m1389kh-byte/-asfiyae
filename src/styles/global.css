@@ -129,7 +129,7 @@ main { padding-top: var(--header); }
 .lab-hint { display: none; position: absolute; z-index: 1; bottom: 1.5rem; inset-inline-end: 2rem; align-items: center; gap: .3rem; margin: 0; font-size: .8rem; font-weight: 600; color: var(--muted); pointer-events: none; }
 @media (min-width: 640px) { .lab-hint { display: flex; } }
 .lab-fallback { display: none; }
-.lab.no-webgl { height: auto; margin-top: 0; }
+.lab.no-webgl, .no-webgl .lab { height: auto; margin-top: 0; }
 .no-webgl .lab-stage { position: static; height: auto; }
 .no-webgl .lab-canvas, .no-webgl .lab-hint, .no-webgl .lab-stage::after { display: none; }
 .no-webgl .lab-intro { position: static; padding: 2rem 1rem; }
