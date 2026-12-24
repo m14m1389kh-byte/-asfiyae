@@ -9,7 +9,7 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
 ---
 <section class="team" id="team" aria-labelledby="team-title">
   <div class="team-logo" data-logo3d role="img" aria-label={name}>
-    <img src={asset('logo.webp')} decoding="async" alt={lang === 'fa' ? `لوگوی ${name}` : `${name} logo`} width="369" height="400" />
+    <img src={asset('logo.webp')} loading="lazy" decoding="async" alt={lang === 'fa' ? `لوگوی ${name}` : `${name} logo`} width="369" height="400" />
     <canvas aria-hidden="true"></canvas>
   </div>
   <div class="team-text">
