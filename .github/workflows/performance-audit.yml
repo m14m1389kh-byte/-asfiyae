@@ -254,7 +254,7 @@ jobs:
                 .map(k=>[k,median(group.map(x=>x[k]))])
             );
           }
-          const summary={homepageMedian:homepage,routeAudits:rows.filter(x=>!/^((baseline|optimized)-(mobile|desktop)-[123]\\\\.json)$/.test(x.file)),runs:rows};
+          const summary={homepageMedian:homepage,routeAudits:rows.filter(x=>!/^((baseline|optimized)-(mobile|desktop)-[123]\\.json)$/.test(x.file)),runs:rows};
           console.log(JSON.stringify(summary,null,2));
           fs.writeFileSync('lighthouse-results/summary.json',JSON.stringify(summary,null,2));
           NODE
