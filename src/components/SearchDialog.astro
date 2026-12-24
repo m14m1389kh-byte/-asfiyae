@@ -1,0 +1,43 @@
+---
+import categories from '../../data/categories.json';
+import projects from '../../data/projects.json';
+import Icon from './Icon.astro';
+import { ui, url, type Lang } from '../utils/i18n';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang];
+const index = (projects as any[]).map((p) => {
+  const cat = categories.find((c) => c.id === p.category);
+  return {
+    title: p.title?.[lang] ?? p.title,
+    category: p.category,
+    text: [p.title?.[lang] ?? p.title, p.description?.[lang] ?? p.description, cat?.title[lang], cat?.children.find((s) => s.id === p.orientation)?.title[lang], ...(p.tags ?? [])].join(' '),
+    href: `${url(lang, 'works/')}#work-${p.slug}`,
+  };
+});
+---
+<dialog class="search-modal" id="search" aria-labelledby="search-title">
+  <div class="search-head">
+    <div>
+      <h2 id="search-title">{t.searchTitle}</h2>
+      <p>{t.searchHint}</p>
+    </div>
+    <button type="button" class="icon-btn boxed" data-close aria-label={t.close}><Icon name="close" /></button>
+  </div>
+  <div class="search-body">
+    <form class="search-form" role="search" data-search data-empty={index.length ? t.noResults : t.noWorks}>
+      <div class="search-field">
+        <input id="search-input" type="search" placeholder={t.searchPlaceholder} aria-label={t.search} autocomplete="off" />
+      </div>
+      <button type="submit" class="btn search-submit" aria-label={t.search}><Icon name="search" /></button>
+      <fieldset class="search-cats">
+        <legend class="sr-only">{t.category}</legend>
+        {[{ id: '', label: t.allCategories }, ...categories.map((c) => ({ id: c.id, label: c.title[lang] }))].map((c) => (
+          <label class="pill"><input type="radio" name="cat" value={c.id} checked={!c.id} /><span>{c.label}</span></label>
+        ))}
+      </fieldset>
+    </form>
+    <ul class="search-results" aria-live="polite" hidden></ul>
+  </div>
+  <script type="application/json" id="search-index" set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />
+</dialog>

@@ -1,0 +1,44 @@
+[
+  {
+    "name": {
+      "fa": "مشتری نمونه ۱",
+      "en": "Sample client 1"
+    },
+    "logo": ""
+  },
+  {
+    "name": {
+      "fa": "مشتری نمونه ۲",
+      "en": "Sample client 2"
+    },
+    "logo": ""
+  },
+  {
+    "name": {
+      "fa": "مشتری نمونه ۳",
+      "en": "Sample client 3"
+    },
+    "logo": ""
+  },
+  {
+    "name": {
+      "fa": "مشتری نمونه ۴",
+      "en": "Sample client 4"
+    },
+    "logo": ""
+  },
+  {
+    "name": {
+      "fa": "مشتری نمونه ۵",
+      "en": "Sample client 5"
+    },
+    "logo": ""
+  },
+  {
+    "name": {
+      "fa": "مشتری نمونه ۶",
+      "en": "Sample client 6"
+    },
+    "logo": ""
+  }
+]

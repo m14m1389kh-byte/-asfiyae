@@ -1,0 +1,27 @@
+---
+import site from '../../data/site.json';
+import social from '../../data/social-links.json';
+import type { Lang } from '../utils/i18n';
+
+// تا وقتی sample در site.json برابر true است، اطلاعات به‌صورت نمونه و بدون لینک نمایش داده می‌شود
+const { lang } = Astro.props as { lang: Lang };
+const fa = lang === 'fa';
+const rows = [
+  { label: fa ? 'تلفن' : 'Phone', value: site.phone, href: `tel:${site.phone}`, ltr: true },
+  { label: fa ? 'ایمیل' : 'Email', value: site.email, href: `mailto:${site.email}`, ltr: true },
+  { label: fa ? 'نشانی' : 'Address', value: site.address[lang] },
+  { label: fa ? 'ساعت کاری' : 'Hours', value: site.hours[lang] },
+].filter((r) => r.value);
+---
+<div class="contacts">
+  {site.sample && <p class="sample">{fa ? 'اطلاعات تماس فعلاً نمونه است.' : 'Contact details are samples for now.'}</p>}
+  <dl>
+    {rows.map((r) => (
+      <div>
+        <dt>{r.label}</dt>
+        <dd dir={r.ltr ? 'ltr' : undefined}>{r.href && !site.sample ? <a href={r.href}>{r.value}</a> : r.value}</dd>
+      </div>
+    ))}
+  </dl>
+  <ul>{social.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener">{s.title[lang]}</a> : <button type="button" data-soon={fa ? 'به‌زودی' : 'Soon'}>{s.title[lang]}</button>}</li>)}</ul>
+</div>

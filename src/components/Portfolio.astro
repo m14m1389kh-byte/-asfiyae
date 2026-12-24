@@ -1,0 +1,124 @@
+---
+import categories from '../../data/categories.json';
+import projects from '../../data/projects.json';
+import { asset, ui, url, type Lang } from '../utils/i18n';
+
+const { lang, mode } = Astro.props as { lang: Lang; mode: 'home' | 'works' | 'favorites' };
+const fa = lang === 'fa';
+const t = ui[lang];
+const pick = (v: any) => v?.[lang] ?? v ?? '';
+// تعداد کارت‌های موقت هر بخش و سقف نمایش در صفحه اصلی
+const SAMPLES: Record<string, number> = { vertical: 4, horizontal: 3, poster: 6 };
+const LIMIT: Record<string, number> = { vertical: 4, horizontal: 3, poster: 6 };
+
+let order = 0;
+const groups = categories.map((c) => ({
+  id: c.id,
+  title: c.title[lang],
+  sections: (c.children.length ? c.children : [null]).map((s) => {
+    const shape = s?.id ?? 'poster';
+    const real = (projects as any[]).filter((p) => p.category === c.id && (!s || p.orientation === s.id));
+    const list = real.length
+      ? real.map((p) => ({
+          id: String(p.slug ?? p.id),
+          title: pick(p.title),
+          text: pick(p.description),
+          cover: p.cover ? asset(p.cover) : '',
+          media: p.media?.[0] ? asset(p.media[0]) : p.cover ? asset(p.cover) : '',
+          sample: false,
+        }))
+      : Array.from({ length: SAMPLES[shape] }, (_, i) => ({
+          id: `sample-${c.id}-${shape}-${i + 1}`,
+          title: `${c.title[lang]} ${fa ? 'نمونه' : 'sample'} ${(i + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}`,
+          text: t.placeholderText,
+          cover: '',
+          media: '',
+          sample: true,
+        }));
+    return {
+      tag: s?.id ?? '',
+      shape,
+      title: s?.title[lang] ?? '',
+      items: (mode === 'home' ? list.slice(0, LIMIT[shape]) : list).map((w) => ({ ...w, n: ++order, video: c.id !== 'poster' })),
+    };
+  }),
+}));
+const Heading = mode === 'home' ? 'h2' : 'h1';
+const title = mode === 'favorites' ? t.favorites : t.works;
+---
+<section class="pf" id="portfolio" data-pf={mode} aria-labelledby="pf-title">
+  <div class="wrap">
+    <header class="pf-head">
+      <p class="pf-label" dir="ltr">{mode === 'favorites' ? 'FAVORITES' : 'PORTFOLIO'}</p>
+      <Heading id="pf-title">{title}</Heading>
+      <p>{mode === 'favorites'
+        ? (fa ? 'آثاری که نشان کرده‌اید؛ فقط در همین مرورگر ذخیره می‌شوند.' : 'Works you saved. They are stored in this browser only.')
+        : (fa ? 'بخشی از نمونه‌کارهای گروه رسانه‌ای اصفیاء' : 'A selection of work by ASFIYAE Media Group')}</p>
+    </header>
+
+    {mode !== 'favorites' && (
+      <div class="pf-filters">
+        <div class="pf-tabs" role="group" aria-label={t.category}>
+          {mode === 'works' && <button type="button" data-cat="" aria-pressed="true">{t.allCategories}</button>}
+          {groups.map((g, i) => <button type="button" data-cat={g.id} aria-pressed={mode === 'home' && i === 0 ? 'true' : 'false'}>{g.title}</button>)}
+        </div>
+        <div class="pf-tabs pf-sizes" role="group" aria-label={fa ? 'سایز ویدیو' : 'Video format'} hidden={mode === 'works'}>
+          {categories[0].children.map((s) => <button type="button" data-tag={s.id} aria-pressed={s.id === 'vertical' ? 'true' : 'false'}>{s.title[lang]}</button>)}
+        </div>
+      </div>
+    )}
+
+    {groups.map((g, gi) => (
+      <div class="pf-group" data-group={g.id} data-title={g.title} hidden={mode === 'home' && gi > 0}>
+        {g.sections.map((s) => (
+          <div class="pf-section" data-section={s.tag}>
+            <h3>{g.title}{s.title && <span>{s.title}</span>}</h3>
+            <ul class={`pf-grid pf-${s.shape}`}>
+              {s.items.map((w) => (
+                <li class="pf-card" data-id={w.id} data-title={w.title} data-text={w.text} data-media={w.media} data-cover={w.cover} data-shape={s.shape} data-video={w.video ? '1' : ''} data-sample={w.sample ? '1' : ''}>
+                  <button type="button" class="pf-open" aria-haspopup="dialog">
+                    <span class="pf-media">
+                      {w.cover
+                        ? <img src={w.cover} alt={w.title} loading="lazy" decoding="async" />
+                        : <span class="pf-blank">{t.placeholder}</span>}
+                      {w.video && <span class="pf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 5 12 7-12 7Z" /></svg></span>}
+                    </span>
+                    <span class="pf-title">{w.title}</span>
+                  </button>
+                  {!w.sample && <a class="sr-only" href={url(lang, `works/${encodeURIComponent(w.id)}/`)}>{fa ? `صفحه‌ی اثر: ${w.title}` : `Project page: ${w.title}`}</a>}
+                  <button type="button" class="pf-fav" aria-pressed="false" aria-label={`${fa ? 'افزودن به علاقه‌مندی‌ها' : 'Add to favorites'}: ${w.title}`}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.500 5.500 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.500 5.500 0 0 0-7.8 7.8L12 21l8.8-8.6a5.500 5.500 0 0 0 0-7.8Z" /></svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    ))}
+
+    {mode === 'favorites' && <p class="pf-empty" hidden>{fa ? 'هنوز اثری نشان نکرده‌اید. روی قلب هر اثر بزنید.' : 'Nothing saved yet. Tap the heart on any work.'}</p>}
+    {mode !== 'works' && <p class="pf-more"><a class="btn" data-more href={url(lang, 'works/')}>{fa ? 'مشاهده بیشتر' : 'View more'}</a></p>}
+  </div>
+
+  <dialog class="pf-viewer" aria-labelledby="pf-viewer-title">
+    <div class="pf-viewer-head">
+      <div><p class="pf-crumb"></p><h2 id="pf-viewer-title"></h2></div>
+      <button type="button" class="icon-btn boxed" data-pf-close aria-label={t.close}>✕</button>
+    </div>
+    <div class="pf-stage">
+      <button type="button" class="pf-nav pf-prev" dir="ltr" aria-label={fa ? 'قبلی' : 'Previous'}>{fa ? '›' : '‹'}</button>
+      <div class="pf-frame"></div>
+      <button type="button" class="pf-nav pf-next" dir="ltr" aria-label={fa ? 'بعدی' : 'Next'}>{fa ? '‹' : '›'}</button>
+    </div>
+    <p class="pf-text"></p>
+    <div class="pf-actions">
+      <a class="btn" data-download download href={url(lang, 'works/')}>{fa ? 'دانلود' : 'Download'}</a>
+      <button type="button" class="btn btn-ghost" data-share data-done={fa ? 'لینک کپی شد' : 'Link copied'} data-fail={fa ? 'کپی نشد' : 'Could not copy'}>{fa ? 'اشتراک‌گذاری' : 'Share'}</button>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  import '../scripts/portfolio';
+</script>

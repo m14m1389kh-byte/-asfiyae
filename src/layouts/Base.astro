@@ -1,0 +1,77 @@
+---
+import '../styles/global.css';
+import Skeleton from '../components/Skeleton.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import Seo from '../components/Seo.astro';
+import { ui, type Lang } from '../utils/i18n';
+import { brand, pages } from '../utils/seo';
+
+interface Props { lang: Lang; page?: string; title?: string; description?: string; path?: string; image?: string; work?: boolean }
+const { lang, page = '', title, image, work = false } = Astro.props;
+const meta = pages[page];
+const fullTitle = title ? `${title} | ${brand(lang)}` : meta.title![lang];
+const description = Astro.props.description ?? meta.description[lang];
+const path = Astro.props.path ?? (page ? `${page}/` : '');
+---
+<!doctype html>
+<html lang={lang} dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Seo lang={lang} page={page} title={fullTitle} description={description} path={path} index={meta.index} image={image} work={work} />
+    <script is:inline>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem('asfiyae-theme'); } catch {}
+        document.documentElement.dataset.theme =
+          theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
+    {/* ورودی چرخان فقط هنگام ورود از بیرون سایت؛ پیوندهای داخلی، تازه‌سازی و «برگشت» مستقیم به خود سایت می‌روند. */}
+    {/* به حافظه‌ی مرورگر وابسته نیست تا در حالت خصوصی یا داخل قاب هم درست کار کند. */}
+    {/* پیوندهای «خانه» با ‎#team می‌آیند؛ این نشانه به فرستادن نشانی صفحه‌ی قبل وابسته نیست */}
+    <script is:inline>
+      (() => {
+        const type = performance.getEntriesByType('navigation')[0]?.type;
+        let internal = false;
+        try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
+        const home = location.hash === '#team';
+        if (home) history.replaceState(history.state, '', location.pathname + location.search);
+        if (home || internal || type === 'reload' || type === 'back_forward') document.documentElement.classList.add('lab-done');
+      })();
+    </script>
+    {/* اسکلت لودینگ فقط با جاوااسکریپت؛ حداکثر پس از ۴ ثانیه برداشته می‌شود */}
+    {/* ورودی چرخان لودینگ درصدی خودش را دارد (Skeleton.astro) */}
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const start = performance.now();
+        root.classList.add('loading');
+        const done = () => {
+          if (document.querySelector('.skel-loader') && !root.classList.contains('lab-done')) return;
+          root.classList.remove('loading');
+        };
+        addEventListener('load', () => setTimeout(done, Math.max(0, 450 - (performance.now() - start))), { once: true });
+        setTimeout(done, 4000);
+      })();
+    </script>
+  </head>
+  <body>
+    <Skeleton page={page} lang={lang} />
+    <div class="net-glow" aria-hidden="true"></div>
+    <canvas class="net-holo" aria-hidden="true"></canvas>
+    <canvas class="net-bg" aria-hidden="true"></canvas>
+    <canvas class="net-focus" aria-hidden="true"></canvas>
+    <a class="skip" href="#main">{ui[lang].skip}</a>
+    <Header lang={lang} page={page} />
+    <SearchDialog lang={lang} />
+    <main id="main"><slot /></main>
+    <Footer lang={lang} page={page} />
+    <script>
+      import '../scripts/header';
+      import '../scripts/net';
+    </script>
+  </body>
+</html>

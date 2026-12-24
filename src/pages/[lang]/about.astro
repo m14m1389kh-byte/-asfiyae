@@ -1,0 +1,238 @@
+---
+import Base from '../../layouts/Base.astro';
+import site from '../../../data/site.json';
+import about from '../../../data/about.json';
+import categories from '../../../data/categories.json';
+import clients from '../../../data/clients.json';
+import Contacts from '../../components/Contacts.astro';
+import { asset, langs, ui, url, type Lang } from '../../utils/i18n';
+
+export const getStaticPaths = () => langs.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Lang;
+const fa = lang === 'fa';
+const num = (n: number) => n.toLocaleString(fa ? 'fa-IR' : 'en-US', { useGrouping: false });
+const sizes = new Set(categories.flatMap((c) => c.children.map((s) => s.id))).size;
+const days = Math.max(0, Math.floor((Date.now() - Date.parse(site.founded)) / 864e5));
+const l = fa
+  ? {
+      home: 'خانه', since: 'تأسیس ۱۴۰۵', start: 'شروع پروژه', story: 'داستان ما', days: 'روز', cap: 'از شروع گروه در ۱ مهر ۱۴۰۵',
+      who: 'ما کی هستیم', path: 'از مهر ۱۴۰۵ تا امروز', pathLead: 'اول راهیم و هر قدم را همین‌جا ثبت می‌کنیم.',
+      what: 'حوزه‌های فعالیت', whatLead: 'سه دسته که نمونه‌کارهای ما را تشکیل می‌دهند.', how: 'چطور کار می‌کنیم', howLead: 'چند اصل ساده برای هر پروژه، کوچک یا بزرگ.',
+      glance: 'در یک نگاه', fields: 'دسته‌ی اصلی', kinds: 'سایز ویدیو', team: 'تخصص‌های گروه', faq: 'پرسش‌های پرتکرار',
+      cta: 'پروژه‌ی بعدی شما از کجا شروع می‌شود؟', ctaLead: 'موضوع کار را با ما در میان بگذارید.',
+    }
+  : {
+      home: 'Home', since: 'Since 2026', start: 'Start a project', story: 'Our story', days: 'days', cap: 'since we began on 23 September 2026',
+      who: 'Who we are', path: 'From September 2026 to today', pathLead: 'We are at the start, and will record each step here.',
+      what: 'What we do', whatLead: 'The three areas that make up our portfolio.', how: 'How we work', howLead: 'A few simple principles for every project, large or small.',
+      glance: 'At a glance', fields: 'main categories', kinds: 'video formats', team: 'Our skills', faq: 'Frequently asked questions',
+      cta: 'Where does your next project begin?', ctaLead: 'Tell us what you have in mind.',
+    };
+---
+<Base lang={lang} page="about" title={ui[lang].about}>
+  <div class="ab">
+    <section class="ab-sec ab-hero" aria-labelledby="ab-title">
+      <div class="wrap ab-two">
+        <div>
+          <nav class="ab-crumbs" aria-label="breadcrumb"><a href={url(lang, '#team')}>{l.home}</a><span>/</span><span aria-current="page">{ui[lang].about}</span></nav>
+          <p class="ab-kicker">{l.since}</p>
+          <h1 id="ab-title">{about.headline[lang]}</h1>
+          <p class="ab-lead">{about.lead[lang]}</p>
+          <div class="ab-actions"><a class="btn" href="#start">{l.start}</a><a class="btn btn-ghost" href="#story">{l.story}</a></div>
+        </div>
+        <figure class="ab-dial" data-dial={site.founded} data-locale={fa ? 'fa-IR' : 'en-US'}>
+          <p><b data-days>{num(days)}</b> <span>{l.days}</span></p>
+          <div class="ab-ruler" aria-hidden="true"></div>
+          <figcaption>{l.cap}</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="ab-sec" aria-labelledby="who">
+      <div class="wrap ab-two ab-top">
+        <div><h2 id="who">{l.who}</h2><p class="ab-quote">{about.quote[lang]}</p></div>
+        <div class="ab-text">{about.intro.map((p) => <p>{p[lang]}</p>)}</div>
+      </div>
+    </section>
+
+    <section class="ab-sec ab-alt" id="story" aria-labelledby="path">
+      <div class="wrap ab-two ab-top">
+        <header class="ab-sticky"><h2 id="path">{l.path}</h2><p class="ab-lead">{l.pathLead}</p></header>
+        <ol class="ab-line">
+          {about.timeline.map((t) => <li><b>{t.mark[lang]}</b><div><h3>{t.title[lang]}</h3><p>{t.text[lang]}</p></div></li>)}
+        </ol>
+      </div>
+    </section>
+
+    <section class="ab-sec" aria-labelledby="what">
+      <div class="wrap">
+        <h2 id="what">{l.what}</h2><p class="ab-lead">{l.whatLead}</p>
+        <div class="ab-pillars">
+          {categories.map((c) => (
+            <a class="ab-card" href={`${url(lang, 'works/')}?category=${c.id}`}>
+              <h3>{c.title[lang]}</h3>
+              <ul>{(c.children.length ? c.children : [c]).map((s) => <li>{s.title[lang]}</li>)}</ul>
+              <span>{ui[lang].allWorks}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="ab-sec ab-alt" aria-labelledby="how">
+      <div class="wrap ab-two ab-top">
+        <header class="ab-sticky"><h2 id="how">{l.how}</h2><p class="ab-lead">{l.howLead}</p></header>
+        <dl class="ab-ways">{about.principles.map((p) => <div><dt>{p.title[lang]}</dt><dd>{p.text[lang]}</dd></div>)}</dl>
+      </div>
+    </section>
+
+    <section class="ab-sec" aria-labelledby="glance">
+      <div class="wrap">
+        <h2 id="glance">{l.glance}</h2>
+        <ul class="ab-nums">
+          <li><b data-days>{num(days)}</b><span>{`${l.days} ${l.cap}`}</span></li>
+          <li><b>{num(categories.length)}</b><span>{l.fields}</span></li>
+          <li><b>{num(sizes)}</b><span>{l.kinds}</span></li>
+        </ul>
+        <h3 class="ab-team-title">{l.team}</h3>
+        <ul class="ab-team">{about.specialties.map((s) => <li class="ab-card"><b>{s.title[lang]}</b><small>{s.text[lang]}</small></li>)}</ul>
+      </div>
+    </section>
+
+    <section class="ab-sec" aria-labelledby="clients">
+      <div class="wrap">
+        <h2 id="clients">{fa ? 'مشتریان' : 'Clients'}</h2>
+        {clients.every((c) => !c.logo) && <p class="ab-lead">{fa ? 'این جایگاه‌ها نمونه‌اند و با نام و لوگوی مشتریان واقعی جایگزین می‌شوند.' : 'These are sample slots, to be replaced with real client names and logos.'}</p>}
+        <ul class="ab-clients">{clients.map((c) => <li>{c.logo ? <img src={asset(c.logo)} alt={c.name[lang]} loading="lazy" /> : c.name[lang]}</li>)}</ul>
+      </div>
+    </section>
+
+    <section class="ab-sec ab-alt" aria-labelledby="faq">
+      <div class="wrap ab-two ab-top">
+        <h2 id="faq">{l.faq}</h2>
+        <div class="ab-faq">{about.faq.map((q, i) => <details open={i === 0}><summary>{q.title[lang]}</summary><p>{q.text[lang]}</p></details>)}</div>
+      </div>
+    </section>
+
+    <section class="ab-sec" id="start" aria-labelledby="cta">
+      <div class="wrap">
+        <div class="ab-cta">
+          <h2 id="cta">{l.cta}</h2>
+          <p>{l.ctaLead}</p>
+          <div class="ab-actions"><a class="btn" href={url(lang, 'contact/')}>{l.start}</a><a class="btn btn-ghost" href={url(lang, 'works/')}>{ui[lang].allWorks}</a></div>
+          <Contacts lang={lang} />
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  // شمارنده‌ی روزهای فعالیت و خط زمان
+  const dial = document.querySelector<HTMLElement>('[data-dial]')!;
+  const start = Date.parse(dial.dataset.dial!);
+  const format = new Intl.NumberFormat(dial.dataset.locale, { useGrouping: false });
+  const days = Math.max(0, Math.floor((Date.now() - start) / 864e5));
+  const counters = document.querySelectorAll('[data-days]');
+  const ruler = dial.querySelector('.ab-ruler')!;
+  const total = Math.max(48, Math.ceil(days / 7.6));
+  for (let i = 0; i < total; i++) ruler.append(document.createElement('i'));
+  const set = (p: number) => {
+    counters.forEach((c) => (c.textContent = format.format(Math.round(days * p))));
+    const lit = Math.round(total * p);
+    ruler.querySelectorAll('i').forEach((tick, i) => tick.classList.toggle('is-on', i < lit));
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(1);
+  else {
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const r = Math.min(1, Math.max(0, (now - t0) / 1800));
+      set(1 - (1 - r) ** 3);
+      if (r < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  const line = document.querySelector<HTMLElement>('.ab-line')!;
+  const update = () => {
+    const box = line.getBoundingClientRect();
+    const mark = innerHeight * 0.65;
+    line.style.setProperty('--p', String(Math.min(1, Math.max(0, (mark - box.top) / box.height))));
+    line.querySelectorAll('li').forEach((li) => li.classList.toggle('is-lit', li.getBoundingClientRect().top < mark));
+  };
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
+</script>
+
+<style>
+  .ab { overflow-x: clip; }
+  .ab-sec { padding-block: clamp(3rem, 8vw, 6rem); scroll-margin-top: var(--header); }
+  .ab-alt { background: var(--subtle); border-block: 1px solid var(--border); }
+  .ab-two { display: grid; gap: 2.5rem; align-items: center; }
+  .ab-top { align-items: start; }
+  h1 { margin: .25rem 0 1rem; font-size: clamp(2rem, 5.5vw, 3.6rem); font-weight: 900; line-height: 1.35; white-space: pre-line; }
+  h2 { margin: 0 0 .75rem; font-size: clamp(1.5rem, 3.5vw, 2.25rem); font-weight: 900; line-height: 1.45; }
+  h3 { margin: 0 0 .25rem; font-size: 1.1rem; }
+  .ab-lead { margin: 0; max-width: 34rem; color: var(--muted); font-size: 1.05rem; line-height: 2; }
+  .ab-kicker { margin: 1.5rem 0 0; color: var(--primary); font-weight: 700; }
+  .ab-crumbs { display: flex; gap: .4rem; color: var(--muted); font-size: .8rem; }
+  .ab-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+  .ab-hero { position: relative; }
+  .ab-hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(40rem 25rem at 15% 40%, color-mix(in srgb, var(--primary) 18%, transparent), transparent 70%); -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); pointer-events: none; }
+  .ab-hero .wrap { position: relative; }
+  .ab-dial { margin: 0; text-align: center; color: var(--muted); }
+  .ab-dial p { margin: 0; }
+  .ab-dial b { color: var(--primary); font-size: clamp(6rem, 17vw, 11rem); font-weight: 900; line-height: 1.2; }
+  .ab-dial span { font-size: 1.5rem; font-weight: 700; }
+  .ab-ruler { display: flex; justify-content: space-between; align-items: flex-end; height: 2.5rem; max-width: 26rem; margin: 0 auto 1rem; }
+  .ab-ruler :global(i) { width: 2px; height: 45%; background: var(--border); }
+  .ab-ruler :global(i:nth-child(4n + 1)) { height: 100%; }
+  .ab-ruler :global(i.is-on) { background: var(--primary); }
+  .ab-quote { margin: 1rem 0 0; padding-inline-start: 1.25rem; border-inline-start: 3px solid var(--primary); font-size: clamp(1.2rem, 2.5vw, 1.6rem); font-weight: 700; line-height: 2; }
+  .ab-text p { margin: 0 0 1rem; color: var(--muted); font-size: 1rem; line-height: 2.1; }
+  .ab-line { position: relative; margin: 0; padding: 0; padding-inline-start: 2rem; list-style: none; }
+  .ab-line::before, .ab-line::after { content: ''; position: absolute; inset-inline-start: .35rem; top: .5rem; bottom: .5rem; width: 2px; background: var(--border); }
+  .ab-line::after { bottom: auto; height: calc(var(--p, 0) * (100% - 1rem)); background: var(--primary); }
+  .ab-line li { position: relative; padding-bottom: 2.5rem; opacity: .55; transition: opacity .4s; }
+  .ab-line li.is-lit { opacity: 1; }
+  .ab-line li::before { content: ''; position: absolute; z-index: 1; inset-inline-start: -2rem; top: .55rem; width: .8rem; height: .8rem; border: 2px solid var(--border); border-radius: 50%; background: var(--bg); }
+  .ab-line li.is-lit::before { border-color: var(--primary); background: var(--primary); }
+  .ab-line b { display: block; color: var(--primary); font-size: 1.5rem; font-weight: 900; }
+  .ab-line p { margin: 0; color: var(--muted); }
+  .ab-pillars { display: grid; gap: 1rem; margin-top: 2rem; }
+  .ab-card { border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); transition: border-color .3s, transform .3s; }
+  .ab-card:hover { border-color: var(--primary); transform: translateY(-3px); }
+  a.ab-card { padding: 1.75rem; }
+  a.ab-card h3 { font-size: 1.5rem; }
+  a.ab-card ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 1.5rem; padding: 0; list-style: none; }
+  a.ab-card li { padding: .25rem .9rem; border-radius: 2rem; background: var(--primary-soft); }
+  a.ab-card span { color: var(--primary); font-weight: 700; }
+  .ab-ways { margin: 0; }
+  .ab-ways div { padding-block: 1.25rem; border-bottom: 1px solid var(--border); }
+  dt { font-size: 1.15rem; font-weight: 800; }
+  dd { margin: .25rem 0 0; color: var(--muted); }
+  .ab-nums, .ab-team { display: grid; gap: 1rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+  .ab-nums li { display: grid; padding-block: 1rem; border-top: 2px solid var(--primary); color: var(--muted); }
+  .ab-nums b { color: var(--text); font-size: 3.5rem; font-weight: 900; line-height: 1.4; }
+  .ab-team-title { margin-top: 3rem; }
+  .ab-team { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin-top: 1rem; }
+  .ab-team li { display: grid; padding: 1.25rem; }
+  .ab-team small { color: var(--muted); }
+  .ab-faq details { border-bottom: 1px solid var(--border); }
+  .ab-faq summary { padding-block: 1rem; font-size: 1rem; font-weight: 700; }
+  .ab-faq p { margin: 0 0 1rem; color: var(--muted); }
+  .ab-cta { padding: clamp(2rem, 6vw, 4.5rem) 1.25rem; border: 1px solid var(--border); border-radius: 1.5rem; text-align: center; background: repeating-radial-gradient(circle at 50% 130%, transparent 0 2.4rem, color-mix(in srgb, var(--primary) 16%, transparent) 2.4rem calc(2.4rem + 1px)), var(--primary-soft); }
+  .ab-cta p { color: var(--muted); }
+  .ab-cta .ab-actions { justify-content: center; }
+  .ab-cta :global(.contacts) { margin-top: 2rem; }
+  .ab-clients { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+  .ab-clients li { display: grid; place-items: center; min-height: 6rem; padding: 1rem; border: 1px dashed var(--border); border-radius: 1rem; color: var(--muted); }
+  .ab-clients img { max-width: 100%; max-height: 4rem; }
+  @media (min-width: 640px) { .ab-nums { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 900px) {
+    .ab-two { grid-template-columns: 1fr 1fr; gap: 4rem; }
+    .ab-pillars { grid-template-columns: repeat(3, 1fr); }
+    .ab-sticky { position: sticky; top: calc(var(--header) + 2rem); }
+  }
+</style>

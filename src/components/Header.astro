@@ -1,0 +1,129 @@
+---
+import site from '../../data/site.json';
+import categories from '../../data/categories.json';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { ui, url, type Lang } from '../utils/i18n';
+
+interface Props { lang: Lang; page: string }
+const { lang, page } = Astro.props;
+const t = ui[lang];
+const other: Lang = lang === 'fa' ? 'en' : 'fa';
+const otherUrl = url(other, page && page !== '404' ? `${page}/` : ''); // ۴۰۴ نسخه‌ی زبانی جدا ندارد
+const works = url(lang, 'works/');
+
+const strip = [
+  { label: t.featured, href: `${works}?filter=featured` },
+  { label: t.latest, href: `${works}?sort=newest` },
+  { label: t.order, href: url(lang, 'contact/') },
+];
+const nav = [
+  { id: 'backstage', label: t.backstage, icon: 'backstage' },
+  { id: 'about', label: t.about, icon: 'about' },
+  { id: 'contact', label: t.contact, icon: 'contact' },
+] as const;
+const current = (id: string) => (page === id ? 'page' : undefined);
+---
+<header class="hdr" id="hdr">
+  <div class="hdr-top">
+    <div class="wrap hdr-row">
+      <div class="hdr-brand">
+        <button type="button" class="icon-btn mobile-only" data-open="drawer" aria-label={t.menu} aria-haspopup="dialog"><Icon name="menu" /></button>
+        <Logo lang={lang} />
+        <nav class="strip" aria-label={t.quickAccess}>
+          {strip.map((item) => <a href={item.href}>{item.label}</a>)}
+          {site.phone && <a href={site.sample ? url(lang, 'contact/') : `tel:${site.phone}`} dir="ltr">{site.phone}</a>}
+        </nav>
+      </div>
+      <div class="hdr-actions">
+        <button type="button" class="icon-btn" data-theme-toggle aria-label={t.theme} title={t.theme}>
+          <Icon name="moon" class="only-light" /><Icon name="sun" class="only-dark" />
+        </button>
+        <a class="icon-btn fav" href={url(lang, 'favorites/')} aria-label={t.favorites} title={t.favorites}>
+          <Icon name="heart" /><span class="badge" data-fav-count hidden></span>
+        </a>
+        <button type="button" class="search-trigger top-search" data-open="search" aria-label={t.search} aria-haspopup="dialog">
+          <Icon name="search" /><span>{t.search}</span>
+        </button>
+        <a class="icon-btn lang" href={otherUrl} hreflang={other} lang={other} aria-label={t.switchLang} title={t.switchLang}>{t.switchShort}</a>
+        <a class="btn cta-top" href={url(lang, 'contact/')}>{t.contact}</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="hdr-bar">
+    <div class="wrap hdr-row">
+      <div class="bar-logo"><Logo lang={lang} /></div>
+      <nav class="main-nav" aria-label={t.mainMenu}>
+        <a class="nav-link" href={url(lang, '#team')} aria-current={current('')}><Icon name="home" />{t.home}</a>
+        <div class="mega" data-mega>
+          <button type="button" class:list={['nav-link', page === 'works' && 'is-active']} aria-expanded="false" aria-controls="mega-works">
+            <Icon name="works" />{t.works}<Icon name="chevron" class="chev" />
+          </button>
+          <div class="mega-panel" id="mega-works" hidden>
+            <div class="mega-side">
+              {categories.map((c, i) => (
+                <button type="button" class:list={['mega-tab', i === 0 && 'is-active']} data-tab={c.id} aria-pressed={i === 0 ? 'true' : 'false'}>{c.title[lang]}</button>
+              ))}
+              <a class="mega-all" href={works}>{t.allWorks}</a>
+            </div>
+            <div class="mega-content">
+              {categories.map((c, i) => (
+                <div data-pane={c.id} hidden={i !== 0}>
+                  <a class="mega-title" href={`${works}?category=${c.id}`}>{c.title[lang]}</a>
+                  <ul class="mega-links">
+                    {c.children.map((s) => <li><a href={`${works}?category=${c.id}&tag=${s.id}`}>{s.title[lang]}</a></li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        {nav.map((n) => <a class="nav-link" href={url(lang, `${n.id}/`)} aria-current={current(n.id)}><Icon name={n.icon} />{n.label}</a>)}
+      </nav>
+      <div class="bar-side">
+        <button type="button" class="search-trigger" data-open="search" aria-haspopup="dialog">
+          <Icon name="search" /><span>{t.search}</span><kbd dir="ltr">Ctrl+K</kbd>
+        </button>
+        <a class="btn cta-scrolled" href={url(lang, 'contact/')}>{t.contact}</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<dialog class="drawer" id="drawer" aria-label={t.mainMenu}>
+  <div class="drawer-inner">
+    <div class="drawer-head">
+      <div class="drawer-row">
+        <Logo lang={lang} />
+        <button type="button" class="icon-btn" data-close aria-label={t.close}><Icon name="close" /></button>
+      </div>
+      <button type="button" class="drawer-search" data-open="search"><Icon name="search" />{t.searchPlaceholder}</button>
+    </div>
+    <div class="drawer-body">
+      <p class="drawer-label">{t.categories}</p>
+      <nav aria-label={t.mainMenu}>
+        <a class="drawer-link" href={url(lang, '#team')} aria-current={current('')}><Icon name="home" />{t.home}</a>
+        <details class="drawer-group">
+          <summary class="drawer-link"><Icon name="works" />{t.works}<Icon name="chevron" class="chev" /></summary>
+          <div class="drawer-sub">
+            <a href={works}>{t.allWorks}</a>
+            {categories.map((c) => c.children.length === 0 ? <a href={`${works}?category=${c.id}`}>{c.title[lang]}</a> : (
+              <details>
+                <summary>{c.title[lang]}<Icon name="chevron" class="chev" /></summary>
+                <div class="drawer-sub">
+                  {c.children.map((s) => <a href={`${works}?category=${c.id}&tag=${s.id}`}>{s.title[lang]}</a>)}
+                </div>
+              </details>
+            ))}
+          </div>
+        </details>
+        {nav.map((n) => <a class="drawer-link" href={url(lang, `${n.id}/`)} aria-current={current(n.id)}><Icon name={n.icon} />{n.label}</a>)}
+      </nav>
+    </div>
+    <div class="drawer-foot">
+      <a class="btn" href={url(lang, 'contact/')}>{t.contact}</a>
+      <a class="btn btn-ghost" href={otherUrl} hreflang={other} lang={other}><Icon name="globe" />{t.switchLang}</a>
+    </div>
+  </div>
+</dialog>

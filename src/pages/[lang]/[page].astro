@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import { langs, ui, type Lang } from '../../utils/i18n';
+
+// صفحه‌های موقت تا وقتی هر بخش طراحی شود
+export const getStaticPaths = () =>
+  langs.flatMap((lang) =>
+    ['backstage'].map((page) => ({ params: { lang, page } })),
+  );
+const lang = Astro.params.lang as Lang;
+const page = Astro.params.page as 'backstage';
+const title = ui[lang][page];
+---
+<Base lang={lang} page={page} title={title}>
+  <section class="placeholder">
+    <h1>{title}</h1>
+    <p>{ui[lang].soon}</p>
+  </section>
+</Base>

@@ -1,0 +1,61 @@
+---
+import site from '../../data/site.json';
+import categories from '../../data/categories.json';
+import Icon from './Icon.astro';
+import projects from '../../data/projects.json';
+import { asset, ui, url, type Lang } from '../utils/i18n';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang];
+const pick = (v: any) => v?.[lang] ?? v ?? '';
+const subs = categories.flatMap((c) =>
+  c.children.length ? c.children.map((s) => ({ label: c.title[lang], parent: s.title[lang] })) : [{ label: c.title[lang], parent: '' }],
+);
+
+// آثار واقعی از projects.json؛ تا وقتی اثری ثبت نشده، کارت‌های جایگزین با نام دسته‌ها نمایش داده می‌شود
+const works = (projects as any[])
+  .filter((p) => p.cover)
+  .map((p) => ({
+    title: pick(p.title),
+    meta: categories.find((c) => c.id === p.category)?.title[lang] ?? '',
+    text: pick(p.description),
+    image: asset(p.cover),
+    href: `${url(lang, 'works/')}#work-${p.slug}`,
+  }));
+const items = works.length
+  ? works
+  : subs.map((s) => ({ title: s.label, meta: s.parent, text: t.placeholderText, image: '', href: url(lang, 'works/') }));
+---
+<section class="lab" data-lab data-placeholder={works.length ? '' : t.placeholder} aria-labelledby="lab-title">
+  <div class="lab-stage">
+    <canvas class="lab-canvas" aria-hidden="true"></canvas>
+    <ul class="lab-fallback">
+      {items.map((w, i) => <li><button type="button" data-lab-item={i}><b>{w.title}</b><small>{w.meta}</small></button></li>)}
+    </ul>
+    <button type="button" class="lab-skip" data-lab-skip>{lang === 'fa' ? 'دیدن از سایت' : 'Skip to site'}</button>
+    <div class="lab-intro">
+      <h1 id="lab-title">{lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name.en} ${site.tagline.en}`}</h1>
+      <a class="btn" href={url(lang, 'works/')}>{t.allWorks}</a>
+      <p class="lab-hint" aria-hidden="true">
+        <span>{t.scroll}</span>
+        <svg viewBox="0 0 24 34"><rect x="2" y="2" width="20" height="30" rx="10" /><path class="lab-wheel" d="M12 9v6" /></svg>
+      </p>
+    </div>
+  </div>
+  <script type="application/json" class="lab-data" set:html={JSON.stringify(items).replace(/</g, '\\u003c')} />
+</section>
+
+<dialog class="lab-modal" id="lab-modal" aria-labelledby="lab-modal-title">
+  <button type="button" class="icon-btn boxed" data-lab-close aria-label={t.close}><Icon name="close" /></button>
+  <div class="lab-modal-body">
+    <img alt="" />
+    <p class="lab-modal-meta"></p>
+    <h2 id="lab-modal-title"></h2>
+    <p class="lab-modal-text"></p>
+    <a class="btn" href={url(lang, 'works/')}>{t.view}</a>
+  </div>
+</dialog>
+
+<script>
+  if (!document.documentElement.classList.contains('lab-done')) import('../scripts/lab');
+</script>

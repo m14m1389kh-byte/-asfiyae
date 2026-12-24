@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import Portfolio from '../../components/Portfolio.astro';
+import { langs, ui, type Lang } from '../../utils/i18n';
+
+export const getStaticPaths = () => langs.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Lang;
+---
+<Base lang={lang} page="works" title={ui[lang].works}>
+  <Portfolio lang={lang} mode="works" />
+</Base>

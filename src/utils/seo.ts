@@ -1,0 +1,61 @@
+import site from '../../data/site.json';
+import social from '../../data/social-links.json';
+import projects from '../../data/projects.json';
+import categories from '../../data/categories.json';
+import { asset, type Lang } from './i18n';
+
+export const brand = (lang: Lang) => (lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name.en} ${site.tagline.en}`);
+
+// توضیحات از محتوای واقعی سایت؛ هر صفحه متن خودش را دارد
+export const pages: Record<string, { index: boolean; title?: Record<Lang, string>; description: Record<Lang, string> }> = {
+  '': {
+    index: true,
+    title: { fa: 'گروه رسانه‌ای اصفیاء | ویدیو، پوستر و ویدیو هوش مصنوعی', en: 'ASFIYAE Media Group | Video, Posters and AI Video' },
+    description: {
+      fa: 'گروه رسانه‌ای اصفیاء در سه دسته کار می‌کند: ویدیو، پوستر و ویدیو هوش مصنوعی؛ ویدیوها در سایز عمودی و افقی.',
+      en: 'ASFIYAE Media Group works in three areas: video, posters and AI video, with videos in vertical and horizontal formats.',
+    },
+  },
+  about: {
+    index: true,
+    description: {
+      fa: 'آشنایی با گروه رسانه‌ای اصفیاء: فعالیت از ۱ مهر ۱۴۰۵، حوزه‌های کاری، روش همکاری و پرسش‌های پرتکرار.',
+      en: 'About ASFIYAE Media Group: active since 23 September 2026, what we do, how we work and common questions.',
+    },
+  },
+  works: {
+    index: true,
+    description: {
+      fa: 'نمونه‌کارهای گروه رسانه‌ای اصفیاء در دسته‌های ویدیو، پوستر و ویدیو هوش مصنوعی، سایز عمودی و افقی.',
+      en: 'Portfolio of ASFIYAE Media Group: video, poster and AI video work in vertical and horizontal formats.',
+    },
+  },
+  contact: {
+    index: true,
+    description: {
+      fa: 'راه‌های ارتباط با گروه رسانه‌ای اصفیاء برای سفارش ویدیو، پوستر و ویدیو هوش مصنوعی.',
+      en: 'Get in touch with ASFIYAE Media Group to order video, poster or AI video work.',
+    },
+  },
+  // صفحه‌های شخصی، خالی یا خطا ایندکس نمی‌شوند
+  backstage: { index: false, description: { fa: 'بخش پشت صحنه‌ی گروه رسانه‌ای اصفیاء به‌زودی ساخته می‌شود.', en: 'The ASFIYAE behind-the-scenes section is coming soon.' } },
+  favorites: { index: false, description: { fa: 'آثاری که در همین مرورگر نشان کرده‌اید.', en: 'Works you saved in this browser.' } },
+  '404': { index: false, description: { fa: 'این صفحه در دسترس نیست.', en: 'This page is not available.' } },
+};
+
+// فقط آثار واقعی (دارای slug و عنوان) صفحه‌ی مستقل می‌گیرند
+export const realProjects = (projects as any[])
+  .filter((p) => p.slug && p.title)
+  .map((p) => {
+    const category = categories.find((c) => c.id === p.category);
+    const orientation = category?.children.find((s) => s.id === p.orientation);
+    const text = (lang: Lang) => {
+      const title = p.title[lang] ?? p.title;
+      const description = p.description?.[lang] ?? p.description;
+      const kind = [category?.title[lang], orientation?.title[lang]].filter(Boolean).join('، ');
+      return { title: String(title), description: String(description || `${title} — ${kind}، ${brand(lang)}`), category: category?.title[lang] ?? '' };
+    };
+    return { ...p, slug: String(p.slug), cover: p.cover ? asset(p.cover) : '', text };
+  });
+
+export const socialUrls = social.map((s) => s.url).filter(Boolean);

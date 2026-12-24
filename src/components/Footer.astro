@@ -1,0 +1,55 @@
+---
+import site from '../../data/site.json';
+import about from '../../data/about.json';
+import social from '../../data/social-links.json';
+import categories from '../../data/categories.json';
+import Contacts from './Contacts.astro';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { ui, url, type Lang } from '../utils/i18n';
+
+const { lang, page = '' } = Astro.props as { lang: Lang; page?: string };
+const t = ui[lang];
+const fa = lang === 'fa';
+// صفحه‌های «درباره ما» و «ارتباط با ما» دعوت به همکاری خودشان را دارند
+const showCta = page !== 'about' && page !== 'contact';
+---
+{showCta && (
+  <aside class="wrap cta-wrap">
+    <div class="cta-band">
+      <span class="cta-icon" aria-hidden="true"><Icon name="contact" /></span>
+      <p><strong>{fa ? 'پروژه‌ای در ذهن دارید؟' : 'Have a project in mind?'}</strong><small>{fa ? 'موضوع، نوع کار و زمان مورد نظرتان را بگویید.' : 'Tell us the subject, type of work and timing.'}</small></p>
+      <a href={url(lang, 'contact/')}>{t.contact}</a>
+    </div>
+  </aside>
+)}
+<footer class="ftr">
+  <div class="wrap ftr-grid">
+    <div class="ftr-about">
+      <Logo lang={lang} />
+      <p>{about.lead[lang]}</p>
+    </div>
+    <nav aria-label={t.quickAccess}>
+      <h2>{t.quickAccess}</h2>
+      {(['works', 'backstage', 'about', 'contact'] as const).map((p) => <a href={url(lang, `${p}/`)}>{t[p]}</a>)}
+    </nav>
+    <div>
+      <h2>{t.categories}</h2>
+      {categories.map((c) => <a href={`${url(lang, 'works/')}?category=${c.id}`}>{c.title[lang]}</a>)}
+    </div>
+    <div>
+      <h2>{fa ? 'شبکه‌های اجتماعی' : 'Social media'}</h2>
+      <ul class="ftr-social">
+        {social.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title[lang]}</a> : <button type="button" data-soon={fa ? 'به‌زودی' : 'Soon'}>{s.title[lang]}</button>}</li>)}
+      </ul>
+    </div>
+    <div>
+      <h2>{t.contact}</h2>
+      <Contacts lang={lang} />
+    </div>
+  </div>
+  <div class="wrap ftr-bottom">
+    <p>© {fa ? '۱۴۰۵' : '2026'} {site.name[lang]} — {fa ? 'تمام حقوق محفوظ است.' : 'All rights reserved.'}</p>
+    <a class="to-top" href="#top">{fa ? 'بالای صفحه' : 'Back to top'} <span aria-hidden="true">↑</span></a>
+  </div>
+</footer>
