@@ -7,18 +7,19 @@ const fa = lang === 'fa';
 const name = fa ? 'دستیار اصفیاء' : 'ASFIYAE Assistant';
 ---
 <div class="as" data-assistant data-lang={lang}>
-  <button type="button" class="as-launch" aria-expanded="false" aria-controls="as-panel" aria-label={name}>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 20.5l1.5-4.7A8.4 8.4 0 1 1 21 11.5Z" /><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" /></svg>
+  <button type="button" class="as-launch btn" aria-expanded="false" aria-controls="as-panel" aria-label={name}>
+    <svg class="as-chat" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 20.5l1.5-4.7A8.4 8.4 0 1 1 21 11.5Z" /><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" /></svg>
+    <svg class="as-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
   </button>
   <section class="as-panel" id="as-panel" role="dialog" aria-labelledby="as-title" hidden>
     <header class="as-head">
-      <div><h2 id="as-title">{name}</h2><p>{fa ? 'پاسخ پرسش‌های پرتکرار' : 'Answers to common questions'}</p></div>
-      <button type="button" class="as-close" aria-label={fa ? 'بستن' : 'Close'}>✕</button>
+      <div><h2 id="as-title">{name}</h2><p>{fa ? 'پاسخ‌گوی خودکار گروه' : 'The group’s automatic assistant'}</p></div>
+      <button type="button" class="as-close btn btn-ghost" aria-label={fa ? 'بستن' : 'Close'}>✕</button>
     </header>
     <div class="as-log" role="log" aria-live="polite"></div>
     <form class="as-form">
       <input type="text" name="q" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder={fa ? 'سؤال خود را بنویسید…' : 'Type your question…'} aria-label={fa ? 'سؤال شما' : 'Your question'} />
-      <button type="submit" aria-label={fa ? 'ارسال' : 'Send'}>
+      <button type="submit" class="as-send btn" aria-label={fa ? 'ارسال' : 'Send'}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" /></svg>
       </button>
     </form>

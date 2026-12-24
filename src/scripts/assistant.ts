@@ -22,77 +22,132 @@ export function start(host: HTMLElement) {
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = '') =>
     Object.assign(document.createElement(tag), { className, textContent: text });
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // اسکرول نرم داخل پنجره (خود صفحه تکان نمی‌خورد)
+  const scrollLog = (top: number) => log.scrollTo({ top, behavior: still.matches ? 'auto' : 'smooth' });
+  const order = (node: HTMLElement, i: number) => node.style.setProperty('--i', String(i));
 
-  function chips(list: { label: string; run: () => void }[]) {
+  function button(className: string, label: string, run: () => void) {
+    const b = el('button', className, label);
+    b.type = 'button';
+    b.addEventListener('click', run);
+    return b;
+  }
+  function questions(list: Item[]) {
     const box = el('div', 'as-chips');
-    for (const c of list) {
-      const b = el('button', 'as-chip', c.label);
-      b.type = 'button';
-      b.addEventListener('click', c.run);
+    list.forEach((item, i) => {
+      const b = button('as-chip btn btn-ghost', item.q[lang], () => ask(item.q[lang], item));
+      order(b, i);
       box.append(b);
-    }
+    });
     return box;
   }
-  const questions = (list: Item[]) => chips(list.map((i) => ({ label: i.q[lang], run: () => ask(i.q[lang], i) })));
+
+  // هر دسته در یک کادر؛ با لمس عنوان، پرسش‌هایش نرم باز می‌شود
+  function categories() {
+    const menu = el('div', 'as-menu');
+    const boxes: HTMLElement[] = [];
+    data.categories.filter((c) => !('hidden' in c)).forEach((c, i) => {
+      const box = el('div', 'as-cat');
+      order(box, i);
+      const head = button('as-cat-head btn btn-ghost', '', () => {
+        const open = !box.classList.contains('is-expanded');
+        boxes.forEach((other) => expand(other, other === box && open));
+        // پس از باز و بسته شدن کادرها، کادر انتخاب‌شده در دید قرار می‌گیرد
+        if (open) setTimeout(() => scrollLog(menu.offsetTop + box.offsetTop - 12), 520);
+      });
+      head.setAttribute('aria-expanded', 'false');
+      head.append(el('span', '', c.title[lang]));
+      head.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>');
+      const body = el('div', 'as-cat-body');
+      const inner = el('div', '');
+      inner.append(questions(items.filter((item) => item.category === c.id)));
+      body.append(inner);
+      box.append(head, body);
+      boxes.push(box);
+      menu.append(box);
+    });
+    return menu;
+  }
+  function expand(box: HTMLElement, open: boolean) {
+    box.classList.toggle('is-expanded', open);
+    const head = box.querySelector('.as-cat-head')!;
+    head.setAttribute('aria-expanded', String(open));
+    head.classList.toggle('btn-ghost', !open); // کادر باز، مثل دکمه‌ی انتخاب‌شده‌ی سایت
+  }
 
   function reply(text: string, link?: { path: string; label: Record<Lang, string> }, extra?: HTMLElement) {
     const msg = el('div', 'as-msg as-bot');
     msg.append(el('p', '', text));
-    if (link) msg.append(Object.assign(el('a', 'as-link', link.label[lang]), { href: `${base}${lang}/${link.path}` }));
-    log.append(msg);
-    if (extra) log.append(extra);
-    return msg;
+    if (link) msg.append(Object.assign(el('a', 'as-link btn', link.label[lang]), { href: `${base}${lang}/${link.path}` }));
+    return extra ? [msg, extra] : [msg];
   }
 
-  // دکمه‌های دسته‌بندی؛ با انتخاب هر دسته، پرسش‌هایش نشان داده می‌شود
-  const categories = () =>
-    chips(
-      data.categories.filter((c) => !('hidden' in c)).map((c) => ({
-        label: c.title[lang],
-        run: () => {
-          log.append(questions(items.filter((i) => i.category === c.id)));
-          log.scrollTop = log.scrollHeight;
-        },
-      })),
-    );
-
-  function ask(text: string, known?: Item) {
-    const mine = el('div', 'as-msg as-me', text);
-    log.append(mine);
+  function answer(text: string, known?: Item) {
     const found = known ? ({ type: 'answer', id: known.id } as const) : match(text);
     if (found.type === 'answer') {
       const item = byId.get(found.id)!;
-      reply(item.a[lang], item.link);
+      return reply(item.a[lang], item.link);
     } else if (found.type === 'suggest') {
-      reply(data.texts.maybe[lang], undefined, questions(found.ids.map((id) => byId.get(id)!)));
-    } else reply(data.texts.fallback[lang], data.fallbackLink, categories());
-    // پرسش کاربر بالای دید می‌ماند تا پاسخ از ابتدا خوانده شود
-    log.scrollTop = mine.offsetTop - 12;
+      return reply(data.texts.maybe[lang], undefined, questions(found.ids.map((id) => byId.get(id)!)));
+    } else return reply(data.texts.fallback[lang], data.fallbackLink, categories());
   }
 
+  // پرسش‌ها به ترتیب پاسخ داده می‌شوند: اول «…» (۱ تا ۳ ثانیه)، بعد پاسخ
+  let queue = Promise.resolve();
+  function ask(text: string, known?: Item) {
+    const mine = el('div', 'as-msg as-me', text);
+    log.append(mine);
+    scrollLog(mine.offsetTop - 12);
+    queue = queue.then(
+      () =>
+        new Promise<void>((done) => {
+          const dots = el('div', 'as-msg as-bot as-typing');
+          dots.setAttribute('aria-label', lang === 'fa' ? 'در حال نوشتن' : 'Typing');
+          dots.append(el('i', ''), el('i', ''), el('i', ''));
+          mine.after(dots); // پاسخ هر پرسش زیر خودش می‌آید
+          scrollLog(mine.offsetTop - 12);
+          setTimeout(() => {
+            dots.replaceWith(...answer(text, known));
+            // پرسش کاربر بالای دید می‌ماند تا پاسخ از ابتدا خوانده شود
+            scrollLog(mine.offsetTop - 12);
+            done();
+          }, 1000 + Math.random() * 2000);
+        }),
+    );
+  }
+
+  let closing = 0;
   function toggle(open: boolean) {
-    panel.hidden = !open;
+    clearTimeout(closing);
     launch.setAttribute('aria-expanded', String(open));
     host.classList.toggle('is-open', open);
+    panel.classList.toggle('is-closing', !open);
+    if (open) panel.hidden = false;
+    // پنهان شدن پس از پایان انیمیشن بسته شدن
+    else closing = window.setTimeout(() => (panel.hidden = true), still.matches ? 0 : 300);
     // در گوشی صفحه‌کلید خودبه‌خود باز نمی‌شود
-    if (open && matchMedia('(pointer: fine)').matches) input.focus();
+    if (open && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
     else if (!open) launch.focus({ preventScroll: true });
-    else $<HTMLButtonElement>('.as-close').focus();
+    else $<HTMLButtonElement>('.as-close').focus({ preventScroll: true });
   }
 
-  launch.addEventListener('click', () => toggle(panel.hidden));
+  launch.addEventListener('click', () => toggle(!host.classList.contains('is-open')));
   $('.as-close').addEventListener('click', () => toggle(false));
   panel.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') toggle(false);
   });
+  const send = $<HTMLButtonElement>('.as-send');
+  send.addEventListener('animationend', () => send.classList.remove('is-sending'));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = input.value.trim();
     if (!text) return;
     input.value = '';
+    send.classList.add('is-sending');
     ask(text);
   });
 
-  reply(lang === 'fa' ? 'سلام! من دستیار اصفیاء هستم. سؤال خود را بنویسید یا یک موضوع را انتخاب کنید.' : 'Hello! I am the ASFIYAE assistant. Type your question or pick a topic.', undefined, categories());
+  log.append(...reply(lang === 'fa' ? 'سلام! من دستیار اصفیاء هستم. سؤال خود را بنویسید یا یک موضوع را انتخاب کنید.' : 'Hello! I am the ASFIYAE assistant. Type your question or pick a topic.', undefined, categories()));
   toggle(true);
 }
