@@ -4,6 +4,9 @@ import projects from '../../data/projects.json';
 import categories from '../../data/categories.json';
 import { asset, type Lang } from './i18n';
 
+const hasRealProjects = (projects as any[]).some((p) => p.slug && p.title);
+const hasSocialLinks = social.some((s) => Boolean(s.url));
+
 export const brand = (lang: Lang) => (lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name.en} ${site.tagline.en}`);
 
 // توضیحات از محتوای واقعی سایت؛ هر صفحه متن خودش را دارد
@@ -24,21 +27,21 @@ export const pages: Record<string, { index: boolean; title?: Record<Lang, string
     },
   },
   works: {
-    index: true,
+    index: hasRealProjects,
     description: {
       fa: 'نمونه‌کارهای گروه رسانه‌ای اصفیاء در دسته‌های ویدیو، پوستر و ویدیو هوش مصنوعی، سایز عمودی و افقی.',
       en: 'Portfolio of ASFIYAE Media Group: video, poster and AI video work in vertical and horizontal formats.',
     },
   },
   contact: {
-    index: true,
+    index: !site.sample,
     description: {
       fa: 'راه‌های ارتباط با گروه رسانه‌ای اصفیاء برای سفارش ویدیو، پوستر و ویدیو هوش مصنوعی.',
       en: 'Get in touch with ASFIYAE Media Group to order video, poster or AI video work.',
     },
   },
   social: {
-    index: true,
+    index: hasSocialLinks,
     description: {
       fa: 'کانال‌ها و صفحه‌های گروه رسانه‌ای اصفیاء در ایتا، تلگرام، اینستاگرام، روبیکا و آپارات.',
       en: 'ASFIYAE Media Group channels on Eitaa, Telegram, Instagram, Rubika and Aparat.',

@@ -3,7 +3,7 @@
 وضعیت اولیه: `docs/seo-audit.md`
 
 ## تنظیمات (data/site.json)
-- `url`: دامنه‌ی اصلی، فقط مبدأ (مثل `https://example.ir`). تا خالی است canonical، hreflang، sitemap، داده‌ی ساختاریافته و آدرس تصویر اشتراک‌گذاری ساخته نمی‌شوند. (متغیر `SITE_URL` هم کار می‌کند.)
+- `url`: دامنه‌ی اصلی، فقط مبدأ (مثل `https://example.ir`). تا خالی است canonical، hreflang، sitemap، داده‌ی ساختاریافته و آدرس تصویر اشتراک‌گذاری ساخته نمی‌شوند. این مقدار منبع قطعی دامنه‌ی تولید است و متغیر محیطی `SITE_URL` آن را override نمی‌کند.
 - `googleSiteVerification`: مقدار `content` تگ تأیید Search Console.
 - `ga4Id`: شناسه‌ی `G-XXXXXXXXXX`. تا خالی است هیچ اسکریپت گوگلی بارگذاری نمی‌شود.
 

@@ -6,7 +6,7 @@ const { url } = JSON.parse(readFileSync(new URL('./data/site.json', import.meta.
 
 // برای GitHub Pages: BASE_PATH=/نام-مخزن/ npm run build
 export default defineConfig({
-  site: process.env.SITE_URL || url || undefined,
+  site: url || undefined,
   base: process.env.BASE_PATH || '/',
   trailingSlash: 'always',
   devToolbar: { enabled: false },

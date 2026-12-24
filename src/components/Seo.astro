@@ -9,7 +9,7 @@ import { brand, pages, socialUrls } from '../utils/seo';
 interface Props { lang: Lang; page: string; title: string; description: string; path: string; index: boolean; image?: string; work?: boolean }
 const { lang, page, title, description, path, index, image, work } = Astro.props;
 
-// آدرس‌های کامل فقط وقتی دامنه ثبت شده باشد (data/site.json → url یا متغیر SITE_URL)
+// آدرس‌های کامل فقط بر اساس دامنه‌ی اصلی ثبت‌شده در data/site.json ساخته می‌شوند
 const origin = Astro.site;
 const abs = (p: string) => (origin ? new URL(p, origin).href : '');
 const canonical = abs(url(lang, path));
