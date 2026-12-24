@@ -367,4 +367,7 @@ async function init() {
   };
 }
 
-init().catch(() => section.classList.add('no-webgl'));
+init().catch(() => {
+  document.documentElement.classList.add('no-webgl');
+  section.classList.add('no-webgl');
+});
