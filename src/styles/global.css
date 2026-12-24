@@ -547,8 +547,8 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as.is-open .as-robot { visibility: hidden; opacity: 0; transform: rotate(90deg) scale(.4); }
 :root body .as-launch .as-robot { width: 2.5rem; height: 2.5rem; overflow: visible; }
 /* چهره‌ی زنده: حالت‌ها پشت سر هم عوض می‌شوند، چشم‌ها پلک می‌زنند و اطراف را نگاه می‌کنند */
-.as svg .as-eye { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: as-blink 2s infinite; }
-.as svg .as-lid { transform-box: fill-box; transform-origin: center; animation: as-blink 2s infinite; }
+.as svg .as-eye { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: as-blink 5s infinite; }
+.as svg .as-lid { transform-box: fill-box; transform-origin: center; animation: as-blink 5s infinite; }
 .as svg .as-fill { fill: currentColor; }
 .as svg .as-antenna { fill: #2bff88; stroke: #2bff88; animation: as-antenna 1.2s ease-in-out infinite; }
 /* هر چهره ۱۰ ثانیه می‌ماند و در نیم ثانیه در چهره‌ی بعد محو می‌شود (دور کامل ۳۰ ثانیه) */
@@ -573,7 +573,7 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 :root:is(.intro, .loading) body .as:not(.is-open) .as-launch { opacity: 0; visibility: hidden; transform: scale(.4); }
 
 
-@keyframes as-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes as-blink { 0%, 96.8%, 100% { transform: scaleY(1); } 98.4% { transform: scaleY(.1); } }
 @keyframes as-glow { 0%, 100% { box-shadow: 0 0 4px 0 #2bff88; } 50% { box-shadow: 0 0 14px 4px #2bff88; } }
 @keyframes as-face { 0% { opacity: 0; transform: translateY(.7px); } 1.667% { opacity: 1; transform: none; } 33.333% { opacity: 1; transform: none; } 35%, 100% { opacity: 0; transform: translateY(-.7px); } }
 @keyframes as-look { 0%, 30%, 70%, 100% { translate: 0; } 40%, 48% { translate: -1px 0; } 56%, 64% { translate: 1px 0; } }
