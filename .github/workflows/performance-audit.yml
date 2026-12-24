@@ -149,7 +149,12 @@ jobs:
           for url in "$BASELINE/fa/" "$OPTIMIZED/fa/"; do
             ready=0
             for attempt in $(seq 1 36); do
-              if curl --silent --show-error --fail --location "$url" --output /dev/null; then
+              if curl --silent --show-error --fail --location "$url" --output /tmp/asfiyae-page.html; then
+                if [ "$url" = "$OPTIMIZED/fa/" ] && ! grep -q 'data-page="home"' /tmp/asfiyae-page.html; then
+                  echo "Waiting for the latest optimized build marker: $url"
+                  sleep 10
+                  continue
+                fi
                 echo "Ready: $url"
                 ready=1
                 break
@@ -157,7 +162,7 @@ jobs:
               sleep 10
             done
             if [ "$ready" -ne 1 ]; then
-              echo "Site did not become available: $url"
+              echo "Site did not become available with the expected build marker: $url"
               exit 1
             fi
           done
