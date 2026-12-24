@@ -53,9 +53,9 @@
 .as-send.is-sending svg { animation: as-fly .6s var(--ease); }
 
 /* هنگام گفت‌وگو چهره با وضعیت ربات هماهنگ است و نرم عوض می‌شود */
-.as-avatar :is(.as-idle, .as-f-send, .as-f-think, .as-f-talk) { transition: opacity .4s ease-in-out; }
-.as:is([data-state='send'], [data-state='think'], [data-state='reply']) .as-avatar .as-idle { opacity: 0; }
-.as[data-state='send'] .as-avatar .as-f-send, .as[data-state='think'] .as-avatar .as-f-think, .as[data-state='reply'] .as-avatar .as-f-talk { opacity: 1; }
+.as-avatar :is(.as-idle, .as-f-think, .as-f-talk) { transition: opacity .5s ease-in-out; }
+.as:is([data-state='think'], [data-state='reply']) .as-avatar .as-idle { opacity: 0; }
+.as[data-state='think'] .as-avatar .as-f-think, .as[data-state='reply'] .as-avatar .as-f-talk { opacity: 1; }
 @keyframes as-status-in { from { opacity: 0; transform: translateY(.8rem) scale(.9); } }
 @keyframes as-shine { 50% { color: #8dffc4; text-shadow: 0 0 14px #2bff88; } }
 @keyframes as-open { from { opacity: 0; transform: translateY(2rem) scale(.6); clip-path: inset(70% 40% 0 40% round 1.5rem); } to { clip-path: inset(0 round 1.5rem); } }

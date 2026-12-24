@@ -10,18 +10,15 @@ const eyes = '<circle class="as-eye" cx="8.8" cy="12.4" r="1.5" /><circle class=
 const smile = '<path d="M9 16.3q3 2 6 0" />';
 const faces = {
   happy: `<g class="as-look">${eyes}</g>${smile}`,
-  wink: `<circle class="as-eye" cx="8.8" cy="12.4" r="1.5" /><path d="M13.7 12.7q1.5-1.4 3 0" />${smile}`,
-  joy: '<path d="M7.3 13q1.5-2 3 0M13.7 13q1.5-2 3 0" /><path class="as-fill" d="M9 15.6h6q-.4 2.8-3 2.8t-3-2.8Z" />',
-  love: `<path class="as-heart" d="M8.8 14.2 6.9 12.3a1.25 1.25 0 0 1 1.9-1.6 1.25 1.25 0 0 1 1.9 1.6ZM15.2 14.2l-1.9-1.9a1.25 1.25 0 0 1 1.9-1.6 1.25 1.25 0 0 1 1.9 1.6Z" />${smile}`,
-  wow: '<circle cx="8.8" cy="12.2" r="1.7" /><circle cx="15.2" cy="12.2" r="1.7" /><circle cx="12" cy="16.6" r="1.4" />',
+  wink: `<circle class="as-eye" cx="8.8" cy="12.4" r="1.5" /><path class="as-lid" d="M13.7 12.7q1.5-1.4 3 0" />${smile}`,
+  joy: '<path class="as-lid" d="M7.3 13q1.5-2 3 0" /><path class="as-lid" d="M13.7 13q1.5-2 3 0" /><path class="as-fill" d="M9 15.6h6q-.4 2.8-3 2.8t-3-2.8Z" />',
   think: '<g class="as-ponder"><circle class="as-eye" cx="9.4" cy="11.4" r="1.3" /><circle class="as-eye" cx="15.8" cy="11.4" r="1.3" /></g><path d="M9.5 16.9 14.5 16" />',
-  send: '<circle cx="8.8" cy="12.2" r="1.7" /><circle cx="15.2" cy="12.2" r="1.7" /><circle cx="12" cy="16.6" r="1.4" />',
   talk: `${eyes}<ellipse class="as-mouth as-fill" cx="12" cy="16.5" rx="2.4" ry="1.5" />`,
 };
 const face = (name: string) => `<g class="as-face as-f-${name}">${faces[name as keyof typeof faces]}</g>`;
 const robot =
   '<path d="M12 7V4.6" /><circle class="as-antenna" cx="12" cy="3.2" r="1.4" /><rect x="4" y="7" width="16" height="13" rx="4.5" /><path d="M1.8 12v3M22.2 12v3" />' +
-  `<g class="as-idle">${['happy', 'wink', 'joy', 'love', 'wow'].map(face).join('')}</g>${face('send')}${face('think')}${face('talk')}`;
+  `<g class="as-idle">${['happy', 'wink', 'joy'].map(face).join('')}</g>${face('think')}${face('talk')}`;
 ---
 <div class="as" data-assistant data-lang={lang}>
   <button type="button" class="as-launch btn" aria-expanded="false" aria-controls="as-panel" aria-label={name}>
