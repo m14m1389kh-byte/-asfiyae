@@ -1,6 +1,6 @@
 {
-  "totalBytes": 1570697,
-  "javascriptBytes": 646256,
+  "totalBytes": 1571407,
+  "javascriptBytes": 646381,
   "cssBytes": 69351,
   "imageBytes": 162361,
   "fileCount": 50,
@@ -15,7 +15,7 @@
     },
     {
       "path": "fa/index.html",
-      "bytes": 53541
+      "bytes": 53580
     },
     {
       "path": "seo/asfiyae-og-cover.png",
@@ -23,27 +23,27 @@
     },
     {
       "path": "fa/works/index.html",
-      "bytes": 49228
+      "bytes": 49267
     },
     {
       "path": "fa/favorites/index.html",
-      "bytes": 48448
+      "bytes": 48487
     },
     {
       "path": "en/index.html",
-      "bytes": 48243
+      "bytes": 48282
     },
     {
       "path": "en/works/index.html",
-      "bytes": 44914
+      "bytes": 44953
     },
     {
       "path": "en/favorites/index.html",
-      "bytes": 44261
+      "bytes": 44300
     },
     {
       "path": "fa/about/index.html",
-      "bytes": 39064
+      "bytes": 39103
     },
     {
       "path": "_astro/peyda-medium.gKNg_n9i.woff2",
@@ -59,31 +59,31 @@
     },
     {
       "path": "en/about/index.html",
-      "bytes": 36193
+      "bytes": 36232
     },
     {
       "path": "fa/backstage/index.html",
-      "bytes": 33631
+      "bytes": 33670
     },
     {
       "path": "404.html",
-      "bytes": 33465
+      "bytes": 33504
     },
     {
       "path": "en/backstage/index.html",
-      "bytes": 32193
+      "bytes": 32232
     },
     {
       "path": "fa/social/index.html",
-      "bytes": 31894
+      "bytes": 31933
     },
     {
       "path": "en/social/index.html",
-      "bytes": 29934
+      "bytes": 29973
     },
     {
       "path": "fa/contact/index.html",
-      "bytes": 26768
+      "bytes": 26807
     }
   ]
 }
