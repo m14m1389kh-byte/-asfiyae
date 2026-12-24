@@ -1,7 +1,6 @@
 const root = document.documentElement;
 const $ = <T extends Element = HTMLElement>(s: string, el: ParentNode = document) => el.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, el: ParentNode = document) => [...el.querySelectorAll<T>(s)];
-const desktop = matchMedia('(min-width: 1024px)');
 
 // تم
 $$('[data-theme-toggle]').forEach((btn) =>
@@ -22,66 +21,11 @@ try {
   }
 } catch {}
 
-// جمع شدن ردیف بالا هنگام اسکرول (فقط دسکتاپ)
-const header = $('#hdr')!;
-let lastY = scrollY;
-let up = 0;
-function onScroll() {
-  const y = scrollY;
-  const delta = y - lastY;
-  lastY = y;
-  if (!desktop.matches || y <= 72) { header.classList.remove('is-scrolled'); up = 0; return; }
-  if (delta > 0) { header.classList.add('is-scrolled'); up = 0; }
-  else if (delta < 0 && (up -= delta) >= 30) { header.classList.remove('is-scrolled'); up = 0; }
-}
-addEventListener('scroll', onScroll, { passive: true });
-desktop.addEventListener('change', onScroll);
-onScroll();
-
-// منوی نمونه‌کارها
-const mega = $('[data-mega]')!;
-const trigger = $('button[aria-controls]', mega)!;
-const panel = $('.mega-panel', mega)!;
-let timer: number | undefined;
-let openedByHover = false;
-const setMega = (open: boolean) => {
-  clearTimeout(timer);
-  panel.hidden = !open;
-  trigger.setAttribute('aria-expanded', String(open));
-  if (!open) openedByHover = false;
-};
-trigger.addEventListener('click', () => {
-  if (openedByHover) { openedByHover = false; return; }
-  setMega(panel.hidden);
-});
-mega.addEventListener('pointerenter', (e) => {
-  if (e.pointerType !== 'mouse') return;
-  clearTimeout(timer);
-  if (panel.hidden) { setMega(true); openedByHover = true; }
-});
-mega.addEventListener('pointerleave', (e) => {
-  if (e.pointerType === 'mouse') timer = window.setTimeout(() => setMega(false), 180);
-});
-mega.addEventListener('focusout', (e) => {
-  if (e.relatedTarget && !mega.contains(e.relatedTarget as Node)) setMega(false);
-});
-document.addEventListener('click', (e) => { if (!mega.contains(e.target as Node)) setMega(false); });
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !panel.hidden) { setMega(false); trigger.focus(); }
-});
-const tabs = $$('[data-tab]', mega);
-const showTab = (tab: HTMLElement) => {
-  tabs.forEach((x) => { x.classList.toggle('is-active', x === tab); x.setAttribute('aria-pressed', String(x === tab)); });
-  $$('[data-pane]', mega).forEach((p) => (p.hidden = p.dataset.pane !== tab.dataset.tab));
-};
-tabs.forEach((tab) => ['pointerenter', 'focus', 'click'].forEach((ev) => tab.addEventListener(ev, () => showTab(tab))));
-
-// منوی موبایل و پنجره جستجو
+// منوی کشویی و پنجره جستجو
 const drawer = $<HTMLDialogElement>('#drawer')!;
 const search = $<HTMLDialogElement>('#search')!;
 const input = $<HTMLInputElement>('#search-input')!;
 function open(id: string) {
-  setMega(false);
   drawer.close();
   const dialog = id === 'search' ? search : drawer;
   if (!dialog.open) dialog.showModal();
@@ -92,7 +36,6 @@ $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.datase
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   $$('[data-close]', d).forEach((b) => b.addEventListener('click', () => d.close()));
 });
-desktop.addEventListener('change', () => drawer.close());
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); open('search'); }
 });

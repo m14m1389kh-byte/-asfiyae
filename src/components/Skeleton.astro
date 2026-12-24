@@ -11,19 +11,12 @@ const n = (count: number) => Array.from({ length: count }, (_, i) => i);
   <div class="skel-head">
     <div class="wrap skel-row">
       <span class="skel-group">
-        <i class="sk sk-dot sk-mobile"></i><Logo lang={lang} />
-        <span class="skel-group skel-desk">{n(3).map(() => <i class="sk sk-text" />)}</span>
+        <i class="sk sk-dot"></i><Logo lang={lang} />
       </span>
       <span class="skel-group">
-        <i class="sk sk-dot"></i><i class="sk sk-dot"></i><i class="sk sk-dot sk-mobile"></i>
-        <i class="sk sk-pill skel-desk"></i><i class="sk sk-dot"></i><i class="sk sk-pill sk-brand skel-desk"></i>
+        <i class="sk sk-dot"></i><i class="sk sk-dot"></i><i class="sk sk-dot"></i>
+        <i class="sk sk-dot"></i>
       </span>
-    </div>
-    <div class="skel-bar">
-      <div class="wrap skel-row">
-        <span class="skel-group">{n(5).map((i) => <i class:list={['sk', 'sk-pill', i === 0 && 'sk-brand']} />)}</span>
-        <i class="sk sk-pill sk-wide"></i>
-      </div>
     </div>
   </div>
 
