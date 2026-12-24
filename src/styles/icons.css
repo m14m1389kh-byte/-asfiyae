@@ -1,0 +1,104 @@
+/* حرکت اختصاصی هر آیکون وکتور: با بردن نشانگر، فوکوس صفحه‌کلید، لمس (.ic-go) و حالت‌های انتخاب‌شده.
+   هر حرکت یک بار اجرا می‌شود (بدون چرخه‌ی دائمی) تا بار پردازشی نسازد. */
+.icon svg, .sp-icon svg { overflow: visible; }
+/* منو: سه خط پشت سر هم می‌لغزند */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-menu path:nth-child(1) { animation: ic-slide .7s cubic-bezier(.45, 0, .25, 1) 0s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-menu path:nth-child(2) { animation: ic-slide .7s cubic-bezier(.45, 0, .25, 1) 0.09s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-menu path:nth-child(3) { animation: ic-slide .7s cubic-bezier(.45, 0, .25, 1) 0.18s; }
+/* بستن: چرخش با کمی جلو زدن */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-close svg { animation: ic-turn .7s; }
+/* جستجو: ذره‌بین دایره‌وار می‌گردد */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-search svg { animation: ic-look 1s cubic-bezier(.45, 0, .25, 1); }
+/* خورشید می‌چرخد و پرتوها جان می‌گیرند؛ ماه تاب می‌خورد */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-sun svg { animation: ic-spin .9s cubic-bezier(.45, 0, .25, 1); }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-sun circle { animation: ic-pop .8s .1s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-moon svg { animation: ic-rock 1s cubic-bezier(.45, 0, .25, 1); }
+/* قلب می‌تپد */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-heart svg { animation: ic-beat .9s ease-in-out; }
+/* خانه: کمی می‌پرد و در باز می‌شود */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-home svg { animation: ic-hop .8s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-home path:nth-child(1) { transform-origin: 9px 17px; animation: ic-door 1s cubic-bezier(.45, 0, .25, 1) .15s; }
+/* نمونه‌کارها: دو قاب از هم فاصله می‌گیرند */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-works :is(path:nth-child(1), circle, rect) { animation: ic-frame-a .9s cubic-bezier(.45, 0, .25, 1); }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-works path:nth-child(2) { animation: ic-frame-b .9s cubic-bezier(.45, 0, .25, 1) .06s; }
+/* پشت صحنه: تخته‌ی فیلم‌برداری بالا می‌رود و می‌کوبد */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-backstage path:not(:nth-child(3)) { transform-origin: 3px 11px; animation: ic-clap .9s cubic-bezier(.45, 0, .25, 1); }
+/* درباره ما: نفر دوم از پشت جلو می‌آید */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-about :is(path:nth-child(2), path:nth-child(3)) { animation: ic-join .9s cubic-bezier(.45, 0, .25, 1) .12s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-about :is(path:nth-child(1), circle) { animation: ic-nod .8s; }
+/* پاکت: درِ نامه باز و بسته می‌شود */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-contact path { transform-origin: 12px 7px; animation: ic-flap 1s cubic-bezier(.45, 0, .25, 1) .08s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-contact svg { animation: ic-hop .8s; }
+/* تلفن زنگ می‌خورد */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-phone svg { animation: ic-ring .9s ease-in-out; }
+/* فلش بازشو: اشاره به پایین (چرخش حالت باز جداگانه است) */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-chevron path { animation: ic-down .8s; }
+/* اشتراک: گره‌ها یکی‌یکی و خط‌ها رسم می‌شوند */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-social circle:nth-of-type(1) { transform-box: fill-box; transform-origin: center; animation: ic-pop .6s 0s backwards; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-social circle:nth-of-type(2) { transform-box: fill-box; transform-origin: center; animation: ic-pop .6s 0.14s backwards; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-social circle:nth-of-type(3) { transform-box: fill-box; transform-origin: center; animation: ic-pop .6s 0.28s backwards; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-social line { stroke-dasharray: 8; animation: ic-draw .7s .1s backwards; }
+/* ستاره می‌چرخد و می‌درخشد */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-star svg { animation: ic-star .9s cubic-bezier(.45, 0, .25, 1); }
+/* ساعت: عقربه یک دور می‌زند */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-clock path { transform-origin: 12px 12px; animation: ic-spin-full 1.1s cubic-bezier(.45, 0, .25, 1); }
+/* ارسال: هواپیما پرواز می‌کند و برمی‌گردد */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-send svg { animation: ic-fly .9s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-telegram svg { animation: ic-fly .9s; }
+/* کره‌ی زمین: نصف‌النهار می‌چرخد */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-globe path:nth-of-type(1) { transform-origin: 12px 12px; animation: ic-globe 1.2s cubic-bezier(.45, 0, .25, 1); }
+/* شبکه‌های اجتماعی */
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-eitaa path:nth-child(2) { transform-origin: 8px 13px; animation: ic-rock 1s cubic-bezier(.45, 0, .25, 1) .1s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-eitaa svg { animation: ic-hop .8s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-instagram circle { transform-origin: 12px 12px; animation: ic-pop .7s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-instagram path { animation: ic-flash .9s .25s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-rubika svg { animation: ic-cube 1s cubic-bezier(.45, 0, .25, 1); }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-aparat path { transform-origin: 12px 12px; animation: ic-pop .7s .1s; }
+:is(a, button, summary, .soc-card, .cta-band):is(:hover, :focus-visible, .ic-go) .ic-aparat circle { transform-origin: 12px 12px; stroke-dasharray: 63; animation: ic-ring-draw .9s cubic-bezier(.45, 0, .25, 1); }
+
+/* پخش ویدیو */
+.pf-open:is(:hover, :focus-visible, .ic-go) .pf-play path { animation: ic-nudge .9s; }
+.pf-open:is(:hover, :focus-visible, .ic-go) .pf-play { animation: ic-pop .7s; }
+/* علاقه‌مندی: تپش هنگام اشاره، و جهش هنگام انتخاب شدن */
+.pf-fav:is(:hover, :focus-visible) svg { animation: ic-beat .9s ease-in-out; }
+.pf-fav[aria-pressed='true'].ic-go svg { animation: ic-like .9s; }
+/* دستیار: ارسال، فلش دسته‌ها و دکمه‌ی بستن */
+.as-send:is(:hover, :focus-visible):not(.is-sending) svg { rotate: -12deg; }
+.as-send svg { transition: rotate .4s cubic-bezier(.34, 1.8, .45, 1); }
+.as-cat-head:is(:hover, :focus-visible, .ic-go) svg path { animation: ic-down .8s; }
+.as.is-open .as-launch:is(:hover, :focus-visible) .as-x path { transform-origin: 12px 12px; animation: ic-turn .7s; }
+/* صفحه‌ی باز در منو: آیکونش هنگام باز شدن منو معرفی می‌شود */
+.drawer[open] .drawer-link[aria-current] .icon svg { animation: ic-pop .8s .35s backwards; }
+
+@keyframes ic-slide { 25% { translate: -3px 0; } 60% { translate: 2px 0; } 80% { translate: -.6px 0; } }
+@keyframes ic-turn { 18% { rotate: -18deg; } 65% { rotate: 104deg; } 82% { rotate: 84deg; } 100% { rotate: 90deg; } }
+@keyframes ic-look { 15% { translate: .5px .5px; } 35% { translate: -2px -1px; rotate: -10deg; } 55% { translate: 0 -2.5px; } 75% { translate: 2px 0; rotate: 8deg; } }
+@keyframes ic-spin { 15% { rotate: -14deg; } 75% { rotate: 98deg; } 100% { rotate: 90deg; } }
+@keyframes ic-spin-full { 15% { rotate: -20deg; } 80% { rotate: 372deg; } 100% { rotate: 360deg; } }
+@keyframes ic-pop { 0% { scale: .4; } 55% { scale: 1.28; } 75% { scale: .92; } 100% { scale: 1; } }
+@keyframes ic-rock { 18% { rotate: 14deg; } 42% { rotate: -22deg; } 64% { rotate: 10deg; } 82% { rotate: -4deg; } }
+@keyframes ic-beat { 15% { scale: 1.22 1.18; } 30% { scale: .94 .96; } 45% { scale: 1.16; } 65% { scale: .98; } }
+@keyframes ic-like { 0% { scale: 1; } 18% { scale: .65 .55; } 45% { scale: 1.45 1.55; rotate: -10deg; } 65% { scale: .9; rotate: 6deg; } 82% { scale: 1.08; } }
+@keyframes ic-hop { 18% { scale: 1.12 .86; } 40% { scale: .92 1.1; translate: 0 -2.5px; } 62% { scale: 1.08 .92; translate: 0 0; } 80% { scale: .98 1.02; } }
+@keyframes ic-door { 30%, 65% { scale: .35 1; } 85% { scale: 1.08 1; } }
+@keyframes ic-frame-a { 35%, 55% { translate: 1.5px -1.5px; } 80% { translate: -.4px .4px; } }
+@keyframes ic-frame-b { 35%, 55% { translate: -1.5px 1.5px; } 80% { translate: .4px -.4px; } }
+@keyframes ic-clap { 35% { rotate: -20deg; } 48% { rotate: -22deg; } 62% { rotate: 2deg; } 74% { rotate: -5deg; } 86% { rotate: 0deg; } }
+@keyframes ic-join { 0% { translate: 0; opacity: 1; } 20% { translate: -3px 0; opacity: .2; } 70% { translate: 1px 0; opacity: 1; } 100% { translate: 0; } }
+@keyframes ic-nod { 30% { translate: 0 1.2px; } 60% { translate: 0 -1px; } 80% { translate: 0 .3px; } }
+@keyframes ic-flap { 40%, 60% { scale: 1 -.55; } 80% { scale: 1 1.1; } }
+@keyframes ic-ring { 10%, 30%, 50% { rotate: -16deg; } 20%, 40%, 60% { rotate: 16deg; } 72% { rotate: -7deg; } 84% { rotate: 4deg; } }
+@keyframes ic-down { 18% { translate: 0 -1.5px; } 45% { translate: 0 3.5px; } 68% { translate: 0 -1px; } 85% { translate: 0 .5px; } }
+@keyframes ic-draw { from { stroke-dashoffset: 8; } to { stroke-dashoffset: 0; } }
+@keyframes ic-star { 15% { rotate: -20deg; scale: .85; } 60% { rotate: 85deg; scale: 1.25; } 80% { rotate: 68deg; scale: .96; } 100% { rotate: 72deg; scale: 1; } }
+@keyframes ic-fly { 14% { translate: -2px 2px; } 45% { translate: 14px -14px; opacity: 0; } 46% { translate: -12px 12px; opacity: 0; } 78% { translate: 1.5px -1.5px; opacity: 1; } }
+@keyframes ic-globe { 25% { scale: .1 1; } 50% { scale: -1 1; } 75% { scale: .1 1; } 100% { scale: 1 1; } }
+@keyframes ic-flash { 30% { scale: 1; stroke-width: 6; } 60% { stroke-width: 2; } }
+@keyframes ic-cube { 25% { rotate: -8deg; scale: .9; } 55% { rotate: 66deg; scale: 1.14; } 80% { rotate: 58deg; scale: .98; } 100% { rotate: 60deg; } }
+@keyframes ic-ring-draw { from { stroke-dashoffset: 63; } to { stroke-dashoffset: 0; } }
+@keyframes ic-nudge { 20% { translate: -1.5px 0; } 50% { translate: 3px 0; } 75% { translate: -.6px 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.icon, .sp-icon, .pf-play, .pf-fav, .as-send, .as-cat-head, .as-x) :is(svg, path, circle, rect, line),
+  :is(.icon, .sp-icon, .pf-play, .pf-fav, .as-send) svg, .pf-play { animation: none !important; transition: none !important; }
+}

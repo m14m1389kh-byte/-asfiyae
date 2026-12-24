@@ -565,17 +565,11 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 }
 :is(.btn, .icon-btn, .search-trigger, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top):not(.as-launch):active { scale: 1.0105 .985; transition-duration: .6s; transition-timing-function: ease-out; }
 :is(.drawer-search, .drawer-link):active { scale: 1.003 .9925; transition-duration: .6s; }
-/* حرکت دوم: آیکون داخل دکمه کمی دیرتر و قوسی تکان می‌خورد */
-@media (hover: hover) {
-  :is(.btn, .icon-btn, .search-trigger, .drawer-link):not(.as-launch):hover > :is(.icon, svg) { animation: ui-wiggle 4.7s ease-in-out .4s; }
-}
-@keyframes ui-wiggle { 18% { rotate: 1.2deg; translate: 0 .08px; } 42% { rotate: -2.1deg; translate: 0 -.38px; } 64% { rotate: 1.2deg; translate: 0 0; } 82% { rotate: -.45deg; } }
 /* بالا آمدن زیر نشانگر: بسیار کم */
 :root body :is(.btn:not(.as-launch), .to-top, .ftr nav a, .ftr-grid > div > a, .ftr .ftr-social li > :is(a, button)):hover { transform: translateY(-.35px); }
 :root body .pf-fav:hover { transform: scale(1.015); }
 @media (prefers-reduced-motion: reduce) {
   :is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top) { transition: none !important; scale: none !important; }
-  :is(.btn, .icon-btn, .search-trigger, .drawer-link) > :is(.icon, svg) { animation: none !important; }
 }
 
 /* ---------- دستیار اصفیاء ---------- */

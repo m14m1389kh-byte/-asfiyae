@@ -121,3 +121,21 @@ addEventListener('click', (e) => {
     { duration: 3500, easing: 'ease-in-out' },
   );
 }, true);
+
+// حرکت آیکون‌ها روی لمس هم اجرا شود؛ و آیکون کارت‌های غیرقابل‌لمس با دیده شدن یک بار حرکت کند
+const play = (el: Element) => {
+  el.classList.add('ic-go');
+  setTimeout(() => el.classList.remove('ic-go'), 1300);
+};
+addEventListener('click', (e) => {
+  const host = (e.target as Element).closest('a, button, summary, .soc-card, .cta-band');
+  if (host) play(host);
+}, true);
+const seen = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    play(target);
+    seen.unobserve(target);
+  }
+}, { threshold: 0.6 });
+$$('.soc-card, .cta-band').forEach((card) => seen.observe(card));
