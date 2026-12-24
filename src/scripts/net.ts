@@ -1,11 +1,14 @@
 // پس‌زمینه‌ی تور نقطه‌ای: این فایل فقط رویدادهای صفحه را به رسام (net-core) می‌رساند
 import { createNet, type NetMessage } from './net-core';
 import NetWorker from './net.worker?worker';
+import { getPerformanceProfile, type APEProfile } from '../utils/adaptive-performance';
 
 const root = document.documentElement;
 const layers = ['.net-bg', '.net-focus', '.net-holo'].map((s) => document.querySelector<HTMLCanvasElement>(s)!) as
   [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
 const canvas = layers[0];
+let profile: APEProfile = getPerformanceProfile('high');
+let lastPointerAt = 0;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function connect(): (message: NetMessage) => void {
@@ -21,6 +24,11 @@ function connect(): (message: NetMessage) => void {
   return createNet(...layers);
 }
 const send = connect();
+window.addEventListener('ape:profilechange', (event) => {
+  profile = (event as CustomEvent<APEProfile>).detail;
+  send({ type: 'quality', particleScale: profile.particleScale, maxFps: profile.canvasFps, ribbonCount: profile.ribbonCount });
+  size();
+});
 // رگه‌ها داخل بوم محو می‌شوند؛ فیلتر CSS فقط برای مرورگرهای بدون این قابلیت
 if ('filter' in CanvasRenderingContext2D.prototype) layers[2].classList.add('is-soft');
 
@@ -28,7 +36,7 @@ let width = 0, height = 0;
 function size() {
   width = canvas.clientWidth;
   height = canvas.clientHeight;
-  send({ type: 'size', width, height, dpr: Math.min(devicePixelRatio, 2) });
+  send({ type: 'size', width, height, dpr: Math.min(devicePixelRatio, profile.maxDpr) });
 }
 const theme = () => send({
   type: 'theme',
@@ -38,8 +46,16 @@ const theme = () => send({
 // پشت صفحه‌ی لودینگ و در برگه‌ی پنهان فقط یک فریم ثابت کافی است
 const run = () => send({ type: 'run', still: still.matches, paused: document.hidden || root.classList.contains('loading') });
 
-const move = (x: number, y: number) => send({ type: 'mouse', x, y });
-const leave = () => move(-1e4, -1e4);
+const move = (x: number, y: number) => {
+  const now = performance.now();
+  if (now - lastPointerAt < 1000 / profile.pointerHz) return;
+  lastPointerAt = now;
+  send({ type: 'mouse', x, y });
+};
+const leave = () => {
+  lastPointerAt = performance.now();
+  send({ type: 'mouse', x: -1e4, y: -1e4 });
+};
 addEventListener('pointermove', (e) => move(e.clientX, e.clientY), { passive: true });
 addEventListener('touchmove', (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
 addEventListener('touchend', leave, { passive: true });

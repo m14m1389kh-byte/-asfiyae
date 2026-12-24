@@ -1,3 +1,4 @@
+import { getPerformanceProfile, type APELevel, type APEProfile } from '../utils/adaptive-performance';
 import {
   NeutralToneMapping, CanvasTexture, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial,
   Path, PerspectiveCamera, PMREMGenerator, Scene, Shape, SRGBColorSpace, Vector2, WebGLRenderer,
@@ -19,7 +20,8 @@ function init(host: HTMLElement) {
   } catch {
     return; // بدون WebGL همان تصویر لوگو می‌ماند
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  let profile: APEProfile = getPerformanceProfile((document.documentElement.dataset.apeLevel as APELevel) || 'balanced');
+  renderer.setPixelRatio(Math.min(devicePixelRatio, profile.maxDpr));
   renderer.toneMapping = NeutralToneMapping;
 
   const points = (list: number[][]) => list.map(([x, y]) => new Vector2(x, y));
@@ -75,7 +77,7 @@ function init(host: HTMLElement) {
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(pointer: fine)').matches;
-  let tx = 0, ty = 0, moved = -1e9, visible = false, frame = 0;
+  let tx = 0, ty = 0, moved = -1e9, visible = false, frame = 0, timer = 0, lastPointerAt = 0;
 
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight;
@@ -89,21 +91,37 @@ function init(host: HTMLElement) {
     renderer.render(scene, camera);
   };
 
+  const pause = () => {
+    window.clearTimeout(timer);
+    timer = 0;
+    cancelAnimationFrame(frame);
+    frame = 0;
+  };
+  const play = () => {
+    if (!reduced && visible && !document.hidden && !frame && !timer) frame = requestAnimationFrame(draw);
+  };
   const draw = (now: number) => {
     // روی صفحه‌ی لمسی و وقتی لمس نمی‌شود، تاب آرام
     const idle = !fine && now - moved > 3000;
-    const x = idle ? Math.sin(now * 0.0007) * 0.5 : tx * FOLLOW;
-    const y = idle ? Math.sin(now * 0.0005) * 0.2 : ty * FOLLOW;
+    const x = (idle ? Math.sin(now * 0.0007) * 0.5 : tx * FOLLOW) * profile.motionScale;
+    const y = (idle ? Math.sin(now * 0.0005) * 0.2 : ty * FOLLOW) * profile.motionScale;
     model.rotation.y += (x * MAX - model.rotation.y) * 0.08;
     model.rotation.x += (y * MAX - model.rotation.x) * 0.08;
-    model.position.y = Math.sin(now * 0.001) * 0.16;
+    model.position.y = Math.sin(now * 0.001) * 0.16 * profile.motionScale;
     renderer.render(scene, camera);
-    frame = visible ? requestAnimationFrame(draw) : 0;
+    frame = 0;
+    if (visible && !document.hidden) {
+      timer = window.setTimeout(() => {
+        timer = 0;
+        play();
+      }, 1000 / profile.maxFps);
+    }
   };
 
   if (!reduced) {
     const aim = (e: PointerEvent) => {
-      if (!visible) return;
+      if (!visible || performance.now() - lastPointerAt < 1000 / profile.pointerHz) return;
+      lastPointerAt = performance.now();
       const r = host.getBoundingClientRect();
       tx = clamp((e.clientX - r.left - r.width / 2) / (innerWidth / 2));
       ty = clamp((e.clientY - r.top - r.height / 2) / (innerHeight / 2));
@@ -113,11 +131,20 @@ function init(host: HTMLElement) {
     addEventListener('pointerdown', aim, { passive: true });
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible && !frame) frame = requestAnimationFrame(draw);
+      if (visible) play();
+      else pause();
     }).observe(host);
   }
   new ResizeObserver(resize).observe(host);
   resize();
+  window.addEventListener('ape:profilechange', (event) => {
+    profile = (event as CustomEvent<APEProfile>).detail;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, profile.maxDpr));
+    resize();
+    pause();
+    play();
+  });
+  document.addEventListener('visibilitychange', () => document.hidden ? pause() : play());
   host.classList.add('ready');
 }
 

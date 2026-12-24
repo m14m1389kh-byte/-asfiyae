@@ -1,3 +1,4 @@
+import { getPerformanceProfile, type APELevel, type APEProfile } from '../utils/adaptive-performance';
 import {
   CanvasTexture, DoubleSide, Group, LinearFilter, Mesh, PerspectiveCamera, PlaneGeometry,
   Raycaster, Scene, ShaderMaterial, SRGBColorSpace, Texture, TextureLoader, Vector2, WebGLRenderer,
@@ -12,6 +13,7 @@ const items: Item[] = JSON.parse(section.querySelector('.lab-data')!.textContent
 const modal = document.querySelector<HTMLDialogElement>('#lab-modal')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hoverPointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+let apeProfile: APEProfile = getPerformanceProfile((document.documentElement.dataset.apeLevel as APELevel) || 'balanced');
 // تصویر کارت‌های جایگزین؛ خروجی JPEG فقط هنگام باز شدن پنجره ساخته می‌شود چون گران است
 const previews: HTMLCanvasElement[] = [];
 
@@ -180,7 +182,7 @@ const fragment = /* glsl */ `
 
 async function init() {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, apeProfile.maxDpr));
   await Promise.all([800, 400].map((w) => document.fonts.load(`${w} 54px Peyda`, 'آ A'))).catch(() => {});
   if (root.classList.contains('lab-done')) return renderer.dispose();
 
@@ -259,6 +261,7 @@ async function init() {
   resize();
 
   let spin = 0, velocity = 0, shown = progress(), last = performance.now(), lastScroll = scrollY;
+  let frameInterval = 1000 / apeProfile.maxFps, lastDraw = 0, lastHoverAt = 0;
   let drag: { x: number; y: number; px: number; moved: boolean } | null = null;
   const pointer = new Vector2();
   const ray = new Raycaster();
@@ -297,7 +300,10 @@ async function init() {
       velocity = (e.clientX - drag.px) * 0.004;
       spin += velocity;
       drag.px = e.clientX;
-    } else if (hoverPointer) canvas.style.cursor = hit(e) ? 'pointer' : 'grab';
+    } else if (hoverPointer && performance.now() - lastHoverAt >= 1000 / apeProfile.pointerHz) {
+      lastHoverAt = performance.now();
+      canvas.style.cursor = hit(e) ? 'pointer' : 'grab';
+    }
   });
   canvas.addEventListener('pointerup', (e) => {
     const mesh = drag && !drag.moved ? hit(e) : undefined;
@@ -307,6 +313,8 @@ async function init() {
   ['pointercancel', 'pointerleave'].forEach((n) => canvas.addEventListener(n, () => (drag = null)));
 
   function frame(now: number) {
+    if (now - lastDraw < frameInterval) return;
+    lastDraw = now;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     // سقف دارد تا پس از یک مکث کوتاه مرورگر، استوانه ناگهان نچرخد
@@ -314,7 +322,7 @@ async function init() {
     lastScroll = scrollY;
     if (!reduced) velocity += scrolled * 0.00012;
     velocity *= Math.pow(0.04, dt);
-    if (!drag && !modal.open) spin += (reduced ? 0 : 0.09 * dt) + velocity * dt * 8;
+    if (!drag && !modal.open) spin += (reduced ? 0 : 0.09 * dt * apeProfile.motionScale) + velocity * dt * 8;
     const at = progress(); // یک بار خوانده می‌شود
     shown += (at - shown) * (reduced ? 1 : 1 - Math.pow(0.0006, dt));
     const turn = reduced ? 0 : clamp(shown / 0.7);
@@ -326,9 +334,9 @@ async function init() {
     for (const m of meshes) {
       const u = m.userData;
       m.rotation.y = u.angle + around * (u.speed - 1);
-      m.position.y = u.y + (reduced ? 0 : Math.sin(now * 0.0006 + u.phase) * 0.28);
+      m.position.y = u.y + (reduced ? 0 : Math.sin(now * 0.0006 + u.phase) * 0.28 * apeProfile.motionScale);
     }
-    bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5));
+    bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5 * apeProfile.motionScale));
     if (at < 0.985) renderer.render(scene, camera);
   }
   // پشت صفحه‌ی لودینگ چیزی دیده نمی‌شود؛ تا برداشته شدنش حلقه‌ی رندر اجرا نمی‌شود
@@ -336,8 +344,16 @@ async function init() {
   const run = () => {
     last = performance.now();
     lastScroll = scrollY;
-    renderer.setAnimationLoop(onScreen && !root.classList.contains('loading') ? frame : null);
+    renderer.setAnimationLoop(onScreen && !document.hidden && !root.classList.contains('loading') ? frame : null);
   };
+  window.addEventListener('ape:profilechange', (event) => {
+    apeProfile = (event as CustomEvent<APEProfile>).detail;
+    frameInterval = 1000 / apeProfile.maxFps;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, apeProfile.maxDpr));
+    resize();
+    run();
+  });
+  document.addEventListener('visibilitychange', run);
   const viewWatch = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
     run();
