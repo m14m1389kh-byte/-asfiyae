@@ -82,7 +82,7 @@ jobs:
             for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
               const file = path.join(dir, entry.name);
               if (entry.isDirectory()) walk(file);
-              else files.push({path:file.replace(/^dist\\//,''), bytes:fs.statSync(file).size});
+              else files.push({path:file.replace(/^dist\//,''), bytes:fs.statSync(file).size});
             }
           }
           walk('dist');
@@ -91,7 +91,7 @@ jobs:
             totalBytes:sum(()=>true),
             javascriptBytes:sum(f=>f.path.endsWith('.js')),
             cssBytes:sum(f=>f.path.endsWith('.css')),
-            imageBytes:sum(f=>/\\.(avif|webp|png|jpe?g|gif|svg)$/i.test(f.path)),
+            imageBytes:sum(f=>/\.(avif|webp|png|jpe?g|gif|svg)$/i.test(f.path)),
             fileCount:files.length,
             largestAssets:[...files].sort((a,b)=>b.bytes-a.bytes).slice(0,20)
           };
@@ -201,7 +201,7 @@ jobs:
             for device in mobile desktop; do
               for target in baseline optimized; do
                 if [ "$target" = "baseline" ]; then base="$BASELINE"; else base="$OPTIMIZED"; fi
-                output="lighthouse-results/${target}-${route//\\//-}${device}.json"
+                output="lighthouse-results/${target}-${route//\//-}${device}.json"
                 if [ "$device" = "desktop" ]; then
                   lighthouse "$base/$route" --chrome-path="$CHROME" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
                 else
@@ -248,7 +248,7 @@ jobs:
           };
           const homepage = {};
           for (const target of ['baseline','optimized']) for (const device of ['mobile','desktop']) {
-            const group=rows.filter(x=>new RegExp('^'+target+'-'+device+'-[123]\\\\.json$').test(x.file));
+            const group=rows.filter(x=>new RegExp('^'+target+'-'+device+'-[123]\\.json$').test(x.file));
             if(group.length) homepage[target+'-'+device]=Object.fromEntries(
               ['performance','accessibility','bestPractices','seo','FCP','LCP','TBT','CLS','speedIndex','INP','totalBytes','javascriptBytes','cssBytes','mainThreadMs']
                 .map(k=>[k,median(group.map(x=>x[k]))])
