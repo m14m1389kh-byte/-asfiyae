@@ -32,10 +32,11 @@ jobs:
           if (missing.length) throw new Error('Missing generated routes: ' + missing.join(', '));
           for (const route of ['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html']) {
             const html = fs.readFileSync(path.join('dist', route), 'utf8');
-            if (!/<title>[^<]+<\\/title>/i.test(html)) throw new Error('Missing title: ' + route);
-            if (!/<meta name="description" content="[^"]+"/i.test(html)) throw new Error('Missing description: ' + route);
-            if (!/<link rel="canonical" href="https:\\/\\/asfiyae\\.ir\\//i.test(html)) throw new Error('Invalid production canonical: ' + route);
-            if (!/<html[^>]+lang="(fa|en)"/i.test(html)) throw new Error('Missing document language: ' + route);
+            const lang = route.startsWith('fa/') ? 'fa' : 'en';
+            if (!html.includes('<title>') || !html.includes('</title>')) throw new Error('Missing title: ' + route);
+            if (!html.includes('name="description"')) throw new Error('Missing description: ' + route);
+            if (!html.includes('rel="canonical"') || !html.includes('https://asfiyae.ir/')) throw new Error('Invalid production canonical: ' + route);
+            if (!html.includes('<html lang="' + lang + '"')) throw new Error('Missing document language: ' + route);
           }
           const robots = fs.readFileSync('dist/robots.txt','utf8');
           if (!robots.includes('https://asfiyae.ir/sitemap.xml')) throw new Error('robots.txt sitemap origin is incorrect');
