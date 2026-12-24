@@ -1,7 +1,7 @@
 {
-  "totalBytes": 1570682,
-  "javascriptBytes": 646256,
-  "cssBytes": 69336,
+  "totalBytes": 1570769,
+  "javascriptBytes": 646328,
+  "cssBytes": 69351,
   "imageBytes": 162361,
   "fileCount": 50,
   "largestAssets": [
@@ -10,8 +10,8 @@
       "bytes": 581547
     },
     {
-      "path": "_astro/Base.CFL54dEt.css",
-      "bytes": 53657
+      "path": "_astro/Base.BLFZpnZv.css",
+      "bytes": 53672
     },
     {
       "path": "fa/index.html",
