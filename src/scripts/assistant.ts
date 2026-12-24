@@ -154,15 +154,13 @@ export function start(host: HTMLElement) {
     else closing = window.setTimeout(() => (panel.hidden = true), still.matches ? 0 : 300);
     // در گوشی صفحه‌کلید خودبه‌خود باز نمی‌شود
     if (open && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
-    else if (!open) launch.focus({ preventScroll: true });
-    else $<HTMLButtonElement>('.as-close').focus({ preventScroll: true });
+    else launch.focus({ preventScroll: true }); // بستن با همین دکمه‌ی شناور (یا Escape)
   }
 
   let ready = false;
   launch.addEventListener('click', () => ready && toggle(!host.classList.contains('is-open')));
-  $('.as-close').addEventListener('click', () => toggle(false));
-  panel.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') toggle(false);
+  host.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && host.classList.contains('is-open')) toggle(false);
   });
   const send = $<HTMLButtonElement>('.as-send');
   send.addEventListener('animationend', () => send.classList.remove('is-sending'));

@@ -1,5 +1,5 @@
 /* پنجره‌ی دستیار اصفیاء: فقط وقتی کاربر ربات را باز کند بارگذاری می‌شود (src/scripts/assistant.ts) */
-.as-panel { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: calc(max(1.75rem, env(safe-area-inset-bottom)) + 4.25rem); display: flex; flex-direction: column; width: min(23rem, calc(100vw - 2rem)); height: min(34rem, calc(100dvh - var(--header) - 7.25rem)); overflow: hidden; border: 1px solid var(--border); border-radius: 1.5rem; background: var(--surface); box-shadow: var(--box-shadow-hover); transform-origin: left bottom; animation: as-open .55s var(--ease) both; }
+.as-panel { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: calc(max(1.75rem, env(safe-area-inset-bottom)) + var(--as-size) + .5rem); display: flex; flex-direction: column; width: min(23rem, calc(100vw - 2rem)); height: min(34rem, calc(100dvh - var(--header) - var(--as-size) - 3.5rem)); overflow: hidden; border: 1px solid var(--border); border-radius: 1.5rem; background: var(--surface); box-shadow: var(--box-shadow-hover); transform-origin: left bottom; animation: as-open .55s var(--ease) both; }
 [dir='ltr'] .as-panel { transform-origin: right bottom; }
 .as-panel.is-closing { animation: as-close .3s ease-in both; pointer-events: none; }
 .as-head { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; background: var(--grad); color: #fff; animation: as-down .6s var(--ease) .1s both; }
@@ -13,8 +13,6 @@
 .as-avatar svg { width: 2.1rem; height: 2.1rem; }
 .as-avatar::after { content: ''; position: absolute; bottom: -.2rem; inset-inline-end: -.2rem; width: .65rem; height: .65rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; box-shadow: 0 0 8px #2bff88; }
 .as:is([data-state='send'], [data-state='think'], [data-state='reply']) .as-avatar { border-color: #4dff9e; animation: as-glow 1.2s ease-in-out infinite; }
-:root body .as-close { flex-shrink: 0; width: 2.25rem; height: 2.25rem; padding: 0; }
-.as-close:hover { transform: rotate(90deg); }
 .as-log { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; padding: 1rem; }
 .as-msg { flex-shrink: 0; max-width: 88%; padding: .6rem .85rem; border-radius: 1.1rem; overflow-wrap: anywhere; line-height: 1.9; }
 .as-msg p { margin: 0; }
@@ -92,5 +90,5 @@
 @keyframes av-nod { 0% { translate: 0; animation-timing-function: ease-out; } 4% { translate: 0 .5px; } 11% { translate: 0 -1.2px; animation-timing-function: ease-in; } 20% { translate: 0 .7px; animation-timing-function: ease-out; } 25% { translate: 0 -.3px; } 29%, 100% { translate: 0; } }
 @keyframes av-think { 0%, 100% { rotate: 0deg; translate: 0; } 12% { rotate: 2deg; } 40% { rotate: -9deg; translate: -.3px -.5px; } 50%, 70% { rotate: -7deg; translate: -.2px -.4px; } 90% { rotate: 1.5deg; } }
 @keyframes av-reply { 0%, 100% { translate: 0; } 15% { translate: 0 .4px; } 40% { translate: 0 -1px; } 70% { translate: 0 .5px; } 85% { translate: 0 -.2px; } }
-@media (max-width: 639px) { .as-panel { inset-inline: .5rem; width: auto; height: min(32rem, calc(100dvh - var(--header) - 6.75rem)); } }
+@media (max-width: 639px) { .as-panel { inset-inline: .5rem; width: auto; height: min(32rem, calc(100dvh - var(--header) - var(--as-size) - 3rem)); } }
 @media (prefers-reduced-motion: reduce) { .as *, .as *::before, .as *::after { animation: none !important; transition: none !important; } .as-typing i { opacity: .8; } }
