@@ -22,12 +22,10 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
 </section>
 
 <script>
-  // هنگام ورود، لوگو پشت صفحه‌ی لودینگ ساخته می‌شود تا وسط اسکرول گالری مکث و پرش نسازد؛
-  // در بقیه‌ی حالت‌ها فقط وقتی نزدیک دید است بارگذاری می‌شود
+  // کد WebGL لوگو فقط کمی پیش از ورود بخش به محدوده‌ی دید بارگذاری می‌شود.
+  // تصویر اصلی تا آماده‌شدن canvas بدون تغییر باقی می‌ماند.
   const host = document.querySelector('[data-logo3d]');
-  const root = document.documentElement;
-  if (host && root.classList.contains('loading') && !root.classList.contains('lab-done')) import('../scripts/logo3d');
-  else if (host) {
+  if (host) {
     new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
