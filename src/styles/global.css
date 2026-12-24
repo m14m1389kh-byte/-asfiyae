@@ -541,17 +541,36 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as { --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.45, .5, 1); }
 .as svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-:root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 3.5rem; height: 3.5rem; padding: 0; transition: transform .4s var(--spring), filter .3s, opacity .4s, visibility .4s; animation: as-pop .7s var(--spring); }
+:root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 3.75rem; height: 3.75rem; padding: 0; transition: transform .4s var(--spring), filter .3s, opacity .4s, visibility .4s; animation: as-pop .7s var(--spring), as-hop 5s ease-in-out 1.5s infinite, as-halo 2.5s ease-in-out infinite; }
 .as-launch svg { grid-area: 1 / 1; transition: transform .5s var(--spring), opacity .3s; }
 .as-launch .as-x { opacity: 0; transform: rotate(-90deg) scale(.4); }
 .as.is-open .as-robot { opacity: 0; transform: rotate(90deg) scale(.4); }
-:root body .as-launch .as-robot { width: 2rem; height: 2rem; }
-.as svg .as-eye { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: as-blink 4s infinite; }
-.as svg .as-antenna { fill: currentColor; }
+:root body .as-launch .as-robot { width: 2.5rem; height: 2.5rem; overflow: visible; }
+/* چهره‌ی زنده: حالت‌ها پشت سر هم عوض می‌شوند، چشم‌ها پلک می‌زنند و اطراف را نگاه می‌کنند */
+.as svg .as-eye { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: as-blink 3s infinite; }
+.as svg .as-fill { fill: currentColor; }
+.as svg .as-heart { fill: #ff7ab8; stroke: #ff7ab8; stroke-width: .6; }
+.as svg .as-antenna { fill: #2bff88; stroke: #2bff88; animation: as-antenna 1.2s ease-in-out infinite; }
+.as-face { opacity: 0; }
+.as-f-happy { opacity: 1; animation: as-f-happy 12s step-end infinite; }
+.as-f-wink { animation: as-f-wink 12s step-end infinite; }
+.as-f-joy { animation: as-f-joy 12s step-end infinite; }
+.as-f-wow { animation: as-f-wow 12s step-end infinite; }
+.as-f-love { animation: as-f-love 12s step-end infinite; }
+.as-look { animation: as-look 6s ease-in-out infinite; }
+.as-ponder { animation: as-ponder 1.6s ease-in-out infinite; }
+.as-mouth { transform-box: fill-box; transform-origin: center; animation: as-mouth .32s ease-in-out infinite; }
+/* هنگام گفت‌وگو چهره با وضعیت ربات هماهنگ است */
+.as:is([data-state='send'], [data-state='think'], [data-state='reply']) .as-avatar .as-face { opacity: 0; animation: none; }
+.as[data-state='send'] .as-avatar .as-f-wow, .as[data-state='think'] .as-avatar .as-f-think, .as[data-state='reply'] .as-avatar .as-f-talk { opacity: 1; }
 .as-badge { position: absolute; top: -.1rem; inset-inline-start: -.1rem; width: 1rem; height: 1rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; animation: as-glow 1.4s ease-in-out infinite; pointer-events: none; }
 .as-badge[hidden] { display: none; }
 .as.is-open .as-x { opacity: 1; transform: none; }
-.as-launch::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--primary); border-radius: inherit; opacity: 0; animation: as-ping 2.2s ease-out 1s 3; pointer-events: none; }
+/* جلب توجه: حلقه‌های موج، پرش و تکان گاه‌به‌گاه و هاله‌ی درخشان */
+.as-launch::before, .as-launch::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--primary); border-radius: inherit; opacity: 0; animation: as-ping 2.4s ease-out infinite; pointer-events: none; }
+.as-launch::after { border-color: #2bff88; animation-delay: 1.2s; }
+.as.is-open .as-launch { animation: none; }
+.as.is-open .as-launch::before, .as.is-open .as-launch::after { animation: none; }
 /* هنگام لودینگ و گالری ورودی دیده نمی‌شود تا چیزی را نپوشاند */
 :root:is(.intro, .loading) body .as:not(.is-open) .as-launch { opacity: 0; visibility: hidden; transform: scale(.4); }
 
@@ -569,8 +588,6 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as-avatar svg { width: 2.1rem; height: 2.1rem; }
 .as-avatar::after { content: ''; position: absolute; bottom: -.2rem; inset-inline-end: -.2rem; width: .65rem; height: .65rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; box-shadow: 0 0 8px #2bff88; }
 .as:is([data-state='send'], [data-state='think'], [data-state='reply']) .as-avatar { border-color: #4dff9e; animation: as-glow 1.2s ease-in-out infinite; }
-.as[data-state='think'] .as-avatar svg { animation: as-think 1.2s ease-in-out infinite; }
-.as[data-state='reply'] .as-avatar svg { animation: as-talk .45s ease-in-out infinite; }
 :root body .as-close { flex-shrink: 0; width: 2.25rem; height: 2.25rem; padding: 0; }
 .as-close:hover { transform: rotate(90deg); }
 .as-log { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; padding: 1rem; }
@@ -614,8 +631,17 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 @keyframes as-glow { 0%, 100% { box-shadow: 0 0 4px 0 #2bff88; } 50% { box-shadow: 0 0 14px 4px #2bff88; } }
 @keyframes as-status-in { from { opacity: 0; transform: translateY(.8rem) scale(.9); } }
 @keyframes as-shine { 50% { color: #8dffc4; text-shadow: 0 0 14px #2bff88; } }
-@keyframes as-think { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
-@keyframes as-talk { 50% { transform: translateY(-.15rem) scale(1.07); } }
+@keyframes as-f-happy { 0% { opacity: 1; } 22% { opacity: 0; } 32% { opacity: 1; } 48% { opacity: 0; } 58% { opacity: 1; } 68% { opacity: 0; } 76% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes as-f-wink { 0%, 100% { opacity: 0; } 22% { opacity: 1; } 32% { opacity: 0; } }
+@keyframes as-f-joy { 0%, 100% { opacity: 0; } 48% { opacity: 1; } 58% { opacity: 0; } }
+@keyframes as-f-wow { 0%, 100% { opacity: 0; } 68% { opacity: 1; } 76% { opacity: 0; } }
+@keyframes as-f-love { 0% { opacity: 0; } 88%, 100% { opacity: 1; } }
+@keyframes as-look { 0%, 30%, 70%, 100% { translate: 0; } 40%, 48% { translate: -1px 0; } 56%, 64% { translate: 1px 0; } }
+@keyframes as-ponder { 0%, 100% { translate: -1.4px 0; } 50% { translate: .4px -.5px; } }
+@keyframes as-mouth { 50% { transform: scaleY(.3); } }
+@keyframes as-antenna { 50% { opacity: .35; } }
+@keyframes as-hop { 0%, 70%, 100% { translate: 0; rotate: 0deg; } 74% { translate: 0 -.9rem; rotate: -12deg; } 78% { translate: 0 0; rotate: 10deg; } 82% { translate: 0 -.45rem; rotate: -8deg; } 86% { translate: 0; rotate: 5deg; } 90% { rotate: -2deg; } }
+@keyframes as-halo { 0%, 100% { box-shadow: 0 10px 24px -10px var(--glow); } 50% { box-shadow: 0 0 26px 6px var(--glow); } }
 @keyframes as-pop { from { opacity: 0; transform: scale(.3); } }
 @keyframes as-ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
 @keyframes as-open { from { opacity: 0; transform: translateY(2rem) scale(.6); clip-path: inset(70% 40% 0 40% round 1.5rem); } to { clip-path: inset(0 round 1.5rem); } }
