@@ -263,6 +263,8 @@ async function init() {
   const ray = new Raycaster();
   const hit = (e: PointerEvent) => {
     const box = canvas.getBoundingClientRect();
+    // پایین صحنه زیر لایه‌ی آبی و عنوان است و خالی دیده می‌شود؛ کارت‌های پنهانِ آن‌جا باز نمی‌شوند
+    if (e.clientY - box.top > box.height * 0.79 || !section.classList.contains('is-ready')) return;
     pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
     // کارت‌ها در شیدر خم می‌شوند؛ برخورد پرتو با استوانه‌ی هر کارت محاسبه و نزدیک‌ترین انتخاب می‌شود
     ray.setFromCamera(pointer, camera);

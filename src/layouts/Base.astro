@@ -1,9 +1,11 @@
 ---
 import '../styles/global.css';
+import '../styles/icons.css';
 import Skeleton from '../components/Skeleton.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SearchDialog from '../components/SearchDialog.astro';
+import Assistant from '../components/Assistant.astro';
 import Seo from '../components/Seo.astro';
 import { ui, type Lang } from '../utils/i18n';
 import { brand, pages } from '../utils/seo';
@@ -71,6 +73,7 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
     <SearchDialog lang={lang} />
     <main id="main"><slot /></main>
     <Footer lang={lang} page={page} />
+    <Assistant lang={lang} />
     <script>
       import '../scripts/header';
       import '../scripts/net';

@@ -26,7 +26,7 @@ const about: Record<string, Record<Lang, string>> = {
       <ul class="sp-grid">
         {social.map((s) => (
           <li class="soc-card">
-            <span class="sp-icon"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.id]} /></span>
+            <span class={`sp-icon ic-${s.id}`}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.id]} /></span>
             <h2>{s.title[lang]}</h2>
             <p>{about[s.id]?.[lang]}</p>
             {s.url

@@ -1,0 +1,55 @@
+---
+// دستیار اصفیاء: دکمه‌ی شناور و پنجره‌ی گفت‌وگو. موتور و پرسش‌ها فقط با اولین کلیک بارگذاری می‌شوند.
+// پرسش و پاسخ‌ها: data/assistant.json
+import type { Lang } from '../utils/i18n';
+const { lang } = Astro.props as { lang: Lang };
+const fa = lang === 'fa';
+const name = fa ? 'دستیار اصفیاء' : 'ASFIYAE Assistant';
+// وکتور ربات. حالت‌های چهره فقط در کادر عکس پنجره‌اند (assistant.css)
+const eyes = '<circle class="as-eye" cx="8.8" cy="12.4" r="1.5" /><circle class="as-eye" cx="15.2" cy="12.4" r="1.5" />';
+const smile = '<path d="M9 16.3q3 2 6 0" />';
+const faces = {
+  happy: `${eyes}${smile}`,
+  wink: `<circle class="as-eye" cx="8.8" cy="12.4" r="1.5" /><path class="as-lid" d="M13.7 12.7q1.5-1.4 3 0" />${smile}`,
+  joy: '<path class="as-lid" d="M7.3 13q1.5-2 3 0" /><path class="as-lid" d="M13.7 13q1.5-2 3 0" /><path class="as-fill" d="M9 15.6h6q-.4 2.8-3 2.8t-3-2.8Z" />',
+  think: '<g class="as-ponder"><circle class="as-eye" cx="9.4" cy="11.4" r="1.3" /><circle class="as-eye" cx="15.8" cy="11.4" r="1.3" /></g><path d="M9.5 16.9 14.5 16" />',
+  talk: `${eyes}<ellipse class="as-mouth as-fill" cx="12" cy="16.5" rx="2.4" ry="1.5" />`,
+};
+const face = (name: string) => `<g class="as-face as-f-${name}">${faces[name as keyof typeof faces]}</g>`;
+// بخش‌های جدا تا چشم، سر، گوش و آنتن با هم‌پوشانی حرکت کنند (بدون بزرگ و کوچک شدن)
+const robot =
+  '<g class="av-nod"><g class="bot-head">' +
+  '<g class="bot-antenna"><path d="M12 7V4.6" /><circle class="as-antenna" cx="12" cy="3.2" r="1.4" /></g>' +
+  '<path class="bot-ears" d="M1.8 12v3M22.2 12v3" /><rect x="4" y="7" width="16" height="13" rx="4.5" />' +
+  `<g class="bot-eyes"><g class="as-idle">${['happy', 'wink', 'joy'].map(face).join('')}</g>${face('think')}${face('talk')}</g>` +
+  '</g></g>';
+// ربات دکمه‌ی شناور: یک چهره که به اطراف نگاه می‌کند؛ هر بخش جدا حرکت می‌کند (global.css)
+const button = `<g class="bot-head"><g class="bot-antenna"><path d="M12 7V4.6" /><circle cx="12" cy="3.2" r="1.4" /></g><path class="bot-ears" d="M1.8 12v3M22.2 12v3" /><rect x="4" y="7" width="16" height="13" rx="4.5" /><g class="bot-eyes">${eyes}</g><g class="bot-mouth">${smile}</g></g>`;
+---
+<div class="as" data-assistant data-lang={lang}>
+  <button type="button" class="as-launch btn" aria-expanded="false" aria-controls="as-panel" aria-label={name}>
+    <svg class="as-robot" viewBox="0 0 24 24" aria-hidden="true" set:html={button} />
+    <svg class="as-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    <span class="as-online" aria-hidden="true"></span>
+  </button>
+  <section class="as-panel" id="as-panel" role="dialog" aria-labelledby="as-title" hidden>
+    <header class="as-head">
+      <div class="as-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={robot} /></div>
+      <div class="as-who"><h2 id="as-title">{name}</h2><p class="as-status"><span>{fa ? 'پاسخ‌گوی خودکار گروه' : 'The group’s automatic assistant'}</span></p></div>
+      <button type="button" class="as-close btn btn-ghost" aria-label={fa ? 'بستن' : 'Close'}>✕</button>
+    </header>
+    <div class="as-log" role="log" aria-live="polite"></div>
+    <form class="as-form">
+      <input type="text" name="q" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder={fa ? 'سؤال خود را بنویسید…' : 'Type your question…'} aria-label={fa ? 'سؤال شما' : 'Your question'} />
+      <button type="submit" class="as-send btn" aria-label={fa ? 'ارسال' : 'Send'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" /></svg>
+      </button>
+    </form>
+  </section>
+</div>
+
+<script>
+  const host = document.querySelector<HTMLElement>('[data-assistant]')!;
+  const launch = host.querySelector<HTMLButtonElement>('.as-launch')!;
+  launch.addEventListener('click', () => import('../scripts/assistant').then((m) => m.start(host)), { once: true });
+</script>

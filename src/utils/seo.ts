@@ -19,8 +19,8 @@ export const pages: Record<string, { index: boolean; title?: Record<Lang, string
   about: {
     index: true,
     description: {
-      fa: 'آشنایی با گروه رسانه‌ای اصفیاء: فعالیت از ۱ مهر ۱۴۰۵، حوزه‌های کاری، روش همکاری و پرسش‌های پرتکرار.',
-      en: 'About ASFIYAE Media Group: active since 23 September 2026, what we do, how we work and common questions.',
+      fa: 'آشنایی با گروه رسانه‌ای اصفیاء: فعالیت از ۱ مهر ۱۴۰۵، حوزه‌های کاری و روش همکاری.',
+      en: 'About ASFIYAE Media Group: active since 23 September 2026, what we do and how we work.',
     },
   },
   works: {

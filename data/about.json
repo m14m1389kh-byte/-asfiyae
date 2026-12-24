@@ -142,47 +142,5 @@
         "en": "Vertical and horizontal"
       }
     }
-  ],
-  "faq": [
-    {
-      "title": {
-        "fa": "گروه اصفیاء از چه زمانی فعالیت می‌کند؟",
-        "en": "Since when has ASFIYAE been active?"
-      },
-      "text": {
-        "fa": "از ۱ مهر ۱۴۰۵.",
-        "en": "Since 23 September 2026."
-      }
-    },
-    {
-      "title": {
-        "fa": "چه کارهایی انجام می‌دهید؟",
-        "en": "What do you do?"
-      },
-      "text": {
-        "fa": "ساخت ویدیو و ویدیو هوش مصنوعی در سایز عمودی و افقی، و طراحی پوستر.",
-        "en": "Video and AI video in vertical and horizontal formats, and poster design."
-      }
-    },
-    {
-      "title": {
-        "fa": "نمونه‌کارها را کجا ببینم؟",
-        "en": "Where can I see your work?"
-      },
-      "text": {
-        "fa": "در بخش «نمونه‌کارها»ی همین سایت. آثار به‌تدریج اضافه می‌شوند.",
-        "en": "In the Works section of this site. Works are added over time."
-      }
-    },
-    {
-      "title": {
-        "fa": "چطور سفارش بدهم؟",
-        "en": "How do I place an order?"
-      },
-      "text": {
-        "fa": "از بخش «ارتباط با ما» با گروه در تماس باشید و موضوع، نوع کار و زمان مورد نظر را بگویید.",
-        "en": "Get in touch through the Contact page and tell us the subject, type of work and timing."
-      }
-    }
   ]
 }

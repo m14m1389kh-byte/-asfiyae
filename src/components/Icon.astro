@@ -9,4 +9,4 @@ const map = {
 interface Props { name: keyof typeof map; class?: string }
 const { name, class: cls } = Astro.props;
 ---
-<span class:list={['icon', cls]} aria-hidden="true" set:html={map[name]} />
+<span class:list={['icon', `ic-${name}`, cls]} aria-hidden="true" set:html={map[name]} />

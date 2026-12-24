@@ -18,14 +18,14 @@ const l = fa
       home: 'خانه', since: 'تأسیس ۱۴۰۵', start: 'شروع پروژه', story: 'داستان ما', days: 'روز', cap: 'از شروع گروه در ۱ مهر ۱۴۰۵',
       who: 'ما کی هستیم', path: 'از مهر ۱۴۰۵ تا امروز', pathLead: 'اول راهیم و هر قدم را همین‌جا ثبت می‌کنیم.',
       what: 'حوزه‌های فعالیت', whatLead: 'سه دسته که نمونه‌کارهای ما را تشکیل می‌دهند.', how: 'چطور کار می‌کنیم', howLead: 'چند اصل ساده برای هر پروژه، کوچک یا بزرگ.',
-      glance: 'در یک نگاه', fields: 'دسته‌ی اصلی', kinds: 'سایز ویدیو', team: 'تخصص‌های گروه', faq: 'پرسش‌های پرتکرار',
+      glance: 'در یک نگاه', fields: 'دسته‌ی اصلی', kinds: 'سایز ویدیو', team: 'تخصص‌های گروه',
       cta: 'پروژه‌ی بعدی شما از کجا شروع می‌شود؟', ctaLead: 'موضوع کار را با ما در میان بگذارید.',
     }
   : {
       home: 'Home', since: 'Since 2026', start: 'Start a project', story: 'Our story', days: 'days', cap: 'since we began on 23 September 2026',
       who: 'Who we are', path: 'From September 2026 to today', pathLead: 'We are at the start, and will record each step here.',
       what: 'What we do', whatLead: 'The three areas that make up our portfolio.', how: 'How we work', howLead: 'A few simple principles for every project, large or small.',
-      glance: 'At a glance', fields: 'main categories', kinds: 'video formats', team: 'Our skills', faq: 'Frequently asked questions',
+      glance: 'At a glance', fields: 'main categories', kinds: 'video formats', team: 'Our skills',
       cta: 'Where does your next project begin?', ctaLead: 'Tell us what you have in mind.',
     };
 ---
@@ -104,13 +104,6 @@ const l = fa
         <h2 id="clients">{fa ? 'مشتریان' : 'Clients'}</h2>
         {clients.every((c) => !c.logo) && <p class="ab-lead">{fa ? 'این جایگاه‌ها نمونه‌اند و با نام و لوگوی مشتریان واقعی جایگزین می‌شوند.' : 'These are sample slots, to be replaced with real client names and logos.'}</p>}
         <ul class="ab-clients">{clients.map((c) => <li>{c.logo ? <img src={asset(c.logo)} alt={c.name[lang]} loading="lazy" /> : c.name[lang]}</li>)}</ul>
-      </div>
-    </section>
-
-    <section class="ab-sec ab-alt" aria-labelledby="faq">
-      <div class="wrap ab-two ab-top">
-        <h2 id="faq">{l.faq}</h2>
-        <div class="ab-faq">{about.faq.map((q, i) => <details open={i === 0}><summary>{q.title[lang]}</summary><p>{q.text[lang]}</p></details>)}</div>
       </div>
     </section>
 
@@ -243,9 +236,6 @@ const l = fa
   .ab-team { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin-top: 1rem; }
   .ab-team li { display: grid; padding: 1.25rem; }
   .ab-team small { color: var(--muted); }
-  .ab-faq details { border-bottom: 1px solid var(--border); }
-  .ab-faq summary { padding-block: 1rem; font-size: 1rem; font-weight: 700; }
-  .ab-faq p { margin: 0 0 1rem; color: var(--muted); }
   .ab-cta { padding: clamp(2rem, 6vw, 4.5rem) 1.25rem; border: 1px solid var(--border); border-radius: 1.5rem; text-align: center; background: repeating-radial-gradient(circle at 50% 130%, transparent 0 2.4rem, color-mix(in srgb, var(--primary) 16%, transparent) 2.4rem calc(2.4rem + 1px)), var(--primary-soft); }
   .ab-cta p { color: var(--muted); }
   .ab-cta .ab-actions { justify-content: center; }
