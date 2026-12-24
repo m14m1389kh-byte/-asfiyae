@@ -113,8 +113,6 @@ summary .chev { margin-inline-start: auto; }
 .search-results .empty { text-align: center; color: var(--muted); }
 
 main { padding-top: var(--header); }
-.placeholder { min-height: 140vh; padding: 4rem 1rem; text-align: center; }
-.placeholder p { color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
@@ -645,6 +643,11 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 @keyframes as-ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
 
 @media (prefers-reduced-motion: reduce) { .as *, .as *::before, .as *::after { animation: none !important; transition: none !important; } .as-typing i { opacity: .8; } }
+/* صرفه‌جویی: وقتی دکمه یا چهره‌اش دیده نمی‌شود (لودینگ، ورودی، پنجره‌ی باز) حرکت‌های تکرارشونده می‌ایستند.
+   همه با هم متوقف و با هم ادامه می‌یابند تا پرش، نگاه و پلک هماهنگ بمانند. */
+:root:is(.intro, .loading) body .as:not(.is-open) .as-launch, .as.is-open .as-launch { animation-play-state: running, paused; }
+:root:is(.intro, .loading) body .as:not(.is-open) .as-launch::before, :root:is(.intro, .loading) body .as:not(.is-open) .as-launch::after,
+:root:is(.intro, .loading) body .as:not(.is-open) .as-launch *, .as.is-open .as-launch .as-robot * { animation-play-state: paused; }
 /* دکمه‌ی دستیار روی «بالای صفحه» نیفتد */
 :root body .ftr-bottom { padding-inline-end: 5.25rem; }
 @media print { .as { display: none; } }
