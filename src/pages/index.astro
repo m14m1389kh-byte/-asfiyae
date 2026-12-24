@@ -1,0 +1,20 @@
+---
+import { url } from '../utils/i18n';
+import { brand, pages } from '../utils/seo';
+
+// زبان پیش‌فرض فارسی است
+const canonical = Astro.site ? new URL(url('fa'), Astro.site).href : '';
+---
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <!-- تا ورود از ریشه‌ی سایت «ورود از بیرون» حساب شود و ورودی چرخان نمایش داده شود -->
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="refresh" content={`0; url=${url('fa')}`} />
+    <title>{brand('fa')}</title>
+    <meta name="description" content={pages[''].description.fa} />
+    {canonical && <link rel="canonical" href={canonical} />}
+  </head>
+  <body><a href={url('fa')}>{brand('fa')}</a></body>
+</html>

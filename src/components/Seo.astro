@@ -1,0 +1,100 @@
+---
+import site from '../../data/site.json';
+import medium from '../assets/fonts/peyda-medium.woff2?url';
+import bold from '../assets/fonts/peyda-bold.woff2?url';
+import { asset, url, ui, type Lang } from '../utils/i18n';
+import { brand, pages, socialUrls } from '../utils/seo';
+
+interface Props { lang: Lang; page: string; title: string; description: string; path: string; index: boolean; image?: string; work?: boolean }
+const { lang, page, title, description, path, index, image, work } = Astro.props;
+
+// آدرس‌های کامل فقط وقتی دامنه ثبت شده باشد (data/site.json → url یا متغیر SITE_URL)
+const origin = Astro.site;
+const abs = (p: string) => (origin ? new URL(p, origin).href : '');
+const canonical = abs(url(lang, path));
+const share = abs(image || asset('seo/asfiyae-og-cover.png'));
+const locale = { fa: 'fa_IR', en: 'en_US' };
+const ga4 = /^G-[A-Z0-9]+$/.test(site.ga4Id) ? site.ga4Id : '';
+const other: Lang = lang === 'fa' ? 'en' : 'fa';
+
+const graph: object[] = [];
+if (origin && index) {
+  const org = `${abs(url('fa'))}#organization`;
+  const website = `${abs(url('fa'))}#website`;
+  graph.push(
+    {
+      '@type': 'Organization', '@id': org, name: brand('fa'), alternateName: [brand('en'), site.name.fa, site.name.en],
+      url: abs(url('fa')), logo: abs(asset('seo/asfiyae-logo-512.png')), foundingDate: site.founded,
+      ...(socialUrls.length && { sameAs: socialUrls }),
+      // اطلاعات نمونه هرگز به موتور جستجو داده نمی‌شود
+      ...(!site.sample && { telephone: site.phone, email: site.email }),
+    },
+    { '@type': 'WebSite', '@id': website, url: abs(url('fa')), name: brand('fa'), alternateName: brand('en'), inLanguage: ['fa', 'en'], publisher: { '@id': org } },
+    {
+      '@type': page === 'about' ? 'AboutPage' : page === 'contact' ? 'ContactPage' : page === 'works' && !work ? 'CollectionPage' : 'WebPage',
+      '@id': `${canonical}#webpage`, url: canonical, name: title, description, inLanguage: lang, isPartOf: { '@id': website },
+      primaryImageOfPage: { '@type': 'ImageObject', url: share },
+    },
+  );
+  if (path) {
+    const crumbs = [
+      { name: ui[lang].home, item: abs(url(lang)) },
+      ...(work ? [{ name: ui[lang].works, item: abs(url(lang, 'works/')) }] : []),
+      { name: work ? title.split(' | ')[0] : ui[lang][page as 'about'], item: canonical },
+    ];
+    graph.push({ '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, ...c })) });
+  }
+  if (work) {
+    graph.push({
+      '@type': 'CreativeWork', name: title.split(' | ')[0], description, url: canonical, inLanguage: lang, creator: { '@id': org },
+      ...(image && { image: { '@type': 'ImageObject', contentUrl: share } }),
+    });
+  }
+}
+---
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="robots" content={index ? 'index, follow, max-image-preview:large' : 'noindex, follow'} />
+{canonical && index && (
+  <Fragment>
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="fa" href={abs(url('fa', path))} />
+    <link rel="alternate" hreflang="en" href={abs(url('en', path))} />
+    <link rel="alternate" hreflang="x-default" href={abs(url('fa', path))} />
+    <meta property="og:url" content={canonical} />
+  </Fragment>
+)}
+<meta property="og:type" content={work ? 'article' : 'website'} />
+<meta property="og:site_name" content={brand(lang)} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:locale" content={locale[lang]} />
+<meta property="og:locale:alternate" content={locale[other]} />
+{share && (
+  <Fragment>
+    <meta property="og:image" content={share} />
+    <meta property="og:image:alt" content={brand(lang)} />
+    <meta name="twitter:image" content={share} />
+  </Fragment>
+)}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<link rel="icon" type="image/png" sizes="48x48" href={asset('seo/favicon-48.png')} />
+<link rel="icon" type="image/png" sizes="96x96" href={asset('seo/favicon-96.png')} />
+<link rel="apple-touch-icon" href={asset('seo/apple-touch-icon.png')} />
+<link rel="preload" as="font" type="font/woff2" href={medium} crossorigin />
+<link rel="preload" as="font" type="font/woff2" href={bold} crossorigin />
+{graph.length > 0 && <script type="application/ld+json" is:inline set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')} />}
+{site.googleSiteVerification && <meta name="google-site-verification" content={site.googleSiteVerification} />}
+{ga4 && (
+  <Fragment>
+    <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`}></script>
+    <script is:inline define:vars={{ id: ga4 }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', id);
+    </script>
+  </Fragment>
+)}

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "eitaa",
+    "title": {
+      "fa": "ایتا",
+      "en": "Eitaa"
+    },
+    "url": ""
+  },
+  {
+    "id": "telegram",
+    "title": {
+      "fa": "تلگرام",
+      "en": "Telegram"
+    },
+    "url": ""
+  },
+  {
+    "id": "instagram",
+    "title": {
+      "fa": "اینستاگرام",
+      "en": "Instagram"
+    },
+    "url": ""
+  },
+  {
+    "id": "rubika",
+    "title": {
+      "fa": "روبیکا",
+      "en": "Rubika"
+    },
+    "url": ""
+  },
+  {
+    "id": "aparat",
+    "title": {
+      "fa": "آپارات",
+      "en": "Aparat"
+    },
+    "url": ""
+  }
+]

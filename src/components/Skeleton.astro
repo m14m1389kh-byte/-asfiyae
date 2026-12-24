@@ -1,0 +1,115 @@
+---
+// اسکلت لودینگ: همان چیدمان صفحه‌های واقعی (هدر، گالری، کارت‌ها) تا آماده شدن محتوا
+import Logo from './Logo.astro';
+import type { Lang } from '../utils/i18n';
+
+const { page, lang } = Astro.props as { page: string; lang: Lang };
+const type = page === '' ? 'home' : page === 'works' || page === 'favorites' ? 'works' : ['about', 'contact'].includes(page) ? page : 'other';
+const n = (count: number) => Array.from({ length: count }, (_, i) => i);
+---
+<div class:list={['skel', `skel-${type}`]} aria-hidden="true" inert>
+  <div class="skel-head">
+    <div class="wrap skel-row">
+      <span class="skel-group">
+        <i class="sk sk-dot sk-mobile"></i><Logo lang={lang} />
+        <span class="skel-group skel-desk">{n(3).map(() => <i class="sk sk-text" />)}</span>
+      </span>
+      <span class="skel-group">
+        <i class="sk sk-dot"></i><i class="sk sk-dot"></i><i class="sk sk-dot sk-mobile"></i>
+        <i class="sk sk-pill skel-desk"></i><i class="sk sk-dot"></i><i class="sk sk-pill sk-brand skel-desk"></i>
+      </span>
+    </div>
+    <div class="skel-bar">
+      <div class="wrap skel-row">
+        <span class="skel-group">{n(5).map((i) => <i class:list={['sk', 'sk-pill', i === 0 && 'sk-brand']} />)}</span>
+        <i class="sk sk-pill sk-wide"></i>
+      </div>
+    </div>
+  </div>
+
+  {type === 'home' && (
+    <div class="skel-loader" data-digits={lang === 'fa' ? 'fa-IR' : 'en-US'}>
+      <svg viewBox="0 0 120 120">
+        <defs><linearGradient id="skel-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e40af" /><stop offset=".55" stop-color="#2563eb" /><stop offset="1" stop-color="#22d3ee" /></linearGradient></defs>
+        <circle class="skel-track" cx="60" cy="60" r="52" />
+        <circle class="skel-arc" cx="60" cy="60" r="52" pathLength="100" />
+      </svg>
+      <b class="skel-percent">{lang === 'fa' ? '۰٪' : '0%'}</b>
+    </div>
+  )}
+
+  {type === 'works' && (
+    <div class="wrap pf">
+      <div class="pf-head skel-stack"><i class="sk sk-label"></i><i class="sk sk-title"></i><i class="sk sk-text sk-sub"></i></div>
+      <div class="skel-group skel-filters"><i class="sk sk-pill sk-brand"></i>{n(3).map(() => <i class="sk sk-pill" />)}</div>
+      <i class="sk sk-text sk-section"></i>
+      <ul class="pf-grid pf-vertical">
+        {n(4).map(() => (
+          <li><i class="sk sk-card sk-tall"></i><span class="skel-row"><i class="sk sk-text"></i><i class="sk sk-dot"></i></span></li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  {type === 'about' && (
+    <div class="wrap skel-about">
+      <div class="skel-stack">
+        <i class="sk sk-label"></i><i class="sk sk-h"></i><i class="sk sk-h sk-short"></i><i class="sk sk-text sk-sub"></i>
+        <span class="skel-group"><i class="sk sk-pill sk-brand"></i><i class="sk sk-pill"></i></span>
+      </div>
+      <div class="skel-stack skel-center">
+        <i class="sk sk-number sk-brand"></i>
+        <span class="skel-ticks">{n(32).map(() => <i class="sk" />)}</span>
+        <i class="sk sk-text"></i>
+      </div>
+    </div>
+  )}
+
+  {type === 'contact' && (
+    <div class="wrap skel-contact">
+      <div class="skel-narrow skel-stack">
+        <i class="sk sk-title"></i><i class="sk sk-text sk-sub"></i>
+        <div class="skel-box skel-stack">{n(4).map(() => <span class="skel-stack skel-tight"><i class="sk sk-label"></i><i class="sk sk-text" /></span>)}</div>
+      </div>
+      <div class="skel-social">{n(5).map(() => <span class="skel-box skel-group"><i class="sk sk-dot"></i><i class="sk sk-text"></i></span>)}</div>
+    </div>
+  )}
+
+  {type === 'other' && (
+    <div class="wrap skel-other skel-stack skel-center">
+      <i class="sk sk-circle sk-brand"></i><i class="sk sk-title"></i><i class="sk sk-text sk-sub"></i>
+      <span class="skel-group"><i class="sk sk-pill sk-brand"></i><i class="sk sk-pill"></i></span>
+    </div>
+  )}
+</div>
+{type === 'home' && (
+  <script is:inline>
+    // درصد بارگذاری ورودی چرخان: با مرحله‌های واقعی جلو می‌رود و پس از آماده شدن گالری برداشته می‌شود
+    (() => {
+      const root = document.documentElement;
+      const loader = document.querySelector('.skel-loader');
+      if (!loader || root.classList.contains('lab-done')) return;
+      const arc = loader.querySelector('.skel-arc');
+      const label = loader.querySelector('.skel-percent');
+      const format = new Intl.NumberFormat(loader.dataset.digits, { style: 'percent' });
+      const start = performance.now();
+      let loaded = false, shown = 0, last = start;
+      addEventListener('load', () => (loaded = true), { once: true });
+      const tick = () => {
+        const now = performance.now();
+        const lab = document.querySelector('.lab');
+        const ready = loaded && lab && lab.matches('.is-ready, .no-webgl');
+        // حداکثر ۸ ثانیه، تا هیچ‌وقت کسی پشت لودینگ نماند
+        const target = ready || now - start > 8000 ? 100 : loaded ? 90 : document.readyState !== 'loading' ? 65 : 30;
+        shown = Math.min(target, shown + Math.max((target - shown) * 0.12, 0.3) * Math.min((now - last) / 16, 6));
+        last = now;
+        const value = Math.floor(shown);
+        arc.style.strokeDashoffset = 100 - value;
+        label.textContent = format.format(value / 100);
+        if (value < 100) requestAnimationFrame(tick);
+        else setTimeout(() => root.classList.remove('loading'), 250);
+      };
+      tick();
+    })();
+  </script>
+)}

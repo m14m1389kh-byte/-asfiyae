@@ -1,0 +1,188 @@
+{
+  "headline": {
+    "fa": "از اول مهر ۱۴۰۵\nکار را شروع کردیم.",
+    "en": "We started on\n23 September 2026."
+  },
+  "lead": {
+    "fa": "گروه رسانه‌ای اصفیاء در سه دسته کار می‌کند: ویدیو، پوستر و ویدیو هوش مصنوعی.",
+    "en": "ASFIYAE Media Group works in three areas: video, posters and AI video."
+  },
+  "quote": {
+    "fa": "هر پیام، تصویر خودش را می‌خواهد. کار ما پیدا کردن و ساختن همان تصویر است.",
+    "en": "Every message needs its own image. Our job is to find it and make it."
+  },
+  "intro": [
+    {
+      "fa": "ما گروه رسانه‌ای اصفیاء هستیم و از ۱ مهر ۱۴۰۵ فعالیت خود را آغاز کرده‌ایم. گروهی تازه‌ایم و می‌خواهیم با کارهایمان شناخته شویم.",
+      "en": "We are ASFIYAE Media Group, active since 23 September 2026. We are a new group and want to be known by our work."
+    },
+    {
+      "fa": "در سه دسته کار می‌کنیم: ویدیو، پوستر و ویدیو هوش مصنوعی. ویدیوها را هم در سایز عمودی و هم در سایز افقی می‌سازیم.",
+      "en": "We work in three areas: video, posters and AI video. Videos are made in both vertical and horizontal formats."
+    },
+    {
+      "fa": "این وب‌سایت خانه‌ی نمونه‌کارهای ماست؛ آثار و پشت صحنه‌ی آن‌ها به‌تدریج در همین‌جا منتشر می‌شود.",
+      "en": "This website is home to our portfolio; works and their behind-the-scenes will be published here over time."
+    }
+  ],
+  "timeline": [
+    {
+      "mark": {
+        "fa": "۱ مهر ۱۴۰۵",
+        "en": "23 Sep 2026"
+      },
+      "title": {
+        "fa": "شروع گروه",
+        "en": "The group begins"
+      },
+      "text": {
+        "fa": "گروه رسانه‌ای اصفیاء فعالیت خود را آغاز کرد.",
+        "en": "ASFIYAE Media Group started its work."
+      }
+    },
+    {
+      "mark": {
+        "fa": "امروز",
+        "en": "Today"
+      },
+      "title": {
+        "fa": "ساخت خانه‌ی آثار",
+        "en": "Building a home for our work"
+      },
+      "text": {
+        "fa": "وب‌سایت گروه و بخش نمونه‌کارها در حال آماده شدن است.",
+        "en": "The group’s website and portfolio are being put together."
+      }
+    },
+    {
+      "mark": {
+        "fa": "پیش رو",
+        "en": "Next"
+      },
+      "title": {
+        "fa": "انتشار آثار و پشت صحنه",
+        "en": "Publishing works and behind-the-scenes"
+      },
+      "text": {
+        "fa": "آثار با توضیح، دسته‌بندی و عوامل هر کار منتشر می‌شوند.",
+        "en": "Works will be published with their description, category and credits."
+      }
+    }
+  ],
+  "principles": [
+    {
+      "title": {
+        "fa": "اول موضوع را می‌فهمیم",
+        "en": "Understand first"
+      },
+      "text": {
+        "fa": "پیش از طراحی، هدف، مخاطب و پیام اصلی کار را روشن می‌کنیم.",
+        "en": "Before designing, we clarify the goal, the audience and the core message."
+      }
+    },
+    {
+      "title": {
+        "fa": "ایده پیش از ابزار",
+        "en": "Idea before tools"
+      },
+      "text": {
+        "fa": "اول ایده و روایت را می‌سازیم، بعد سراغ اجرا می‌رویم.",
+        "en": "We shape the idea and story first, then move to production."
+      }
+    },
+    {
+      "title": {
+        "fa": "یک زبان تصویری",
+        "en": "One visual language"
+      },
+      "text": {
+        "fa": "گرافیک و ویدیوی هر پروژه با هم هماهنگ طراحی می‌شوند.",
+        "en": "The graphics and video of each project are designed to match."
+      }
+    },
+    {
+      "title": {
+        "fa": "همراهی تا تحویل",
+        "en": "With you to delivery"
+      },
+      "text": {
+        "fa": "کار را مرحله‌به‌مرحله نشان می‌دهیم و بازخورد می‌گیریم.",
+        "en": "We share work stage by stage and gather feedback."
+      }
+    }
+  ],
+  "specialties": [
+    {
+      "title": {
+        "fa": "ویدیو",
+        "en": "Video"
+      },
+      "text": {
+        "fa": "عمودی و افقی",
+        "en": "Vertical and horizontal"
+      }
+    },
+    {
+      "title": {
+        "fa": "پوستر",
+        "en": "Posters"
+      },
+      "text": {
+        "fa": "طراحی پوستر",
+        "en": "Poster design"
+      }
+    },
+    {
+      "title": {
+        "fa": "ویدیو هوش مصنوعی",
+        "en": "AI video"
+      },
+      "text": {
+        "fa": "عمودی و افقی",
+        "en": "Vertical and horizontal"
+      }
+    }
+  ],
+  "faq": [
+    {
+      "title": {
+        "fa": "گروه اصفیاء از چه زمانی فعالیت می‌کند؟",
+        "en": "Since when has ASFIYAE been active?"
+      },
+      "text": {
+        "fa": "از ۱ مهر ۱۴۰۵.",
+        "en": "Since 23 September 2026."
+      }
+    },
+    {
+      "title": {
+        "fa": "چه کارهایی انجام می‌دهید؟",
+        "en": "What do you do?"
+      },
+      "text": {
+        "fa": "ساخت ویدیو و ویدیو هوش مصنوعی در سایز عمودی و افقی، و طراحی پوستر.",
+        "en": "Video and AI video in vertical and horizontal formats, and poster design."
+      }
+    },
+    {
+      "title": {
+        "fa": "نمونه‌کارها را کجا ببینم؟",
+        "en": "Where can I see your work?"
+      },
+      "text": {
+        "fa": "در بخش «نمونه‌کارها»ی همین سایت. آثار به‌تدریج اضافه می‌شوند.",
+        "en": "In the Works section of this site. Works are added over time."
+      }
+    },
+    {
+      "title": {
+        "fa": "چطور سفارش بدهم؟",
+        "en": "How do I place an order?"
+      },
+      "text": {
+        "fa": "از بخش «ارتباط با ما» با گروه در تماس باشید و موضوع، نوع کار و زمان مورد نظر را بگویید.",
+        "en": "Get in touch through the Contact page and tell us the subject, type of work and timing."
+      }
+    }
+  ]
+}

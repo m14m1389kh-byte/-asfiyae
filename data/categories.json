@@ -1,0 +1,56 @@
+[
+  {
+    "id": "video",
+    "title": {
+      "fa": "ویدیو",
+      "en": "Video"
+    },
+    "children": [
+      {
+        "id": "vertical",
+        "title": {
+          "fa": "سایز عمودی",
+          "en": "Vertical"
+        }
+      },
+      {
+        "id": "horizontal",
+        "title": {
+          "fa": "سایز افقی",
+          "en": "Horizontal"
+        }
+      }
+    ]
+  },
+  {
+    "id": "poster",
+    "title": {
+      "fa": "پوستر",
+      "en": "Posters"
+    },
+    "children": []
+  },
+  {
+    "id": "ai-video",
+    "title": {
+      "fa": "ویدیو هوش مصنوعی",
+      "en": "AI Video"
+    },
+    "children": [
+      {
+        "id": "vertical",
+        "title": {
+          "fa": "سایز عمودی",
+          "en": "Vertical"
+        }
+      },
+      {
+        "id": "horizontal",
+        "title": {
+          "fa": "سایز افقی",
+          "en": "Horizontal"
+        }
+      }
+    ]
+  }
+]

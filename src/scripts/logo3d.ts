@@ -1,0 +1,122 @@
+import {
+  NeutralToneMapping, CanvasTexture, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial,
+  Path, PerspectiveCamera, PMREMGenerator, Scene, Shape, SRGBColorSpace, Vector2, WebGLRenderer,
+} from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import logo from '../../data/logo-shape.json';
+
+const MAX = Math.PI / 6; // حداکثر ۳۰ درجه
+const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+
+// لوگوی لعابی: رویه‌ی براق با گرادینت آبی، پخ گرد و پهلوی فلزی سرمه‌ای
+function init(host: HTMLElement) {
+  const canvas = host.querySelector('canvas')!;
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  } catch {
+    return; // بدون WebGL همان تصویر لوگو می‌ماند
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = NeutralToneMapping;
+
+  const points = (list: number[][]) => list.map(([x, y]) => new Vector2(x, y));
+  const shapes = logo.shapes.map((s) => {
+    const shape = new Shape(points(s.outline));
+    shape.holes = s.holes.map((h) => new Path(points(h)));
+    return shape;
+  });
+  const depth = 0.55;
+  const extruded = new ExtrudeGeometry(shapes, { depth, bevelThickness: 0.24, bevelSize: 0.09, bevelOffset: -0.08, bevelSegments: 10, curveSegments: 6 });
+  extruded.translate(0, 0, -depth / 2);
+  // نرمال‌های پیوسته تا دیواره‌ها یکدست و بدون خط برش دیده شوند
+  const geometry = toCreasedNormals(extruded, Math.PI / 3);
+  // رویه کاملاً صاف بماند و سایه‌ی مورب نیفتد
+  for (const caps of geometry.groups.filter((g) => g.materialIndex === 0)) // هر حرف گروه رویه‌ی خودش را دارد
+  for (let i = caps.start; i < caps.start + caps.count; i++) {
+    geometry.attributes.normal.setXYZ(i, 0, 0, Math.sign(geometry.attributes.position.getZ(i)));
+  }
+
+  // گرادینت به‌صورت بافت (نه رنگ رأس‌ها) تا روی رویه خط مورب نیفتد
+  const paint = document.createElement('canvas');
+  paint.width = paint.height = 512;
+  const pen = paint.getContext('2d')!;
+  const gradient = pen.createLinearGradient(384, 0, 128, 512);
+  gradient.addColorStop(0, '#22d3ee');
+  gradient.addColorStop(0.5, '#2563eb');
+  gradient.addColorStop(1, '#1e2a8a');
+  pen.fillStyle = gradient;
+  pen.fillRect(0, 0, 512, 512);
+  const map = new CanvasTexture(paint);
+  map.colorSpace = SRGBColorSpace;
+  map.repeat.set(0.1, 0.1); // مختصات رویه از ۵- تا ۵ است
+  map.offset.set(0.5, 0.5);
+
+  const face = new MeshPhysicalMaterial({ map, roughness: 0.38, metalness: 0.1, clearcoat: 0.35, clearcoatRoughness: 0.3 });
+  const side = new MeshPhysicalMaterial({ color: '#172a7a', roughness: 0.35, metalness: 0.45, clearcoat: 0.5 });
+  const model = new Group();
+  model.add(new Mesh(geometry, [face, side]));
+
+  const scene = new Scene();
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  scene.environmentIntensity = 0.4; // انعکاس ملایم تا رنگ در هیچ زاویه‌ای سفید نشود
+  const key = new DirectionalLight('#ffffff', 1.3);
+  key.position.set(-4, 6, 8);
+  const rim = new DirectionalLight('#67e8f9', 0.9);
+  rim.position.set(8, -2, 3);
+  scene.add(model, key, rim);
+  const camera = new PerspectiveCamera(30, 1, 0.1, 100);
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(pointer: fine)').matches;
+  let tx = 0, ty = 0, moved = -1e9, visible = false, frame = 0;
+
+  const resize = () => {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // جا برای چرخش و حرکت معلق، تا لبه‌ها بریده نشوند
+    const tan = Math.tan((camera.fov * Math.PI) / 360);
+    camera.position.z = (Math.max(logo.height, logo.width / camera.aspect) * 1.28) / (2 * tan) + depth;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  };
+
+  const draw = (now: number) => {
+    // روی صفحه‌ی لمسی و وقتی لمس نمی‌شود، تاب آرام
+    const idle = !fine && now - moved > 3000;
+    const x = idle ? Math.sin(now * 0.0007) * 0.5 : tx;
+    const y = idle ? Math.sin(now * 0.0005) * 0.2 : ty;
+    model.rotation.y += (x * MAX - model.rotation.y) * 0.08;
+    model.rotation.x += (y * MAX - model.rotation.x) * 0.08;
+    model.position.y = Math.sin(now * 0.001) * 0.16;
+    renderer.render(scene, camera);
+    frame = visible ? requestAnimationFrame(draw) : 0;
+  };
+
+  if (!reduced) {
+    const aim = (e: PointerEvent) => {
+      if (!visible) return;
+      const r = host.getBoundingClientRect();
+      tx = clamp((e.clientX - r.left - r.width / 2) / (innerWidth / 2));
+      ty = clamp((e.clientY - r.top - r.height / 2) / (innerHeight / 2));
+      moved = performance.now();
+    };
+    addEventListener('pointermove', aim, { passive: true });
+    addEventListener('pointerdown', aim, { passive: true });
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && !frame) frame = requestAnimationFrame(draw);
+    }).observe(host);
+  }
+  new ResizeObserver(resize).observe(host);
+  resize();
+  host.classList.add('ready');
+}
+
+const host = document.querySelector<HTMLElement>('[data-logo3d]');
+if (host) init(host);

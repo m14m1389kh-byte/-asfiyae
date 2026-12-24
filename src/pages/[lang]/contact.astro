@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import SocialSection from '../../components/SocialSection.astro';
+import Contacts from '../../components/Contacts.astro';
+import { langs, ui, type Lang } from '../../utils/i18n';
+
+export const getStaticPaths = () => langs.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Lang;
+---
+<Base lang={lang} page="contact" title={ui[lang].contact}>
+  <section class="contact-page">
+    <h1>{ui[lang].contact}</h1>
+    <p>{lang === 'fa' ? 'موضوع، نوع کار و زمان مورد نظرتان را با ما در میان بگذارید.' : 'Tell us the subject, type of work and timing you have in mind.'}</p>
+    <div class="contact-card"><Contacts lang={lang} /></div>
+  </section>
+  <SocialSection lang={lang} />
+</Base>

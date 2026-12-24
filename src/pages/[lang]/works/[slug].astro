@@ -1,0 +1,33 @@
+---
+// صفحه‌ی مستقل هر اثر؛ فقط برای آثار واقعی ثبت‌شده در data/projects.json ساخته می‌شود
+import Base from '../../../layouts/Base.astro';
+import { asset, langs, ui, url, type Lang } from '../../../utils/i18n';
+import { realProjects } from '../../../utils/seo';
+
+export const getStaticPaths = () =>
+  langs.flatMap((lang) => realProjects.map((project) => ({ params: { lang, slug: project.slug }, props: { project } })));
+const lang = Astro.params.lang as Lang;
+const { project } = Astro.props;
+const { title, description, category } = project.text(lang);
+const media = project.media?.[0] ? asset(project.media[0]) : '';
+const video = /\.(mp4|webm|ogv|mov)$/i.test(media);
+---
+<Base lang={lang} page="works" path={`works/${project.slug}/`} title={title} description={description} image={project.cover} work>
+  <article class="work wrap">
+    <nav aria-label="breadcrumb">
+      <a href={url(lang, '#team')}>{ui[lang].home}</a> / <a href={url(lang, 'works/')}>{ui[lang].works}</a>
+      {category && <Fragment> / <a href={`${url(lang, 'works/')}?category=${project.category}`}>{category}</a></Fragment>}
+    </nav>
+    <h1>{title}</h1>
+    {video
+      ? <video src={media} poster={project.cover || undefined} title={title} controls playsinline preload="metadata"></video>
+      : (media || project.cover) && <img src={media || project.cover} alt={title} decoding="async" fetchpriority="high" />}
+    <p>{description}</p>
+  </article>
+</Base>
+
+<style>
+  .work { max-width: 52rem; padding-block: 2rem 3rem; }
+  .work :is(img, video) { display: block; width: auto; max-width: 100%; max-height: 75svh; margin-inline: auto; border-radius: 1.25rem; }
+  .work p { line-height: 2; }
+</style>

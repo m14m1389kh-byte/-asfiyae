@@ -1,0 +1,18 @@
+---
+import site from '../../data/site.json';
+import { asset, url, type Lang } from '../utils/i18n';
+const { lang } = Astro.props as { lang: Lang };
+const { light, dark } = site.logo;
+---
+<a class="logo" href={url(lang, '#team')} aria-label={site.name[lang]}>
+  {light && (
+    <Fragment>
+      <img class:list={['logo-img', dark && 'logo-light']} src={asset(light)} alt="" width="369" height="400" />
+      {dark && <img class="logo-img logo-dark" src={asset(dark)} alt="" width="369" height="400" loading="lazy" />}
+    </Fragment>
+  )}
+  <span class="logo-text">
+    <b>{site.name[lang]}</b>
+    <small>{lang === 'fa' ? site.name.en : site.tagline.en}</small>
+  </span>
+</a>
