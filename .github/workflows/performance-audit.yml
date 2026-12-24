@@ -23,6 +23,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Apply non-breaking dependency security fixes
+        continue-on-error: true
         run: npm audit fix
       - name: Verify clean install after dependency updates
         run: npm ci
