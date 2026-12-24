@@ -124,8 +124,6 @@ summary .chev { margin-inline-start: auto; }
 .drawer-sub { margin-inline-start: 1.2rem; padding-inline-start: .6rem; border-inline-start: 1px solid var(--border); }
 .drawer-sub a, .drawer-sub summary { display: flex; align-items: center; min-height: 2.5rem; padding-inline: .6rem; border-radius: .5rem; }
 .drawer-sub a:hover, .drawer-sub summary:hover { color: var(--primary); }
-.drawer-quick { display: grid; gap: .35rem; }
-.drawer-quick a { padding: .6rem .8rem; border: 1px solid var(--border); border-radius: .6rem; }
 .drawer-foot { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .75rem .75rem max(.75rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
 
 /* پنجره جستجو */

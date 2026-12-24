@@ -21,6 +21,7 @@ type Point = { x: number; y: number; ox: number; oy: number; vx: number; vy: num
 let points: Point[] = [];
 let cols = 0, rows = 0, width = 0, height = 0, frame = 0, last = 0;
 let color = '';
+let lit = false;
 const mouse = { x: -1e4, y: -1e4 };
 
 function build() {
@@ -66,20 +67,23 @@ function ribbons(t: number, step: number) {
     const fill = h.createLinearGradient(0, 0, width, height * 0.4);
     const stops = dark ? ['#1d4ed8', '#3b82f6', '#22d3ee', '#6366f1', '#1e40af'] : ['#172554', '#1e40af', '#0891b2', '#3730a3', '#1e3a8a'];
     stops.forEach((c, i) => fill.addColorStop(Math.min(1, Math.max(0, i / 4 + (i > 0 && i < 4 ? shift : 0))), c));
-    const line = (strand: number) => {
-      const pts: [number, number][] = [];
-      for (let x = -40; x <= width + 40; x += 24) {
-        const phase = x * r.wave + t * r.speed * 5 + n * 2.1;
-        let y = height * r.y + (x - width / 2) * r.tilt + Math.sin(phase) * r.amp + Math.sin(phase * 2.3 - t * 0.4) * r.amp * 0.25;
-        // پیچش رشته‌ها
-        y += strand * r.thick * Math.sin(phase * 0.8 + t * 0.5);
-        const near = Math.exp(-((x - aim.x) ** 2) / (2 * 190 ** 2)) * aim.k;
+    // بخش مشترک رشته‌ها (موج و میزان کشش موس) برای هر نقطه یک بار حساب می‌شود
+    const base: { x: number; y: number; twist: number; near: number }[] = [];
+    for (let x = -40; x <= width + 40; x += 24) {
+      const phase = x * r.wave + t * r.speed * 5 + n * 2.1;
+      base.push({
+        x,
+        y: height * r.y + (x - width / 2) * r.tilt + Math.sin(phase) * r.amp + Math.sin(phase * 2.3 - t * 0.4) * r.amp * 0.25,
+        twist: Math.sin(phase * 0.8 + t * 0.5), // پیچش رشته‌ها
+        near: Math.exp(-((x - aim.x) ** 2) / (2 * 190 ** 2)) * aim.k,
+      });
+    }
+    const line = (strand: number) =>
+      base.map(({ x, y: center, twist, near }): [number, number] => {
+        const y = center + strand * r.thick * twist;
         const pull = Math.max(0, 1 - Math.abs(aim.y - y) / 420);
-        y += (aim.y - y) * near * pull * 0.6;
-        pts.push([x, y]);
-      }
-      return pts;
-    };
+        return [x, y + (aim.y - y) * near * pull * 0.6];
+      });
     const trace = (pts: [number, number][], back = false) =>
       (back ? [...pts].reverse() : pts).forEach(([x, y]) => h.lineTo(x, y));
     // بدنه‌ی نیمه‌شفاف
@@ -133,14 +137,7 @@ function draw(time: number) {
 
   g.globalAlpha = 0.09;
   g.beginPath();
-  points.forEach((p, i) => {
-    const right = (i + 1) % cols ? points[i + 1] : undefined;
-    for (const q of [right, points[i + cols]]) {
-      if (!q) continue;
-      g.moveTo(p.px, p.py);
-      g.lineTo(q.px, q.py);
-    }
-  });
+  for (let i = 0; i < points.length; i++) link(g, i);
   g.stroke();
 
   g.globalAlpha = 0.18;
@@ -151,24 +148,31 @@ function draw(time: number) {
   }
   g.fill();
 
-  // روشن‌تر شدن اطراف موس
-  f.clearRect(0, 0, width, height);
+  // روشن‌تر شدن اطراف موس؛ لایه‌ی خالی دوباره پاک نمی‌شود
+  if (lit) { f.clearRect(0, 0, width, height); lit = false; }
   f.strokeStyle = f.fillStyle = color;
-  points.forEach((p, i) => {
-    if (!p.near) return;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (!p.near) continue;
+    lit = true;
     f.globalAlpha = p.near * 0.2;
     f.beginPath();
-    for (const q of [(i + 1) % cols ? points[i + 1] : undefined, points[i + cols]]) {
-      if (!q) continue;
-      f.moveTo(p.px, p.py);
-      f.lineTo(q.px, q.py);
-    }
+    link(f, i);
     f.stroke();
     f.globalAlpha = p.near * 0.35;
     f.beginPath();
     f.arc(p.px, p.py, 1.5 + p.near, 0, Math.PI * 2);
     f.fill();
-  });
+  }
+}
+
+// خط‌های هر نقطه به همسایه‌ی راست و پایین، بدون ساخت آرایه‌ی تازه در هر فریم
+function link(c: CanvasRenderingContext2D, i: number) {
+  const p = points[i];
+  const right = (i + 1) % cols ? points[i + 1] : undefined;
+  const below = points[i + cols];
+  if (right) { c.moveTo(p.px, p.py); c.lineTo(right.px, right.py); }
+  if (below) { c.moveTo(p.px, p.py); c.lineTo(below.px, below.py); }
 }
 
 function loop(time: number) {

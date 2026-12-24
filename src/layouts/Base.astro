@@ -29,26 +29,26 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
           theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
     </script>
+    {/* ورودی چرخان فقط هنگام ورود از بیرون سایت؛ پیوندهای داخلی، تازه‌سازی و «برگشت» مستقیم به خود سایت می‌روند. */}
+    {/* به حافظه‌ی مرورگر وابسته نیست تا در حالت خصوصی یا داخل قاب هم درست کار کند. */}
+    {/* پیوندهای «خانه» با ‎#team می‌آیند؛ این نشانه به فرستادن نشانی صفحه‌ی قبل وابسته نیست */}
     <script is:inline>
-      // ورودی چرخان فقط هنگام ورود از بیرون سایت؛ پیوندهای داخلی، تازه‌سازی و «برگشت» مستقیم به خود سایت می‌روند.
-      // به حافظه‌ی مرورگر وابسته نیست تا در حالت خصوصی یا داخل قاب هم درست کار کند.
       (() => {
         const type = performance.getEntriesByType('navigation')[0]?.type;
         let internal = false;
         try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
-        // پیوندهای «خانه» با ‎#team می‌آیند؛ این نشانه به فرستادن نشانی صفحه‌ی قبل وابسته نیست
         const home = location.hash === '#team';
         if (home) history.replaceState(history.state, '', location.pathname + location.search);
         if (home || internal || type === 'reload' || type === 'back_forward') document.documentElement.classList.add('lab-done');
       })();
     </script>
+    {/* اسکلت لودینگ فقط با جاوااسکریپت؛ حداکثر پس از ۴ ثانیه برداشته می‌شود */}
+    {/* ورودی چرخان لودینگ درصدی خودش را دارد (Skeleton.astro) */}
     <script is:inline>
-      // اسکلت لودینگ فقط با جاوااسکریپت؛ حداکثر پس از ۴ ثانیه برداشته می‌شود
       (() => {
         const root = document.documentElement;
         const start = performance.now();
         root.classList.add('loading');
-        // ورودی چرخان لودینگ درصدی خودش را دارد (Skeleton.astro)
         const done = () => {
           if (document.querySelector('.skel-loader') && !root.classList.contains('lab-done')) return;
           root.classList.remove('loading');

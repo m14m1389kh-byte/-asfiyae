@@ -149,3 +149,17 @@ document.addEventListener('click', (e) => {
   link.closest('dialog')?.close();
   team.scrollIntoView({ behavior: 'smooth' });
 });
+
+// اسکلت لودینگ پس از پایان محو شدن از DOM برداشته می‌شود تا انیمیشن‌های نادیده‌اش CPU مصرف نکنند
+const skeleton = $('.skel');
+if (skeleton) {
+  const drop = () => {
+    if (root.classList.contains('loading')) return false;
+    setTimeout(() => skeleton.remove(), 500);
+    return true;
+  };
+  if (!drop()) {
+    const watcher = new MutationObserver(() => drop() && watcher.disconnect());
+    watcher.observe(root, { attributeFilter: ['class'] });
+  }
+}

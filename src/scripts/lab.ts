@@ -61,8 +61,10 @@ function chrome() {
   if (root.classList.contains('lab-done')) return;
   const p = progress();
   const ui = 1 - clamp((p - 0.58) / 0.14);
-  stage.style.setProperty('--ui', String(ui));
-  stage.style.setProperty('--cards', String(1 - clamp((p - 0.88) / 0.1)));
+  const cards = String(1 - clamp((p - 0.88) / 0.1));
+  // نوشتن استایل فقط هنگام تغییر، تا هر اسکرول محاسبه‌ی دوباره‌ی استایل نسازد
+  if (stage.style.getPropertyValue('--ui') !== String(ui)) stage.style.setProperty('--ui', String(ui));
+  if (stage.style.getPropertyValue('--cards') !== cards) stage.style.setProperty('--cards', cards);
   section.classList.toggle('ui-gone', ui < 0.05);
   section.classList.toggle('is-done', p > 0.9);
   // هدر تا پایان ورود پنهان است
@@ -275,7 +277,7 @@ async function init() {
       m.position.y = u.y + (reduced ? 0 : Math.sin(now * 0.0006 + u.phase) * 0.28);
     }
     bend.value = reduced ? 0 : Math.max(-0.35, Math.min(0.35, velocity * 2.5));
-    renderer.render(scene, camera);
+    if (progress() < 0.985) renderer.render(scene, camera);
   }
   new IntersectionObserver(([entry]) => {
     last = performance.now();

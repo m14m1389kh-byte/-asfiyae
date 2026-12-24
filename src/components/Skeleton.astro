@@ -82,9 +82,10 @@ const n = (count: number) => Array.from({ length: count }, (_, i) => i);
     </div>
   )}
 </div>
+{/* درصد بارگذاری ورودی چرخان: با مرحله‌های واقعی جلو می‌رود و پس از آماده شدن گالری برداشته می‌شود */}
+{/* حداکثر ۸ ثانیه، تا هیچ‌وقت کسی پشت لودینگ نماند */}
 {type === 'home' && (
   <script is:inline>
-    // درصد بارگذاری ورودی چرخان: با مرحله‌های واقعی جلو می‌رود و پس از آماده شدن گالری برداشته می‌شود
     (() => {
       const root = document.documentElement;
       const loader = document.querySelector('.skel-loader');
@@ -99,7 +100,6 @@ const n = (count: number) => Array.from({ length: count }, (_, i) => i);
         const now = performance.now();
         const lab = document.querySelector('.lab');
         const ready = loaded && lab && lab.matches('.is-ready, .no-webgl');
-        // حداکثر ۸ ثانیه، تا هیچ‌وقت کسی پشت لودینگ نماند
         const target = ready || now - start > 8000 ? 100 : loaded ? 90 : document.readyState !== 'loading' ? 65 : 30;
         shown = Math.min(target, shown + Math.max((target - shown) * 0.12, 0.3) * Math.min((now - last) / 16, 6));
         last = now;

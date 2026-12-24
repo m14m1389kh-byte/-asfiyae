@@ -60,7 +60,9 @@ function init(host: HTMLElement) {
 
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  room.dispose(); // اتاق نور فقط برای ساخت انعکاس لازم است
   pmrem.dispose();
   scene.environmentIntensity = 0.4; // انعکاس ملایم تا رنگ در هیچ زاویه‌ای سفید نشود
   const key = new DirectionalLight('#ffffff', 1.3);
