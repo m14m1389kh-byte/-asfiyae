@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T22:15:14.397Z",
+  "generatedAt": "2026-12-24T22:16:56.563Z",
   "counts": {
     "info": 0,
     "low": 0,
@@ -13,23 +13,15 @@
       "name": "astro",
       "severity": "moderate",
       "isDirect": true,
-      "range": "*",
+      "range": ">=5.16.0",
       "via": [
-        {
-          "title": "Astro: XSS via attribute injection in dynamic tag names",
-          "url": "https://github.com/advisories/GHSA-mh32-jxcr-mh9f",
-          "range": "<=7.4.4",
-          "cvss": 0
-        },
-        {
-          "title": "Astro: Image endpoint in @astrojs/node can read files from a case-variant sibling of the output directory on case-sensitive filesystems",
-          "url": "https://github.com/advisories/GHSA-r3h5-4585-7x3w",
-          "range": ">=5.14.3 <=7.4.6",
-          "cvss": 0
-        },
         "svgo"
       ],
-      "fixAvailable": true
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
     },
     {
       "name": "css-select",
@@ -40,7 +32,11 @@
         "css-what",
         "domutils"
       ],
-      "fixAvailable": true
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
     },
     {
       "name": "css-what",
@@ -67,7 +63,11 @@
           "cvss": 5.3
         }
       ],
-      "fixAvailable": true
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
     },
     {
       "name": "domutils",
@@ -112,7 +112,11 @@
           "cvss": 7.5
         }
       ],
-      "fixAvailable": true
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
     },
     {
       "name": "svgo",
@@ -123,7 +127,11 @@
         "css-select",
         "css-what"
       ],
-      "fixAvailable": true
+      "fixAvailable": {
+        "name": "astro",
+        "version": "5.15.9",
+        "isSemVerMajor": true
+      }
     }
   ]
 }
