@@ -31,20 +31,7 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
           theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
     </script>
-    <script is:inline>
-      (() => {
-        const root = document.documentElement;
-        if (root.dataset.page !== 'home') return;
-        try {
-          const probe = document.createElement('canvas');
-          const gl = probe.getContext('webgl2', { alpha: true, antialias: true });
-          if (!gl) root.classList.add('no-webgl');
-          else gl.getExtension('WEBGL_lose_context')?.loseContext();
-        } catch {
-          root.classList.add('no-webgl');
-        }
-      })();
-    </script>
+
     {/* ورودی چرخان فقط هنگام ورود از بیرون سایت؛ پیوندهای داخلی، تازه‌سازی و «برگشت» مستقیم به خود سایت می‌روند. */}
     {/* به حافظه‌ی مرورگر وابسته نیست تا در حالت خصوصی یا داخل قاب هم درست کار کند. */}
     {/* پیوندهای «خانه» با ‎#team می‌آیند؛ این نشانه به فرستادن نشانی صفحه‌ی قبل وابسته نیست */}
@@ -56,6 +43,20 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
         const home = location.hash === '#team';
         if (home) history.replaceState(history.state, '', location.pathname + location.search);
         if (home || internal || type === 'reload' || type === 'back_forward') document.documentElement.classList.add('lab-done');
+      })();
+    </script>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        if (root.dataset.page !== 'home' || root.classList.contains('lab-done')) return;
+        try {
+          const probe = document.createElement('canvas');
+          const gl = probe.getContext('webgl2', { alpha: true, antialias: true });
+          if (!gl) root.classList.add('no-webgl');
+          else gl.getExtension('WEBGL_lose_context')?.loseContext();
+        } catch {
+          root.classList.add('no-webgl');
+        }
       })();
     </script>
     {/* اسکلت لودینگ فقط با جاوااسکریپت؛ ۳ ثانیه می‌ماند (ورود به صفحه‌ی اصلی ۵ ثانیه) (اگر صفحه دیرتر بار شود، حداکثر ۸ ثانیه) */}
