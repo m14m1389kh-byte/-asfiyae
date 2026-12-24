@@ -100,8 +100,16 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
           const pull = Math.max(0, 1 - Math.abs(aim.y - y) / 420);
           return [x, y + (aim.y - y) * near * pull * 0.6];
         });
-      const trace = (pts: [number, number][], back = false) =>
-        (back ? [...pts].reverse() : pts).forEach(([x, y]) => h.lineTo(x, y));
+      const trace = (pts: [number, number][], back = false) => {
+        if (back) {
+          for (let i = pts.length - 1; i >= 0; i--) {
+            const [x, y] = pts[i];
+            h.lineTo(x, y);
+          }
+        } else {
+          for (const [x, y] of pts) h.lineTo(x, y);
+        }
+      };
       // بدنه‌ی نیمه‌شفاف
       h.fillStyle = h.strokeStyle = fill;
       h.globalAlpha = dark ? 0.112 : 0.14;
