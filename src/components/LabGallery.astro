@@ -57,5 +57,14 @@ const items = works.length
 </dialog>
 
 <script>
-  if (!document.documentElement.classList.contains('lab-done')) import('../scripts/lab');
+  const root = document.documentElement;
+  const start = () => {
+    if (!root.classList.contains('lab-done')) void import('../scripts/lab');
+  };
+  // ابتدا رندر محتوای اصلی فرصت اجرا می‌گیرد؛ ورودی سه‌بعدی حداکثر پس از یک ثانیه آغاز می‌شود.
+  if ('requestIdleCallback' in window) {
+    (window as any).requestIdleCallback(start, { timeout: 1000 });
+  } else {
+    window.setTimeout(start, 0);
+  }
 </script>
