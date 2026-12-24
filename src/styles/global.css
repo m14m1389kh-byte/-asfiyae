@@ -541,33 +541,20 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as { --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.45, .5, 1); }
 .as svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-:root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 3.75rem; height: 3.75rem; padding: 0; transition: transform .4s var(--spring), filter .3s, opacity .4s, visibility .4s; animation: as-pop .7s var(--spring), as-hop 10s ease-in-out 9s infinite, as-halo 2.5s ease-in-out infinite; }
+:root body .as-launch { position: fixed; z-index: 60; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 3.75rem; height: 3.75rem; padding: 0; border: 1px solid rgb(255 255 255 / .55); box-shadow: 0 12px 30px -8px rgb(2 6 23 / .4), inset 0 1.5px 1px rgb(255 255 255 / .55), inset 0 0 16px rgb(255 255 255 / .14); transform-origin: 50% 100%; transition: transform .4s var(--spring), filter .3s, opacity .4s, visibility .4s; animation: as-pop .7s var(--spring), bot-hop 5s infinite; }
 .as-launch svg { grid-area: 1 / 1; transition: transform .5s var(--spring), opacity .3s, visibility .3s; }
 .as-launch .as-x { opacity: 0; transform: rotate(-90deg) scale(.4); }
 .as.is-open .as-robot { visibility: hidden; opacity: 0; transform: rotate(90deg) scale(.4); }
 :root body .as-launch .as-robot { width: 2.5rem; height: 2.5rem; overflow: visible; }
-/* چهره‌ی زنده: حالت‌ها پشت سر هم عوض می‌شوند، چشم‌ها پلک می‌زنند و اطراف را نگاه می‌کنند */
 .as svg .as-eye { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: as-blink 5s infinite; }
 .as svg .as-lid { transform-box: fill-box; transform-origin: center; animation: as-blink 5s infinite; }
-.as svg .as-fill { fill: currentColor; }
-.as svg .as-antenna { fill: #2bff88; stroke: #2bff88; animation: as-antenna 1.2s ease-in-out infinite; }
-/* هر چهره ۱۰ ثانیه می‌ماند و در نیم ثانیه در چهره‌ی بعد محو می‌شود (دور کامل ۳۰ ثانیه) */
-.as-face { opacity: 0; }
-.as-f-happy { opacity: 1; }
-.as-idle .as-face { animation: as-face 30s ease-in-out infinite; animation-delay: var(--at); }
-.as-f-happy { --at: -1s; }
-.as-f-wink { --at: -21s; }
-.as-f-joy { --at: -11s; }
-.as-look { animation: as-look 6s ease-in-out infinite; }
-.as-ponder { animation: as-ponder 1.6s ease-in-out infinite; }
-.as-mouth { transform-box: fill-box; transform-origin: center; animation: as-mouth .32s ease-in-out infinite; }
 .as-badge { position: absolute; top: -.1rem; inset-inline-start: -.1rem; width: 1rem; height: 1rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; animation: as-glow 1.4s ease-in-out infinite; pointer-events: none; }
 .as-badge[hidden] { display: none; }
 .as.is-open .as-x { opacity: 1; transform: none; }
-/* جلب توجه: حلقه‌های موج، پرش و تکان گاه‌به‌گاه و هاله‌ی درخشان */
+/* همان دکمه‌ی اصلی سایت (گرادیان و برق شیشه)؛ برای جلب توجه فقط موج و پرش دارد */
 .as-launch::before, .as-launch::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--primary); border-radius: inherit; opacity: 0; animation: as-ping 2.4s ease-out infinite; pointer-events: none; }
-.as-launch::after { border-color: #2bff88; animation-delay: 1.2s; }
-.as.is-open .as-launch { translate: none !important; rotate: none !important; box-shadow: 0 10px 24px -10px var(--glow) !important; }
+.as-launch::after { animation-delay: 1.2s; }
+.as.is-open .as-launch { translate: none !important; scale: none !important; }
 .as.is-open .as-launch::before, .as.is-open .as-launch::after { animation: none; }
 /* هنگام لودینگ و گالری ورودی دیده نمی‌شود تا چیزی را نپوشاند */
 :root:is(.intro, .loading) body .as:not(.is-open) .as-launch { opacity: 0; visibility: hidden; transform: scale(.4); }
@@ -575,14 +562,49 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 
 @keyframes as-blink { 0%, 96.8%, 100% { transform: scaleY(1); } 98.4% { transform: scaleY(.1); } }
 @keyframes as-glow { 0%, 100% { box-shadow: 0 0 4px 0 #2bff88; } 50% { box-shadow: 0 0 14px 4px #2bff88; } }
-@keyframes as-face { 0% { opacity: 0; transform: translateY(.7px); } 1.667% { opacity: 1; transform: none; } 33.333% { opacity: 1; transform: none; } 35%, 100% { opacity: 0; transform: translateY(-.7px); } }
-@keyframes as-look { 0%, 30%, 70%, 100% { translate: 0; } 40%, 48% { translate: -1px 0; } 56%, 64% { translate: 1px 0; } }
-@keyframes as-ponder { 0%, 100% { translate: -1.4px 0; } 50% { translate: .4px -.5px; } }
-@keyframes as-mouth { 50% { transform: scaleY(.3); } }
-@keyframes as-antenna { 50% { opacity: .35; } }
-/* پرش دکمه هم‌زمان با عوض شدن چهره است (ثانیه‌ی ۹، ۱۹، ۲۹ …) */
-@keyframes as-hop { 0%, 12%, 100% { translate: 0; rotate: 0deg; } 2.5% { translate: 0 -.9rem; rotate: -12deg; } 4.5% { translate: 0; rotate: 10deg; } 6.5% { translate: 0 -.45rem; rotate: -8deg; } 8.5% { translate: 0; rotate: 5deg; } 10% { rotate: -2deg; } }
-@keyframes as-halo { 0%, 100% { box-shadow: 0 10px 24px -10px var(--glow); } 50% { box-shadow: 0 0 26px 6px var(--glow); } }
+/* حرکت‌ها بر پایه‌ی ۱۲ اصل انیمیشن: آمادگی پیش از حرکت، فشردگی و کشیدگی، قوس، شروع و پایان نرم،
+   دنباله‌روی و هم‌پوشانی (دهان، سر و آنتن کمی دیرتر)، زمان‌بندی، اغراق ملایم؛ و هر بار فقط یک حرکت اصلی: اول پرش، بعد نگاه */
+.bot-head { transform-origin: 12px 20px; animation: bot-tilt 5s .12s infinite; }
+.bot-eyes { animation: bot-look 5s infinite; }
+.bot-mouth { animation: bot-look 5s .1s infinite; }
+.bot-ears { animation: bot-ears 5s .08s infinite; }
+.bot-antenna { transform-origin: 12px 7px; animation: bot-sway 5s .06s infinite; }
+@keyframes bot-hop {
+  0% { translate: 0; scale: 1; animation-timing-function: ease-out; }
+  4% { translate: 0; scale: 1.1 .88; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  9% { translate: 0 -.75rem; scale: .93 1.09; animation-timing-function: ease-out; }
+  13% { translate: 0 -1rem; scale: 1; animation-timing-function: ease-in; }
+  18% { translate: 0 -.1rem; scale: .95 1.06; }
+  21% { translate: 0; scale: 1.12 .86; animation-timing-function: ease-out; }
+  25% { translate: 0 -.18rem; scale: .97 1.04; animation-timing-function: ease-in-out; }
+  29%, 100% { translate: 0; scale: 1; }
+}
+@keyframes bot-look {
+  0%, 30% { translate: 0; animation-timing-function: ease-in-out; }
+  34% { translate: .5px .1px; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+  40% { translate: -1.8px -.3px; animation-timing-function: ease-in-out; }
+  44%, 54% { translate: -1.5px 0; animation-timing-function: cubic-bezier(.5, 0, .5, 1); }
+  59% { translate: 0 .6px; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+  65% { translate: 1.8px -.3px; animation-timing-function: ease-in-out; }
+  69%, 79% { translate: 1.5px 0; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  86% { translate: -.25px .15px; animation-timing-function: ease-in-out; }
+  91%, 100% { translate: 0; }
+}
+@keyframes bot-tilt {
+  0%, 33% { rotate: 0deg; animation-timing-function: ease-in-out; }
+  42% { rotate: -7deg; animation-timing-function: ease-in-out; }
+  46%, 55% { rotate: -5.5deg; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  67% { rotate: 7deg; animation-timing-function: ease-in-out; }
+  71%, 80% { rotate: 5.5deg; animation-timing-function: ease-in-out; }
+  89% { rotate: -1.2deg; animation-timing-function: ease-in-out; }
+  94%, 100% { rotate: 0deg; }
+}
+@keyframes bot-ears { 0%, 33% { translate: 0; } 44%, 55% { translate: .5px 0; } 69%, 80% { translate: -.5px 0; } 91%, 100% { translate: 0; } }
+@keyframes bot-sway {
+  0%, 3% { rotate: 0deg; } 9% { rotate: -6deg; } 15% { rotate: 3deg; } 22% { rotate: -16deg; } 26% { rotate: 11deg; } 30% { rotate: -5deg; }
+  35% { rotate: 0deg; } 41% { rotate: 14deg; } 45% { rotate: -7deg; } 49% { rotate: 3deg; } 54% { rotate: 0deg; }
+  66% { rotate: -16deg; } 70% { rotate: 9deg; } 74% { rotate: -4deg; } 78%, 82% { rotate: 0deg; } 89% { rotate: 6deg; } 94%, 100% { rotate: 0deg; }
+}
 @keyframes as-pop { from { opacity: 0; transform: scale(.3); } }
 @keyframes as-ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
 

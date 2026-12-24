@@ -5,7 +5,7 @@ import type { Lang } from '../utils/i18n';
 const { lang } = Astro.props as { lang: Lang };
 const fa = lang === 'fa';
 const name = fa ? 'دستیار اصفیاء' : 'ASFIYAE Assistant';
-// وکتور ربات با چند حالت چهره (جابه‌جایی حالت‌ها در global.css)
+// وکتور ربات. حالت‌های چهره فقط در کادر عکس پنجره‌اند (assistant.css)
 const eyes = '<circle class="as-eye" cx="8.8" cy="12.4" r="1.5" /><circle class="as-eye" cx="15.2" cy="12.4" r="1.5" />';
 const smile = '<path d="M9 16.3q3 2 6 0" />';
 const faces = {
@@ -19,10 +19,12 @@ const face = (name: string) => `<g class="as-face as-f-${name}">${faces[name as 
 const robot =
   '<path d="M12 7V4.6" /><circle class="as-antenna" cx="12" cy="3.2" r="1.4" /><rect x="4" y="7" width="16" height="13" rx="4.5" /><path d="M1.8 12v3M22.2 12v3" />' +
   `<g class="as-idle">${['happy', 'wink', 'joy'].map(face).join('')}</g>${face('think')}${face('talk')}`;
+// ربات دکمه‌ی شناور: یک چهره که به اطراف نگاه می‌کند؛ هر بخش جدا حرکت می‌کند (global.css)
+const button = `<g class="bot-head"><g class="bot-antenna"><path d="M12 7V4.6" /><circle cx="12" cy="3.2" r="1.4" /></g><path class="bot-ears" d="M1.8 12v3M22.2 12v3" /><rect x="4" y="7" width="16" height="13" rx="4.5" /><g class="bot-eyes">${eyes}</g><g class="bot-mouth">${smile}</g></g>`;
 ---
 <div class="as" data-assistant data-lang={lang}>
   <button type="button" class="as-launch btn" aria-expanded="false" aria-controls="as-panel" aria-label={name}>
-    <svg class="as-robot" viewBox="0 0 24 24" aria-hidden="true" set:html={robot} />
+    <svg class="as-robot" viewBox="0 0 24 24" aria-hidden="true" set:html={button} />
     <svg class="as-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
     <span class="as-badge" aria-hidden="true"></span>
   </button>
