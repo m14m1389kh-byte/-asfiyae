@@ -18,7 +18,7 @@ const description = Astro.props.description ?? meta.description[lang];
 const path = Astro.props.path ?? (page ? `${page}/` : '');
 ---
 <!doctype html>
-<html lang={lang} dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+<html lang={lang} dir={lang === 'fa' ? 'rtl' : 'ltr'} data-page={page || 'home'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,6 +29,20 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
         try { theme = localStorage.getItem('asfiyae-theme'); } catch {}
         document.documentElement.dataset.theme =
           theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        if (root.dataset.page !== 'home') return;
+        try {
+          const probe = document.createElement('canvas');
+          const gl = probe.getContext('webgl2', { alpha: true, antialias: true });
+          if (!gl) root.classList.add('no-webgl');
+          else gl.getExtension('WEBGL_lose_context')?.loseContext();
+        } catch {
+          root.classList.add('no-webgl');
+        }
       })();
     </script>
     {/* ورودی چرخان فقط هنگام ورود از بیرون سایت؛ پیوندهای داخلی، تازه‌سازی و «برگشت» مستقیم به خود سایت می‌روند. */}
