@@ -3,7 +3,7 @@
 [dir='ltr'] .as-panel { transform-origin: right bottom; }
 .as-panel.is-closing { animation: as-close .3s ease-in both; pointer-events: none; }
 .as-head { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; background: var(--grad); color: #fff; animation: as-down .6s var(--ease) .1s both; }
-.as-head h2 { margin: 0; font-size: 1.05rem; font-weight: 900; }
+.as-head h2 { position: relative; top: .25rem; margin: 0; font-size: 1.05rem; font-weight: 900; }
 .as-who { flex: 1; min-width: 0; }
 .as-status { display: flex; margin: .15rem 0 0; min-height: 1.5rem; font-size: .75rem; line-height: 1.5rem; }
 .as-status span { display: block; border-radius: 10rem; white-space: nowrap; animation: as-status-in .45s var(--spring); }
