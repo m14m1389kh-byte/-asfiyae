@@ -22,10 +22,27 @@ jobs:
         run: npm ci
       - name: Build static site
         run: npm run build
-      - name: Audit dependency vulnerabilities
+      - name: Validate generated routes and SEO metadata
         run: |
-          npm audit --json > npm-audit.json || true
-          node -e "const r=require('./npm-audit.json'); console.log(JSON.stringify(r.metadata?.vulnerabilities ?? {}, null, 2))"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const required = ['404.html','robots.txt','sitemap.xml','fa/index.html','en/index.html','fa/works/index.html','en/works/index.html','fa/about/index.html','en/about/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html'];
+          const missing = required.filter(file => !fs.existsSync(path.join('dist', file)));
+          if (missing.length) throw new Error('Missing generated routes: ' + missing.join(', '));
+          for (const route of ['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html']) {
+            const html = fs.readFileSync(path.join('dist', route), 'utf8');
+            if (!/<title>[^<]+<\\/title>/i.test(html)) throw new Error('Missing title: ' + route);
+            if (!/<meta name="description" content="[^"]+"/i.test(html)) throw new Error('Missing description: ' + route);
+            if (!/<link rel="canonical" href="https:\\/\\/asfiyae\\.ir\\//i.test(html)) throw new Error('Invalid production canonical: ' + route);
+            if (!/<html[^>]+lang="(fa|en)"/i.test(html)) throw new Error('Missing document language: ' + route);
+          }
+          const robots = fs.readFileSync('dist/robots.txt','utf8');
+          if (!robots.includes('https://asfiyae.ir/sitemap.xml')) throw new Error('robots.txt sitemap origin is incorrect');
+          const sitemap = fs.readFileSync('dist/sitemap.xml','utf8');
+          if (!sitemap.includes('https://asfiyae.ir/')) throw new Error('Sitemap does not use the production domain');
+          console.log('Validated required routes, titles, descriptions, language attributes, canonical URLs, robots.txt and sitemap.xml.');
+          NODE
       - name: Report generated asset sizes
         run: |
           echo "Total dist size:"; du -sh dist
