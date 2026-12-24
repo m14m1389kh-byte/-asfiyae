@@ -561,15 +561,18 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 :root body :is(.icon-btn, .search-trigger, .drawer-search, .drawer-link:not([aria-current]), .pf-nav):hover { color: var(--primary); }
 /* حرکت: شروع و پایان نرم، کمی جلو زدن و برگشتن (دنباله‌روی)، فشرده شدن هنگام فشار (آمادگی) */
 :is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > :is(a, button)):not(.as-launch) {
-  transition: translate .5s var(--springy), scale .5s var(--springy), transform .5s var(--springy), filter .25s ease-out, box-shadow .35s ease-out, background-color .25s, color .25s;
+  transition: translate 3.3s var(--springy), scale 3.3s var(--springy), transform 3.3s var(--springy), filter .25s ease-out, box-shadow .35s ease-out, background-color .25s, color .25s;
 }
-:is(.btn, .icon-btn, .search-trigger, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top):not(.as-launch):active { scale: 1.07 .9; transition-duration: .09s; transition-timing-function: ease-out; }
-:is(.drawer-search, .drawer-link):active { scale: 1.02 .95; transition-duration: .09s; }
+:is(.btn, .icon-btn, .search-trigger, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top):not(.as-launch):active { scale: 1.0105 .985; transition-duration: .6s; transition-timing-function: ease-out; }
+:is(.drawer-search, .drawer-link):active { scale: 1.003 .9925; transition-duration: .6s; }
 /* حرکت دوم: آیکون داخل دکمه کمی دیرتر و قوسی تکان می‌خورد */
 @media (hover: hover) {
-  :is(.btn, .icon-btn, .search-trigger, .drawer-link):not(.as-launch):hover > :is(.icon, svg) { animation: ui-wiggle .7s ease-in-out .06s; }
+  :is(.btn, .icon-btn, .search-trigger, .drawer-link):not(.as-launch):hover > :is(.icon, svg) { animation: ui-wiggle 4.7s ease-in-out .4s; }
 }
-@keyframes ui-wiggle { 18% { rotate: 8deg; translate: 0 .5px; } 42% { rotate: -14deg; translate: 0 -2.5px; } 64% { rotate: 8deg; translate: 0 0; } 82% { rotate: -3deg; } }
+@keyframes ui-wiggle { 18% { rotate: 1.2deg; translate: 0 .08px; } 42% { rotate: -2.1deg; translate: 0 -.38px; } 64% { rotate: 1.2deg; translate: 0 0; } 82% { rotate: -.45deg; } }
+/* بالا آمدن زیر نشانگر: بسیار کم */
+:root body :is(.btn:not(.as-launch), .to-top, .ftr nav a, .ftr-grid > div > a, .ftr .ftr-social li > :is(a, button)):hover { transform: translateY(-.35px); }
+:root body .pf-fav:hover { transform: scale(1.015); }
 @media (prefers-reduced-motion: reduce) {
   :is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top) { transition: none !important; scale: none !important; }
   :is(.btn, .icon-btn, .search-trigger, .drawer-link) > :is(.icon, svg) { animation: none !important; }

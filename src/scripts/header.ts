@@ -117,7 +117,7 @@ addEventListener('click', (e) => {
   const k = Math.min(1, 140 / (button.offsetWidth || 140));
   const squash = (x: number, y: number) => `${1 + x * k} ${1 + y * k}`;
   button.animate(
-    [{ scale: '1' }, { scale: squash(.08, -.12), offset: .18 }, { scale: squash(-.06, .09), offset: .42 }, { scale: squash(.035, -.03), offset: .66 }, { scale: squash(-.012, .012), offset: .84 }, { scale: '1' }],
-    { duration: 520, easing: 'ease-in-out' },
+    [{ scale: '1' }, { scale: squash(.012, -.018), offset: .18 }, { scale: squash(-.009, .0135), offset: .42 }, { scale: squash(.0053, -.0045), offset: .66 }, { scale: squash(-.0018, .0018), offset: .84 }, { scale: '1' }],
+    { duration: 3500, easing: 'ease-in-out' },
   );
 }, true);
