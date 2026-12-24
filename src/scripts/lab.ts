@@ -11,6 +11,7 @@ const canvas = section.querySelector<HTMLCanvasElement>('.lab-canvas')!;
 const items: Item[] = JSON.parse(section.querySelector('.lab-data')!.textContent!);
 const modal = document.querySelector<HTMLDialogElement>('#lab-modal')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hoverPointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 // تصویر کارت‌های جایگزین؛ خروجی JPEG فقط هنگام باز شدن پنجره ساخته می‌شود چون گران است
 const previews: HTMLCanvasElement[] = [];
 
@@ -296,7 +297,7 @@ async function init() {
       velocity = (e.clientX - drag.px) * 0.004;
       spin += velocity;
       drag.px = e.clientX;
-    } else canvas.style.cursor = hit(e) ? 'pointer' : 'grab';
+    } else if (hoverPointer) canvas.style.cursor = hit(e) ? 'pointer' : 'grab';
   });
   canvas.addEventListener('pointerup', (e) => {
     const mesh = drag && !drag.moved ? hit(e) : undefined;
