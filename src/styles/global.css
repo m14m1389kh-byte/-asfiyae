@@ -583,7 +583,8 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 .as svg .as-eye { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: as-blink 5s infinite; }
 .as svg .as-lid { transform-box: fill-box; transform-origin: center; animation: as-blink 5s infinite; }
 /* دایره‌ی سبز «آنلاین» در گوشه‌ی بالا-راست خود دکمه؛ چون جزئی از دکمه است با همان حرکت‌ها تکان می‌خورد */
-.as-online { position: absolute; top: 0; right: 0; width: 1rem; height: 1rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; box-shadow: 0 0 9px 2px rgb(43 255 136 / .85); pointer-events: none; }
+.as-online { position: absolute; top: 0; right: 0; width: 1rem; height: 1rem; border: 2px solid #fff; border-radius: 50%; background: #2bff88; box-shadow: 0 0 9px 2px rgb(43 255 136 / .85); pointer-events: none; transition: opacity .3s, visibility .3s; }
+.as.is-open .as-online { opacity: 0; visibility: hidden; }
 .as.is-open .as-x { opacity: 1; transform: none; }
 /* همان دکمه‌ی اصلی سایت (گرادیان و برق شیشه)؛ برای جلب توجه فقط موج و پرش دارد */
 .as-launch::before, .as-launch::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--primary); border-radius: inherit; opacity: 0; animation: as-ping 2.4s ease-out infinite; pointer-events: none; }
