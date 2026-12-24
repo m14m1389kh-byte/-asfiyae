@@ -18,7 +18,8 @@ export type NetMessage =
   | { type: 'size'; width: number; height: number; dpr: number }
   | { type: 'theme'; color: string; dark: boolean }
   | { type: 'mouse'; x: number; y: number }
-  | { type: 'run'; still: boolean; paused: boolean };
+  | { type: 'run'; still: boolean; paused: boolean }
+  | { type: 'quality'; particleScale: number; maxFps: number; ribbonCount: number };
 
 export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
   const g = canvas.getContext('2d') as Context;
@@ -34,6 +35,9 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
   let points: Point[] = [];
   let cols = 0, rows = 0, width = 0, height = 0, frame = 0, last = 0;
   let color = '';
+  let particleScale = 1;
+  let ribbonCount = RIBBONS.length;
+  let frameMs = FRAME_MS;
   let dark = false, still = false, lit = false;
   const mouse = { x: -1e4, y: -1e4 };
 
@@ -55,7 +59,8 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
       scratch.height = holo.height;
       h.setTransform(0.15, 0, 0, 0.15, 0, 0);
     }
-    const gap = width < 640 ? 36 : 46;
+    const baseGap = width < 640 ? 36 : 46;
+    const gap = Math.round(baseGap / Math.sqrt(particleScale));
     cols = Math.ceil(width / gap) + 3;
     rows = Math.ceil(height / gap) + 3;
     points = Array.from({ length: cols * rows }, (_, i) => {
@@ -78,7 +83,8 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
 
     h.clearRect(0, 0, width, height);
     h.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-    RIBBONS.forEach((r, n) => {
+    for (let n = 0; n < ribbonCount; n++) {
+      const r = RIBBONS[n];
       const shift = Math.sin(t * 0.25 + n * 1.7) * 0.18;
       const fill = h.createLinearGradient(0, 0, width, height * 0.4);
       const stops = dark ? ['#1d4ed8', '#3b82f6', '#22d3ee', '#6366f1', '#1e40af'] : ['#172554', '#1e40af', '#0891b2', '#3730a3', '#1e3a8a'];
@@ -100,8 +106,16 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
           const pull = Math.max(0, 1 - Math.abs(aim.y - y) / 420);
           return [x, y + (aim.y - y) * near * pull * 0.6];
         });
-      const trace = (pts: [number, number][], back = false) =>
-        (back ? [...pts].reverse() : pts).forEach(([x, y]) => h.lineTo(x, y));
+      const trace = (pts: [number, number][], back = false) => {
+        if (back) {
+          for (let i = pts.length - 1; i >= 0; i--) {
+            const [x, y] = pts[i];
+            h.lineTo(x, y);
+          }
+        } else {
+          for (const [x, y] of pts) h.lineTo(x, y);
+        }
+      };
       // بدنه‌ی نیمه‌شفاف
       h.fillStyle = h.strokeStyle = fill;
       h.globalAlpha = dark ? 0.112 : 0.14;
@@ -117,7 +131,7 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
         trace(line(s / 2));
         h.stroke();
       }
-    });
+    }
     if (scratch && holo.width && holo.height) {
       out.clearRect(0, 0, holo.width, holo.height);
       out.filter = `blur(${42 * 0.15}px)`; // معادل بلور ۴۲ پیکسلی روی صفحه
@@ -126,7 +140,7 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
   }
 
   function draw(time: number) {
-    const t = time / 1000;
+    const t = still ? 0 : time / 1000;
     const step = Math.min((time - last) / 16.7, 2) || 1;
     last = time;
     const moving = !still;
@@ -198,7 +212,7 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
 
   function loop(time: number) {
     // دو میلی‌ثانیه رواداری تا نوسان زمان‌بندی فریمی را نیندازد
-    if (time - last >= FRAME_MS - 2) draw(time);
+    if (time - last >= frameMs - 2) draw(time);
     frame = requestAnimationFrame(loop);
   }
 
@@ -209,6 +223,10 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
       color = message.color;
       dark = message.dark;
       if (width) draw(last);
+    } else if (message.type === 'quality') {
+      particleScale = Math.max(0.35, Math.min(1, message.particleScale));
+      ribbonCount = Math.max(1, Math.min(RIBBONS.length, Math.round(message.ribbonCount)));
+      frameMs = 1000 / Math.max(10, Math.min(60, message.maxFps));
     } else {
       still = message.still;
       cancelAnimationFrame(frame);

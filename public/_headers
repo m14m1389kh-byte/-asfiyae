@@ -9,6 +9,10 @@
 /seo/*
   Cache-Control: public, max-age=86400
 
+# رسانه‌های نمونه‌کار: کش کوتاه‌مدت، چون نام فایل‌ها الزاماً نسخه‌دار نیست
+/media/*
+  Cache-Control: public, max-age=86400
+
 # سرآیندهای امنیتی که اسکریپت‌ها و استایل‌های سایت را محدود نمی‌کنند
 /*
   X-Content-Type-Options: nosniff

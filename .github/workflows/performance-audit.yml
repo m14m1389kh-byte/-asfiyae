@@ -1,0 +1,269 @@
+name: Performance and quality audit
+
+on:
+  push:
+    branches:
+      - performance-optimization
+    paths-ignore:
+      - docs/performance-audit/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: performance-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh lockfile for patched transitive dependencies
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install dependencies
+        run: npm ci
+      - name: Apply non-breaking dependency security fixes
+        continue-on-error: true
+        run: npm audit fix
+      - name: Verify clean install after dependency updates
+        run: npm ci
+      - name: Build static site
+        run: npm run build
+      - name: Validate generated routes and SEO metadata
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const required = ['404.html','robots.txt','sitemap.xml','fa/index.html','en/index.html','fa/works/index.html','en/works/index.html','fa/about/index.html','en/about/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html'];
+          const missing = required.filter(file => !fs.existsSync(path.join('dist', file)));
+          if (missing.length) throw new Error('Missing generated routes: ' + missing.join(', '));
+          for (const route of ['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html']) {
+            const html = fs.readFileSync(path.join('dist', route), 'utf8');
+            const lang = route.startsWith('fa/') ? 'fa' : 'en';
+            if (!html.includes('<title>') || !html.includes('</title>')) throw new Error('Missing title: ' + route);
+            if (!html.includes('name="description"')) throw new Error('Missing description: ' + route);
+            if (!html.includes('rel="canonical"') || !html.includes('https://asfiyae.ir/')) throw new Error('Invalid production canonical: ' + route);
+            if (!html.includes('<html lang="' + lang + '"')) throw new Error('Missing document language: ' + route);
+          }
+          for (const route of ['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html','fa/works/index.html','en/works/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html']) {
+            const html = fs.readFileSync(path.join('dist', route), 'utf8');
+            const imageTags = html.split('<img').slice(1).map(part => part.slice(0, part.indexOf('>') + 1));
+            const missingAlt = imageTags.some(tag => !tag.includes('alt='));
+            if (missingAlt) throw new Error('Image without alt attribute: ' + route);
+            let cursor = 0;
+            let schemaCount = 0;
+            while ((cursor = html.indexOf('application/ld+json', cursor)) !== -1) {
+              const start = html.indexOf('>', cursor) + 1;
+              const end = html.indexOf('</script>', start);
+              if (start === 0 || end < 0) throw new Error('Malformed JSON-LD script: ' + route);
+              JSON.parse(html.slice(start, end));
+              schemaCount++;
+              cursor = end + 9;
+            }
+            if (['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html'].includes(route) && schemaCount === 0) {
+              throw new Error('Missing JSON-LD structured data: ' + route);
+            }
+          }
+          for (const route of ['fa/works/index.html','en/works/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html']) {
+            const html = fs.readFileSync(path.join('dist', route), 'utf8');
+            if (!html.includes('noindex')) throw new Error('Expected noindex on placeholder page: ' + route);
+          }
+          const robots = fs.readFileSync('dist/robots.txt','utf8');
+          if (!robots.includes('https://asfiyae.ir/sitemap.xml')) throw new Error('robots.txt sitemap origin is incorrect');
+          const sitemap = fs.readFileSync('dist/sitemap.xml','utf8');
+          if (!sitemap.includes('https://asfiyae.ir/')) throw new Error('Sitemap does not use the production domain');
+          console.log('Validated required routes, titles, descriptions, language attributes, canonical URLs, robots.txt and sitemap.xml.');
+          NODE
+      - name: Audit dependency vulnerabilities
+        continue-on-error: true
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const fs = require('fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const summary = {
+            generatedAt: new Date().toISOString(),
+            counts: report.metadata?.vulnerabilities ?? null,
+            packages: Object.entries(report.vulnerabilities ?? {}).map(([name, v]) => ({
+              name, severity: v.severity, isDirect: v.isDirect, range: v.range,
+              via: (v.via ?? []).map(x => typeof x === 'string' ? x : ({title:x.title,url:x.url,range:x.range,cvss:x.cvss?.score})),
+              fixAvailable: v.fixAvailable
+            }))
+          };
+          fs.writeFileSync('npm-audit-summary.json', JSON.stringify(summary, null, 2));
+          console.log(JSON.stringify(summary, null, 2));
+          NODE
+      - name: Report generated asset sizes
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const files = [];
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
+              const file = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(file);
+              else files.push({path:file.replace(/^dist\//,''), bytes:fs.statSync(file).size});
+            }
+          }
+          walk('dist');
+          const sum = predicate => files.filter(predicate).reduce((n,f)=>n+f.bytes,0);
+          const report = {
+            totalBytes:sum(()=>true),
+            javascriptBytes:sum(f=>f.path.endsWith('.js')),
+            cssBytes:sum(f=>f.path.endsWith('.css')),
+            imageBytes:sum(f=>/\.(avif|webp|png|jpe?g|gif|svg)$/i.test(f.path)),
+            fileCount:files.length,
+            largestAssets:[...files].sort((a,b)=>b.bytes-a.bytes).slice(0,20)
+          };
+          fs.writeFileSync('asset-sizes.json',JSON.stringify(report,null,2));
+          console.log(JSON.stringify(report,null,2));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-and-dependency-report
+          path: |
+            npm-audit.json
+            npm-audit-summary.json
+            asset-sizes.json
+            dist/
+
+  lighthouse:
+    needs: build-and-dependency-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: browser-actions/setup-chrome@v1
+      - name: Wait for baseline and optimized Cloudflare Pages deployments
+        env:
+          BASELINE: https://asfiyae.pages.dev
+          OPTIMIZED: https://performance-optimization.asfiyae.pages.dev
+        run: |
+          for url in "$BASELINE/fa/" "$OPTIMIZED/fa/"; do
+            ready=0
+            for attempt in $(seq 1 36); do
+              if curl --silent --show-error --fail --location "$url" --output /tmp/asfiyae-page.html; then
+                if [ "$url" = "$OPTIMIZED/fa/" ] && ! grep -q 'data-page="home"' /tmp/asfiyae-page.html; then
+                  echo "Waiting for the latest optimized build marker: $url"
+                  sleep 10
+                  continue
+                fi
+                echo "Ready: $url"
+                ready=1
+                break
+              fi
+              sleep 10
+            done
+            if [ "$ready" -ne 1 ]; then
+              echo "Site did not become available with the expected build marker: $url"
+              exit 1
+            fi
+          done
+      - name: Install Lighthouse
+        run: npm install --global lighthouse
+      - name: Run repeated mobile and desktop homepage audits
+        env:
+          BASELINE: https://asfiyae.pages.dev
+          OPTIMIZED: https://performance-optimization.asfiyae.pages.dev
+        run: |
+          mkdir -p lighthouse-results
+          CHROME="$(which google-chrome || which chromium || which chromium-browser)"
+          audit() {
+            local label="$1"; local url="$2"; local device="$3"; local run="$4"
+            local output="lighthouse-results/${label}-${device}-${run}.json"
+            if [ "$device" = "desktop" ]; then
+              lighthouse "$url" --chrome-path="$CHROME" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
+            else
+              lighthouse "$url" --chrome-path="$CHROME" --form-factor=mobile --throttling-method=simulate --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
+            fi
+          }
+          for device in mobile desktop; do
+            for run in 1 2 3; do
+              audit baseline "$BASELINE/fa/" "$device" "$run"
+              audit optimized "$OPTIMIZED/fa/" "$device" "$run"
+            done
+          done
+      - name: Audit secondary routes on mobile and desktop
+        env:
+          BASELINE: https://asfiyae.pages.dev
+          OPTIMIZED: https://performance-optimization.asfiyae.pages.dev
+        run: |
+          CHROME="$(which google-chrome || which chromium || which chromium-browser)"
+          routes=("fa/works/" "fa/about/" "fa/contact/" "fa/social/" "fa/favorites/" "fa/backstage/" "en/" "en/works/" "en/about/" "en/contact/" "en/social/" "en/favorites/" "en/backstage/")
+          for route in "${routes[@]}"; do
+            for device in mobile desktop; do
+              for target in baseline optimized; do
+                if [ "$target" = "baseline" ]; then base="$BASELINE"; else base="$OPTIMIZED"; fi
+                output="lighthouse-results/${target}-${route//\//-}${device}.json"
+                if [ "$device" = "desktop" ]; then
+                  lighthouse "$base/$route" --chrome-path="$CHROME" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
+                else
+                  lighthouse "$base/$route" --chrome-path="$CHROME" --form-factor=mobile --throttling-method=simulate --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
+                fi
+              done
+            done
+          done
+      - name: Summarize Lighthouse scores and lab metrics
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const dir = 'lighthouse-results';
+          if (!fs.existsSync(dir)) process.exit(0);
+          const rows = [];
+          for (const file of fs.readdirSync(dir).filter(x => x.endsWith('.json') && x !== 'summary.json')) {
+            try {
+              const r = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+              const score = id => r.categories?.[id]?.score == null ? null : Math.round(r.categories[id].score * 100);
+              const metric = id => {
+                const v = r.audits?.[id]?.numericValue;
+                return v == null ? null : id.includes('layout-shift') ? Number(v.toFixed(3)) : Math.round(v);
+              };
+              const resources = r.audits?.['resource-summary']?.details?.items ?? [];
+              const resourceBytes = type => resources.filter(x => x.resourceType === type).reduce((n,x)=>n+(x.transferSize||0),0);
+              rows.push({
+                file, performance:score('performance'), accessibility:score('accessibility'),
+                bestPractices:score('best-practices'), seo:score('seo'),
+                FCP:metric('first-contentful-paint'), LCP:metric('largest-contentful-paint'),
+                TBT:metric('total-blocking-time'), CLS:metric('cumulative-layout-shift'),
+                speedIndex:metric('speed-index'), INP:metric('interaction-to-next-paint'),
+                totalBytes:metric('total-byte-weight'), javascriptBytes:resourceBytes('Script'),
+                cssBytes:resourceBytes('Stylesheet'), mainThreadMs:metric('mainthread-work-breakdown')
+              });
+            } catch {}
+          }
+          const median = values => {
+            const v=values.filter(x=>typeof x==='number').sort((a,b)=>a-b);
+            if(!v.length)return null;
+            const m=Math.floor(v.length/2);
+            return v.length%2?v[m]:(v[m-1]+v[m])/2;
+          };
+          const homepage = {};
+          for (const target of ['baseline','optimized']) for (const device of ['mobile','desktop']) {
+            const group=rows.filter(x=>new RegExp('^'+target+'-'+device+'-[123]\\.json$').test(x.file));
+            if(group.length) homepage[target+'-'+device]=Object.fromEntries(
+              ['performance','accessibility','bestPractices','seo','FCP','LCP','TBT','CLS','speedIndex','INP','totalBytes','javascriptBytes','cssBytes','mainThreadMs']
+                .map(k=>[k,median(group.map(x=>x[k]))])
+            );
+          }
+          const summary={homepageMedian:homepage,routeAudits:rows.filter(x=>!/-[123]\.json$/.test(x.file)),runs:rows};
+          console.log(JSON.stringify(summary,null,2));
+          fs.writeFileSync('lighthouse-results/summary.json',JSON.stringify(summary,null,2));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-mobile-desktop-comparison
+          path: lighthouse-results/

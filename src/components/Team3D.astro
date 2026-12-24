@@ -9,7 +9,7 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
 ---
 <section class="team" id="team" aria-labelledby="team-title">
   <div class="team-logo" data-logo3d role="img" aria-label={name}>
-    <img src={asset('logo.webp')} decoding="async" alt={lang === 'fa' ? `لوگوی ${name}` : `${name} logo`} width="369" height="400" />
+    <img src={asset('logo.webp')} loading="lazy" decoding="async" alt={lang === 'fa' ? `لوگوی ${name}` : `${name} logo`} width="369" height="400" />
     <canvas aria-hidden="true"></canvas>
   </div>
   <div class="team-text">
@@ -22,16 +22,14 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
 </section>
 
 <script>
-  // هنگام ورود، لوگو پشت صفحه‌ی لودینگ ساخته می‌شود تا وسط اسکرول گالری مکث و پرش نسازد؛
-  // در بقیه‌ی حالت‌ها فقط وقتی نزدیک دید است بارگذاری می‌شود
+  // کد WebGL لوگو فقط کمی پیش از ورود بخش به محدوده‌ی دید بارگذاری می‌شود.
+  // تصویر اصلی تا آماده‌شدن canvas بدون تغییر باقی می‌ماند.
   const host = document.querySelector('[data-logo3d]');
-  const root = document.documentElement;
-  if (host && root.classList.contains('loading') && !root.classList.contains('lab-done')) import('../scripts/logo3d');
-  else if (host) {
+  if (host) {
     new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
       import('../scripts/logo3d');
-    }, { rootMargin: '100% 0px' }).observe(host);
+    }, { rootMargin: '0px' }).observe(host);
   }
 </script>

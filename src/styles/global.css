@@ -129,7 +129,7 @@ main { padding-top: var(--header); }
 .lab-hint { display: none; position: absolute; z-index: 1; bottom: 1.5rem; inset-inline-end: 2rem; align-items: center; gap: .3rem; margin: 0; font-size: .8rem; font-weight: 600; color: var(--muted); pointer-events: none; }
 @media (min-width: 640px) { .lab-hint { display: flex; } }
 .lab-fallback { display: none; }
-.lab.no-webgl { height: auto; margin-top: 0; }
+.lab.no-webgl, .no-webgl .lab { height: auto; margin-top: 0; }
 .no-webgl .lab-stage { position: static; height: auto; }
 .no-webgl .lab-canvas, .no-webgl .lab-hint, .no-webgl .lab-stage::after { display: none; }
 .no-webgl .lab-intro { position: static; padding: 2rem 1rem; }
@@ -654,3 +654,24 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 /* دکمه‌ی دستیار روی «بالای صفحه» نیفتد */
 :root body .ftr-bottom { padding-inline-end: calc(var(--as-size) + 2.25rem); }
 @media print { .as { display: none; } }
+
+
+/* APE: decorative CSS timelines pause offscreen or while the tab is hidden; layout and interaction remain unchanged. */
+html.ape-hidden *, html.ape-hidden *::before, html.ape-hidden *::after,
+.ape-offscreen, .ape-offscreen *, .ape-offscreen::before, .ape-offscreen::after,
+.ape-offscreen *::before, .ape-offscreen *::after {
+  animation-play-state: paused !important;
+}
+
+/* APE: slower ambient motion on constrained devices without removing the effect or changing layout. */
+:root { --ape-css-motion-factor: 1; }
+:root[data-ape-level='balanced'] { --ape-css-motion-factor: 1.2; }
+:root[data-ape-level='low'] { --ape-css-motion-factor: 1.5; }
+:root[data-ape-level='extreme'] { --ape-css-motion-factor: 2; }
+.lab-wheel { animation-duration: calc(1.6s * var(--ape-css-motion-factor)); }
+.team-logo::after { animation-duration: calc(6.28s * var(--ape-css-motion-factor)); }
+.as-launch { animation-duration: .7s, calc(5s * var(--ape-css-motion-factor)); }
+.as-launch::before, .as-launch::after { animation-duration: calc(2.4s * var(--ape-css-motion-factor)); }
+.as svg .as-eye, .as svg .as-lid, .bot-head, .bot-eyes, .bot-mouth, .bot-ears, .bot-antenna {
+  animation-duration: calc(5s * var(--ape-css-motion-factor));
+}
