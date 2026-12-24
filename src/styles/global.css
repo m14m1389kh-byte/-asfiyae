@@ -536,6 +536,45 @@ html.lab-done :is(.lab, .skel-home) { display: none; }
 /* جداسازی محاسبه‌ی چیدمان و رسم لایه‌های تمام‌صفحه؛ بدون تغییر ظاهر (هر دو از قبل overflow: hidden دارند) */
 .skel, .net-glow { contain: strict; }
 
+/* ---------- دکمه‌ها: شیشه‌ی مایع مات با رنگ خود دکمه + حرکت بر پایه‌ی ۱۲ اصل انیمیشن ---------- */
+:root {
+  --liquid: linear-gradient(160deg, rgb(255 255 255 / .22), rgb(255 255 255 / .03) 42%, transparent 66%, rgb(255 255 255 / .1));
+  --liquid-blue: linear-gradient(135deg, rgb(30 58 160 / .93), rgb(29 88 225 / .86) 55%, rgb(2 117 180 / .9));
+  --liquid-rim: inset 0 1.5px 1px rgb(255 255 255 / .55), inset 0 -1.5px 2px rgb(255 255 255 / .22), inset 0 0 10px rgb(255 255 255 / .1);
+  --springy: cubic-bezier(.34, 1.8, .45, 1);
+}
+/* دکمه‌های آبی */
+:root body :is(.btn:not(.btn-ghost), .to-top, .pf-tabs button[aria-pressed='true'], .drawer-link[aria-current], .ftr .ftr-social li > :is(a, button)) {
+  border: 1px solid rgb(255 255 255 / .5); background: var(--liquid), var(--liquid-blue) !important; color: #fff;
+  -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
+  box-shadow: 0 10px 24px -10px var(--glow), var(--liquid-rim); text-shadow: 0 1px 2px rgb(2 6 23 / .35);
+}
+/* دکمه‌ی سفیدِ روی گالری ورودی: همان شیشه با رنگ سفید خودش */
+:root body .lab-intro .btn.btn { background: var(--liquid), rgb(255 255 255 / .82) !important; color: #1e40af; text-shadow: none; }
+.drawer a.drawer-link, .drawer summary.drawer-link { margin-block: .2rem; }
+/* دکمه‌های روشن (آیکونی، جستجو، منو، دسته‌ها): شیشه با رنگ سطح */
+:root body :is(.icon-btn, .search-trigger, .drawer-search, .drawer-link:not([aria-current]), .pf-nav) {
+  background-color: var(--frost); background-image: var(--gloss);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 12%, rgb(255 255 255 / .3)), var(--rim);
+  -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
+}
+:root body :is(.icon-btn, .search-trigger, .drawer-search, .drawer-link:not([aria-current]), .pf-nav):hover { color: var(--primary); }
+/* حرکت: شروع و پایان نرم، کمی جلو زدن و برگشتن (دنباله‌روی)، فشرده شدن هنگام فشار (آمادگی) */
+:is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > :is(a, button)):not(.as-launch) {
+  transition: translate .5s var(--springy), scale .5s var(--springy), transform .5s var(--springy), filter .25s ease-out, box-shadow .35s ease-out, background-color .25s, color .25s;
+}
+:is(.btn, .icon-btn, .search-trigger, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top):not(.as-launch):active { scale: 1.07 .9; transition-duration: .09s; transition-timing-function: ease-out; }
+:is(.drawer-search, .drawer-link):active { scale: 1.02 .95; transition-duration: .09s; }
+/* حرکت دوم: آیکون داخل دکمه کمی دیرتر و قوسی تکان می‌خورد */
+@media (hover: hover) {
+  :is(.btn, .icon-btn, .search-trigger, .drawer-link):not(.as-launch):hover > :is(.icon, svg) { animation: ui-wiggle .7s ease-in-out .06s; }
+}
+@keyframes ui-wiggle { 18% { rotate: 8deg; translate: 0 .5px; } 42% { rotate: -14deg; translate: 0 -2.5px; } 64% { rotate: 8deg; translate: 0 0; } 82% { rotate: -3deg; } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn, .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top) { transition: none !important; scale: none !important; }
+  :is(.btn, .icon-btn, .search-trigger, .drawer-link) > :is(.icon, svg) { animation: none !important; }
+}
+
 /* ---------- دستیار اصفیاء ---------- */
 /* دکمه‌ها و منوها از همان .btn و .btn-ghost سایت استفاده می‌کنند؛ این‌جا فقط اندازه، جای‌گیری و حرکت آمده است */
 .as { --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.45, .5, 1); }

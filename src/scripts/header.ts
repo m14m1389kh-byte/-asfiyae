@@ -106,3 +106,18 @@ if (skeleton) {
     watcher.observe(root, { attributeFilter: ['class'] });
   }
 }
+
+// هر فشردن دکمه یک حرکت کامل دارد (۱۲ اصل انیمیشن): فشرده شدن، کشیده شدن، و نشستن نرم
+const PRESSABLE = '.btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > *';
+addEventListener('touchstart', () => {}, { passive: true }); // تا :active در iOS هم کار کند
+addEventListener('click', (e) => {
+  const button = (e.target as Element).closest<HTMLElement>(PRESSABLE);
+  if (!button || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // دکمه‌های پهن کمتر تغییر شکل می‌دهند
+  const k = Math.min(1, 140 / (button.offsetWidth || 140));
+  const squash = (x: number, y: number) => `${1 + x * k} ${1 + y * k}`;
+  button.animate(
+    [{ scale: '1' }, { scale: squash(.08, -.12), offset: .18 }, { scale: squash(-.06, .09), offset: .42 }, { scale: squash(.035, -.03), offset: .66 }, { scale: squash(-.012, .012), offset: .84 }, { scale: '1' }],
+    { duration: 520, easing: 'ease-in-out' },
+  );
+}, true);
