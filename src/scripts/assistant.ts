@@ -1,4 +1,5 @@
 // رفتار پنجره‌ی دستیار اصفیاء. همه‌ی متن‌ها با textContent نوشته می‌شوند (بدون HTML).
+import styles from '../styles/assistant.css?url';
 import data from '../../data/assistant.json';
 import { createMatcher } from '../utils/assistant-engine';
 
@@ -157,7 +158,8 @@ export function start(host: HTMLElement) {
     else $<HTMLButtonElement>('.as-close').focus({ preventScroll: true });
   }
 
-  launch.addEventListener('click', () => toggle(!host.classList.contains('is-open')));
+  let ready = false;
+  launch.addEventListener('click', () => ready && toggle(!host.classList.contains('is-open')));
   $('.as-close').addEventListener('click', () => toggle(false));
   panel.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') toggle(false);
@@ -177,5 +179,11 @@ export function start(host: HTMLElement) {
   const top = el('span', '');
   log.append(top);
   queue = respond(top, 1100, () => reply(data.texts.welcome[lang], undefined, categories())).then(() => top.remove());
-  toggle(true);
+  // پنجره پس از رسیدن شیوه‌نامه‌اش باز می‌شود
+  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: styles });
+  css.onload = css.onerror = () => {
+    ready = true;
+    toggle(true);
+  };
+  document.head.append(css);
 }
