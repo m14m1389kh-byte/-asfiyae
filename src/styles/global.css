@@ -840,3 +840,27 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
     margin-inline: auto;
   }
 }
+
+
+/* ---------- حاشیه‌ی امن یکپارچه در نسخه‌ی موبایل ---------- */
+@media (max-width: 767px) {
+  :root {
+    --mobile-safe-gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    --as-size: clamp(3.75rem, 3.5rem + 1vw, 4rem);
+  }
+  .wrap { padding-inline: var(--mobile-safe-gutter); }
+  .team { width: auto; margin-inline: var(--mobile-safe-gutter); }
+  .team-logo { width: min(100%, 30rem); }
+  .contact-page { padding-inline: var(--mobile-safe-gutter); }
+  .search-modal,
+  .pf-viewer { width: calc(100vw - var(--mobile-safe-gutter) - var(--mobile-safe-gutter)); }
+  .lab-modal { inset-inline: var(--mobile-safe-gutter); }
+  .drawer-head, .drawer-body, .drawer-foot { padding-inline: var(--mobile-safe-gutter); }
+  :root body .as-launch {
+    inset-inline-end: var(--mobile-safe-gutter);
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 360px) {
+  .hdr .wrap { padding-inline: max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
+}
