@@ -870,4 +870,7 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
   opacity: 1;
   visibility: visible;
   transform: none;
+  translate: none !important;
+  scale: none !important;
+  rotate: none !important;
 }
