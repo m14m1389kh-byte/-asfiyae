@@ -65,7 +65,11 @@ const items = works.length
     // initial loading window. The existing fallback remains visible until
     // the loading overlay is gone, then the same interactive scene starts idle.
     const schedule = () => {
-      const load = () => { void import('../scripts/lab'); };
+      const load = () => {
+        if (!root.classList.contains('lab-done') && !root.classList.contains('no-webgl')) {
+          void import('../scripts/lab');
+        }
+      };
       if ('requestIdleCallback' in window) {
         window.requestIdleCallback(load, { timeout: 2500 });
       } else {
@@ -79,6 +83,10 @@ const items = works.length
     }
 
     const observer = new MutationObserver(() => {
+      if (root.classList.contains('lab-done') || root.classList.contains('no-webgl')) {
+        observer.disconnect();
+        return;
+      }
       if (root.classList.contains('loading')) return;
       observer.disconnect();
       schedule();
