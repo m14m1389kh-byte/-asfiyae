@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>مدیریت نمونه‌کارها | اسفیاء</title>
 <style>
-@font-face{font-family:Peyda;src:url("../fonts/peyda-medium.woff2") format("woff2");font-weight:500;font-display:swap}
+
 :root{color-scheme:dark;--bg:#0b0d12;--panel:#131720;--panel2:#1a202b;--line:#29313d;--text:#f2f4f8;--muted:#9aa5b5;--accent:#c6a46a;--danger:#d86d6d}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -20%,#26303b 0,transparent 45%),var(--bg);color:var(--text);font-family:Peyda,system-ui,sans-serif;min-height:100vh}
 button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:36px 0 64px}
@@ -56,7 +56,7 @@ function category(p){return p.category==="poster"?"پوستر":p.category==="ai-
 function showApp(){ $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");load()}
 function showLogin(){ $("app").classList.add("hidden");$("logout").classList.add("hidden");$("login").classList.remove("hidden")}
 async function load(){try{projects=await request("/api/projects");render()}catch(e){msg($("formMessage"),"دریافت اطلاعات ناموفق بود: "+e.message,"error")}}
-function render(){$("count").textContent=projects.length+" اثر ثبت‌شده";$("items").innerHTML=projects.length?projects.map((p,i)=>'<article class="item"><img class="thumb" src="'+(p.cover?"/asfiyae/"+esc(p.cover):"")+'" alt=""><div class="item-main"><strong>'+esc(title(p))+'</strong><small>'+esc(category(p))+' · '+esc(p.slug)+'</small></div><div class="item-actions"><button class="btn" data-edit="'+i+'">ویرایش</button><button class="btn danger" data-delete="'+i+'">حذف</button></div></article>').join(""):'<div class="panel muted">هنوز نمونه‌کاری ثبت نشده است.</div>';document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>edit(Number(b.dataset.edit)));document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>remove(Number(b.dataset.delete)))}
+function render(){$("count").textContent=projects.length+" اثر ثبت‌شده";$("items").innerHTML=projects.length?projects.map((p,i)=>'<article class="item"><img class="thumb" src="'+(p.cover?new URL("../"+p.cover,location.href).href:"")+'" alt=""><div class="item-main"><strong>'+esc(title(p))+'</strong><small>'+esc(category(p))+' · '+esc(p.slug)+'</small></div><div class="item-actions"><button class="btn" data-edit="'+i+'">ویرایش</button><button class="btn danger" data-delete="'+i+'">حذف</button></div></article>').join(""):'<div class="panel muted">هنوز نمونه‌کاری ثبت نشده است.</div>';document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>edit(Number(b.dataset.edit)));document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>remove(Number(b.dataset.delete)))}
 function setMode(){const poster=$("category").value==="poster";$("videoField").classList.toggle("hidden",poster);$("orientationField").classList.toggle("hidden",poster);$("imageRequired").textContent=poster?"(برای پوستر الزامی است)":"(برای ویدئو اختیاری است)"}
 function reset(){editing=null;$("projectForm").reset();$("editorTitle").textContent="نمونه‌کار جدید";$("imageStatus").textContent="";$("formMessage").textContent="";$("slug").disabled=false;setMode()}
 function openEditor(){reset();$("editor").classList.remove("hidden");$("editor").scrollIntoView({behavior:"smooth",block:"start"})}
