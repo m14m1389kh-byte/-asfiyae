@@ -131,7 +131,10 @@ async function inspectPage(path, width) {
       logoShadowAnimation: logo ? getComputedStyle(logo, '::after').animationName : 'not-present',
       logoShadowDuration: logo ? getComputedStyle(logo, '::after').animationDuration : 'not-present',
       assistantIdleAnimation: getComputedStyle(document.querySelector('.as-launch')).animationName,
-      assistantTransform: getComputedStyle(document.querySelector('.as-launch')).transform,
+      assistantTransform: (() => {
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.as-launch')).transform);
+        return { a: matrix.a, b: matrix.b, c: matrix.c, d: matrix.d, e: matrix.e, f: matrix.f };
+      })(),
       assistant,
       wrapperGutters,
       teamEdges: teamRect ? { left: teamRect.left, right: width - teamRect.right } : null,
@@ -155,7 +158,12 @@ async function inspectPage(path, width) {
   assert(!layout.contactGutters || (layout.contactGutters.start >= 15 && layout.contactGutters.end >= 15), path + ' contact page lacks safe side padding: ' + JSON.stringify(layout.contactGutters));
   assert(layout.contentBoxes.every((item) => item.left >= 15 && item.right >= 15), path + ' a content card sits too close to the viewport edge: ' + JSON.stringify(layout.contentBoxes));
   assert(layout.assistant && layout.assistant.width >= 60 && layout.assistant.height >= 60, path + ' assistant button is too small: ' + JSON.stringify(layout.assistant));
-  assert.equal(layout.assistantTransform, 'none', path + ' assistant button is still scaled or transformed after mobile loading: ' + layout.assistantTransform);
+  assert(
+    Math.abs(layout.assistantTransform.a - 1) < 0.001 && Math.abs(layout.assistantTransform.d - 1) < 0.001 &&
+    Math.abs(layout.assistantTransform.b) < 0.001 && Math.abs(layout.assistantTransform.c) < 0.001 &&
+    Math.abs(layout.assistantTransform.e) < 0.001 && Math.abs(layout.assistantTransform.f) < 0.001,
+    path + ' assistant button is still scaled or transformed after mobile loading: ' + JSON.stringify(layout.assistantTransform),
+  );
   assert(layout.assistant.edgeClearance >= 15 && layout.assistant.bottomClearance >= 15, path + ' assistant button violates mobile safe-area spacing: ' + JSON.stringify(layout.assistant));
 
   if (path === '/fa/' || path === '/en/') {
