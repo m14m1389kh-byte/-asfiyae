@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>مدیریت نمونه‌کارها | اسفیاء</title>
+<style>
+@font-face{font-family:Peyda;src:url("../fonts/peyda-medium.woff2") format("woff2");font-weight:500;font-display:swap}
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#131720;--panel2:#1a202b;--line:#29313d;--text:#f2f4f8;--muted:#9aa5b5;--accent:#c6a46a;--danger:#d86d6d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -20%,#26303b 0,transparent 45%),var(--bg);color:var(--text);font-family:Peyda,system-ui,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:36px 0 64px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border:1px solid #6f6049;border-radius:13px;display:grid;place-items:center;color:var(--accent);font-size:21px}.brand h1{font-size:19px;margin:0}.brand p{margin:3px 0 0;color:var(--muted);font-size:12px}
+.panel{background:linear-gradient(145deg,#171d27,#10141b);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 20px 70px #0003}.login{max-width:430px;margin:10vh auto}.login h2{margin:0 0 8px;font-size:23px}.muted{color:var(--muted)}.field{display:grid;gap:7px;margin:15px 0}.field label{font-size:13px;color:#c5ccd6}.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);background:#0d1118;color:var(--text);border-radius:11px;padding:12px 13px;outline:none}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent)}.field textarea{min-height:85px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);padding:10px 17px}.btn.primary{background:var(--accent);border-color:var(--accent);color:#17130d;font-weight:700}.btn.danger{color:#ffaaaa;border-color:#663b3b}.btn:disabled{opacity:.55;cursor:wait}.notice{font-size:13px;color:var(--muted);min-height:20px;margin-top:12px}.notice.error{color:#ff9e9e}.notice.ok{color:#9ed6ae}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 14px}.toolbar h2{font-size:19px;margin:0}.count{color:var(--muted);font-size:12px}.list{display:grid;gap:10px}.item{display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:#11161e;border-radius:14px;padding:12px}.thumb{width:76px;height:62px;border-radius:9px;object-fit:cover;background:#252b35;flex:none}.item-main{min-width:0;flex:1}.item-main strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item-main small{color:var(--muted)}.item-actions{display:flex;gap:7px}.item-actions button{padding:7px 10px;font-size:12px}
+.form-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.form-head h2{font-size:19px;margin:0}.hint{font-size:12px;color:var(--muted);line-height:1.9}.hidden{display:none!important}.file-note{font-size:12px;color:var(--muted)}.divider{border:0;border-top:1px solid var(--line);margin:24px 0}
+@media(max-width:650px){.shell{width:min(100% - 22px,1120px);padding-top:20px}.panel{padding:17px}.grid{grid-template-columns:1fr}.item{align-items:flex-start}.thumb{width:58px;height:58px}.item-actions{flex-direction:column}.toolbar{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="top"><div class="brand"><div class="brand-mark">ا</div><div><h1>مدیریت اسفیاء</h1><p>پنل خصوصی مدیریت نمونه‌کارها</p></div></div><button id="logout" class="btn hidden">خروج</button></header>
+<section id="login" class="panel login"><h2>ورود مدیر</h2><p class="muted">برای مدیریت محتوای سایت وارد شوید.</p><form id="loginForm"><div class="field"><label for="username">نام کاربری</label><input id="username" autocomplete="username" required></div><div class="field"><label for="password">رمز عبور</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">ورود به پنل</button><p id="loginMessage" class="notice" role="status"></p></form></section>
+<section id="app" class="hidden">
+<div class="toolbar"><div><h2>نمونه‌کارها</h2><span id="count" class="count">در حال دریافت…</span></div><button id="new" class="btn primary">افزودن نمونه‌کار</button></div>
+<div id="items" class="list"></div>
+<section id="editor" class="panel hidden" style="margin-top:22px">
+<div class="form-head"><h2 id="editorTitle">نمونه‌کار جدید</h2><button id="cancel" class="btn">بستن</button></div>
+<form id="projectForm">
+<div class="grid">
+<div class="field"><label for="slug">شناسه انگلیسی (بدون فاصله)</label><input id="slug" pattern="[A-Za-z0-9][A-Za-z0-9-]{1,63}" required placeholder="sample-project"></div>
+<div class="field"><label for="category">نوع نمونه‌کار</label><select id="category"><option value="video">ویدئویی</option><option value="ai-video">ویدئوی هوش مصنوعی</option><option value="poster">پوستر و تصویر</option></select></div>
+<div class="field" id="orientationField"><label for="orientation">ابعاد ویدئو</label><select id="orientation"><option value="vertical">عمودی</option><option value="horizontal">افقی</option></select></div>
+<div class="field" id="videoField"><label for="videoUrl">لینک ویدئو در آپارات</label><input id="videoUrl" type="url" placeholder="https://www.aparat.com/v/..." dir="ltr"></div>
+<div class="field"><label for="titleFa">عنوان فارسی</label><input id="titleFa" required maxlength="160"></div>
+<div class="field"><label for="titleEn">عنوان انگلیسی (اختیاری)</label><input id="titleEn" maxlength="160" dir="ltr"></div>
+<div class="field"><label for="descFa">توضیح فارسی (اختیاری)</label><textarea id="descFa" maxlength="2000"></textarea></div>
+<div class="field"><label for="descEn">توضیح انگلیسی (اختیاری)</label><textarea id="descEn" maxlength="2000" dir="ltr"></textarea></div>
+</div>
+<div class="field"><label for="image">تصویر WebP <span id="imageRequired" class="muted">(برای پوستر الزامی است؛ برای ویدئو اختیاری)</span></label><input id="image" type="file" accept="image/webp,.webp"><span id="imageStatus" class="file-note"></span></div>
+<p class="hint">تصویر با فرمت WebP و حداکثر حجم ۸ مگابایت پذیرفته می‌شود. ویدئوها در سایت و داخل پنجره نمایش داده می‌شوند؛ مخاطب به آپارات منتقل نخواهد شد.</p>
+<div class="actions"><button id="save" class="btn primary" type="submit">ذخیره نمونه‌کار</button><button id="cancel2" class="btn" type="button">انصراف</button></div>
+<p id="formMessage" class="notice" role="status"></p>
+</form>
+</section>
+</section>
+</main>
+<script>
+const API="https://asfiyae-admin-api.m14m1389kh.workers.dev";
+const $=id=>document.getElementById(id);
+let projects=[],editing=null;
+async function request(path,options={}){const r=await fetch(API+path,{credentials:"include",...options,headers:options.body instanceof FormData?options.headers:{"content-type":"application/json",...(options.headers||{})}});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.error||"request_failed");return data}
+function msg(el,text,type=""){el.textContent=text;el.className="notice "+type}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function title(p){return p.title?.fa||p.title?.en||p.slug}
+function category(p){return p.category==="poster"?"پوستر":p.category==="ai-video"?"ویدئوی هوش مصنوعی":"ویدئو"}
+function showApp(){ $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");load()}
+function showLogin(){ $("app").classList.add("hidden");$("logout").classList.add("hidden");$("login").classList.remove("hidden")}
+async function load(){try{projects=await request("/api/projects");render()}catch(e){msg($("formMessage"),"دریافت اطلاعات ناموفق بود: "+e.message,"error")}}
+function render(){$("count").textContent=projects.length+" اثر ثبت‌شده";$("items").innerHTML=projects.length?projects.map((p,i)=>'<article class="item"><img class="thumb" src="'+(p.cover?"/asfiyae/"+esc(p.cover):"")+'" alt=""><div class="item-main"><strong>'+esc(title(p))+'</strong><small>'+esc(category(p))+' · '+esc(p.slug)+'</small></div><div class="item-actions"><button class="btn" data-edit="'+i+'">ویرایش</button><button class="btn danger" data-delete="'+i+'">حذف</button></div></article>').join(""):'<div class="panel muted">هنوز نمونه‌کاری ثبت نشده است.</div>';document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>edit(Number(b.dataset.edit)));document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>remove(Number(b.dataset.delete)))}
+function setMode(){const poster=$("category").value==="poster";$("videoField").classList.toggle("hidden",poster);$("orientationField").classList.toggle("hidden",poster);$("imageRequired").textContent=poster?"(برای پوستر الزامی است)":"(برای ویدئو اختیاری است)"}
+function reset(){editing=null;$("projectForm").reset();$("editorTitle").textContent="نمونه‌کار جدید";$("imageStatus").textContent="";$("formMessage").textContent="";$("slug").disabled=false;setMode()}
+function openEditor(){reset();$("editor").classList.remove("hidden");$("editor").scrollIntoView({behavior:"smooth",block:"start"})}
+function edit(i){const p=projects[i];editing=p.slug;$("slug").value=p.slug;$("slug").disabled=true;$("category").value=p.category;$("orientation").value=p.orientation||"vertical";$("videoUrl").value=p.videoUrl||"";$("titleFa").value=p.title?.fa||"";$("titleEn").value=p.title?.en||"";$("descFa").value=p.description?.fa||"";$("descEn").value=p.description?.en||"";$("imageStatus").textContent=p.cover?"تصویر فعلی: "+p.cover:"بدون تصویر";$("editorTitle").textContent="ویرایش نمونه‌کار";setMode();$("editor").classList.remove("hidden");$("editor").scrollIntoView({behavior:"smooth",block:"start"})}
+async function remove(i){const p=projects[i];if(!confirm("نمونه‌کار «"+title(p)+"» حذف شود؟"))return;try{const next=projects.filter((_,n)=>n!==i);await request("/api/projects",{method:"PUT",body:JSON.stringify({projects:next})});if(p.cover)try{await request("/api/media?path="+encodeURIComponent(p.cover),{method:"DELETE"})}catch{}projects=next;render()}catch(e){alert("حذف انجام نشد: "+e.message)}}
+$("category").addEventListener("change",setMode);$("new").onclick=openEditor;$("cancel").onclick=$("cancel2").onclick=()=>{$("editor").classList.add("hidden");reset()};
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();msg($("loginMessage"),"در حال بررسی…");try{await request("/api/login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})});$("password").value="";showApp()}catch(err){msg($("loginMessage"),err.message==="invalid_credentials"?"نام کاربری یا رمز عبور نادرست است.":"ورود ناموفق بود: "+err.message,"error")}});
+$("logout").onclick=async()=>{try{await request("/api/logout",{method:"POST"})}catch{}showLogin()};
+$("projectForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("save");button.disabled=true;msg($("formMessage"),"در حال ذخیره…");try{const slug=$("slug").value.trim().toLowerCase(),categoryValue=$("category").value,old=projects.find(p=>p.slug===editing);let cover=old?.cover||"";const file=$("image").files[0];if(file){if(file.type!=="image/webp"||!file.name.toLowerCase().endsWith(".webp")||file.size>8*1024*1024)throw new Error("فقط تصویر WebP تا حجم ۸ مگابایت مجاز است.");const form=new FormData();form.append("file",file);form.append("slug",slug);const uploaded=await request("/api/upload",{method:"POST",body:form});cover=uploaded.path}
+if(categoryValue==="poster"&&!cover)throw new Error("برای پوستر باید تصویر WebP بارگذاری شود.");const videoUrl=$("videoUrl").value.trim();if(categoryValue!=="poster"&&!/^https:\/\/(www\.)?aparat\.com\/v\/[A-Za-z0-9]+/.test(videoUrl))throw new Error("لینک معتبر ویدئوی آپارات وارد کنید.");
+const p={id:slug,slug,category:categoryValue,title:{fa:$("titleFa").value.trim(),en:$("titleEn").value.trim()},description:{fa:$("descFa").value.trim(),en:$("descEn").value.trim()}};if(categoryValue!=="poster"){p.orientation=$("orientation").value;p.videoUrl=videoUrl}if(cover)p.cover=cover;
+const next=editing?projects.map(x=>x.slug===editing?p:x):[...projects,p];await request("/api/projects",{method:"PUT",body:JSON.stringify({projects:next})});projects=next;render();$("editor").classList.add("hidden");reset();msg($("formMessage"),"ذخیره شد. انتشار سایت پس از اجرای GitHub Actions انجام می‌شود.","ok");
+}catch(err){msg($("formMessage"),"ذخیره انجام نشد: "+err.message,"error")}finally{button.disabled=false}});
+(async()=>{try{const s=await request("/api/session");if(s.authenticated)showApp();else showLogin()}catch{showLogin()}})();
+</script>
+</body></html>
