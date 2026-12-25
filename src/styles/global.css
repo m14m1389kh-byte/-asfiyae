@@ -865,3 +865,9 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
 @media (max-width: 360px) {
   .hdr .wrap { padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
 }
+/* Mobile Lite skips the desktop intro; keep the assistant visible after loading even if an intro flag lingers. */
+:root.mobile-lite:not(.loading) body .as:not(.is-open) .as-launch {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
