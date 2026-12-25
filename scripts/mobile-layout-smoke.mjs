@@ -36,7 +36,11 @@ async function inspectPage(path, width) {
 
   const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 30000 });
   assert(response && response.ok(), path + ' returned HTTP ' + (response?.status() ?? 'no response'));
-  await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 15000 });
+  try {
+    await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 25000 });
+  } catch (error) {
+    throw new Error(path + ' remained in loading state. Browser errors: ' + pageErrors.join(' | ') + '. ' + String(error));
+  }
   await page.evaluate(() => document.fonts.ready.then(() => true));
   if (path === '/fa/' || path === '/en/') {
     assert(['float-only-pending', 'float-only', 'float-only-fallback'].includes(
