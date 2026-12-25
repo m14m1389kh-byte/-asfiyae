@@ -84,12 +84,12 @@ function show(i: number) {
   one('.pf-text').textContent = text!;
   frame.className = `pf-frame pf-${shape}`;
   let el: HTMLElement;
-  if (media && video && /\\.(mp4|webm|ogv|mov)(\\?.*)?$/i.test(media)) {
+  if (media && video && /\.(mp4|webm|ogv|mov)(\\?.*)?$/i.test(media)) {
     el = Object.assign(document.createElement('video'), { src: media, poster: cover, controls: true, playsInline: true, preload: 'metadata' });
   } else if (media && video) {
     const parsed = new URL(media);
     const match = (parsed.hostname === 'aparat.com' || parsed.hostname.endsWith('.aparat.com'))
-      ? parsed.pathname.match(/^\\/v\\/([A-Za-z0-9]+)/)
+      ? parsed.pathname.match(/^\/v\/([A-Za-z0-9]+)/)
       : null;
     if (!match) throw new Error('Unsupported video provider URL');
     const iframe = document.createElement('iframe');
