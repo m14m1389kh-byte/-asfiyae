@@ -235,7 +235,7 @@ body {
 
 /* ظاهر شدن نرم هنگام پیمایش (در مرورگرهایی که پشتیبانی می‌کنند) */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
     :root body :is(.ab-card, .ab-nums li, .contact-card, .cta-band) { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
   }
   @keyframes rise { from { opacity: 0; translate: 0 1.75rem; } }

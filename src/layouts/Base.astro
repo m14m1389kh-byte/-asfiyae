@@ -82,6 +82,25 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
         setTimeout(done, 8000);
       })();
     </script>
+    <script is:inline>
+      (() => {
+        // On touch-first layouts, request page images while the skeleton is visible.
+        // The window load event then waits for these eager images before revealing content.
+        const root = document.documentElement;
+        if (!root.classList.contains('mobile-lite')) return;
+        const prepareImages = () => {
+          document.querySelectorAll('main img[loading="lazy"], main img:not([loading])').forEach((img) => {
+            img.loading = 'eager';
+            img.decoding = 'async';
+          });
+        };
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', prepareImages, { once: true });
+        } else {
+          prepareImages();
+        }
+      })();
+    </script>
   </head>
   <body>
     <Skeleton page={page} lang={lang} />
