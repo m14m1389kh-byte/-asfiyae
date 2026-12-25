@@ -123,7 +123,7 @@ async function inspectPage(path, width) {
     assert.equal(layout.assistantIdleAnimation, 'none', path + ' still animates the decorative assistant button');
     await page.screenshot({
       path: `${outDir}/home-${path.includes('/fa/') ? 'fa' : 'en'}-${width}.png`,
-      fullPage: true,
+      fullPage: false, timeout: 15000,
     });
   }
 
