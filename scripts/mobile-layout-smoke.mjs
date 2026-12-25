@@ -110,7 +110,20 @@ async function inspectPage(path, width) {
       const rect = element.getBoundingClientRect();
       return { left: rect.left, right: rect.right };
     });
-    const assistantRect = document.querySelector('.as-launch')?.getBoundingClientRect();
+    const assistantElement = document.querySelector('.as-launch');
+    const assistantRect = assistantElement?.getBoundingClientRect();
+    const assistantStyle = assistantElement ? getComputedStyle(assistantElement) : null;
+    const assistantParent = assistantElement?.parentElement;
+    const assistantDebug = assistantStyle ? {
+      cssWidth: assistantStyle.width, cssHeight: assistantStyle.height,
+      transform: assistantStyle.transform, scale: assistantStyle.scale,
+      translate: assistantStyle.translate, rotate: assistantStyle.rotate,
+      animation: assistantStyle.animationName,
+      rootSize: getComputedStyle(root).getPropertyValue('--as-size').trim(),
+      parentTransform: assistantParent ? getComputedStyle(assistantParent).transform : '',
+      parentScale: assistantParent ? getComputedStyle(assistantParent).scale : '',
+      parentRect: assistantParent ? (() => { const r = assistantParent.getBoundingClientRect(); return { width: r.width, height: r.height }; })() : null,
+    } : null;
     const assistant = assistantRect ? {
       width: assistantRect.width,
       height: assistantRect.height,
@@ -137,6 +150,7 @@ async function inspectPage(path, width) {
       assistantScale: getComputedStyle(document.querySelector('.as-launch')).scale,
       assistantTranslate: getComputedStyle(document.querySelector('.as-launch')).translate,
       assistant,
+      assistantDebug,
       wrapperGutters,
       teamEdges: teamRect ? { left: teamRect.left, right: width - teamRect.right } : null,
       contactGutters: contactStyle ? {
@@ -158,7 +172,7 @@ async function inspectPage(path, width) {
   assert(!layout.teamEdges || (layout.teamEdges.left >= 15 && layout.teamEdges.right >= 15), path + ' team section lacks safe side margins: ' + JSON.stringify(layout.teamEdges));
   assert(!layout.contactGutters || (layout.contactGutters.start >= 15 && layout.contactGutters.end >= 15), path + ' contact page lacks safe side padding: ' + JSON.stringify(layout.contactGutters));
   assert(layout.contentBoxes.every((item) => item.left >= 15 && item.right >= 15), path + ' a content card sits too close to the viewport edge: ' + JSON.stringify(layout.contentBoxes));
-  assert(layout.assistant && layout.assistant.width >= 60 && layout.assistant.height >= 60, path + ' assistant button is too small: ' + JSON.stringify(layout.assistant));
+  assert(layout.assistant && layout.assistant.width >= 60 && layout.assistant.height >= 60, path + ' assistant button is too small: ' + JSON.stringify({assistant:layout.assistant,debug:layout.assistantDebug}));
   assert.equal(layout.assistantTransform, 'none', path + ' assistant button is still transformed after mobile loading: ' + layout.assistantTransform);
   assert.equal(layout.assistantScale, 'none', path + ' assistant button is still scaled after mobile loading: ' + layout.assistantScale);
   assert.equal(layout.assistantTranslate, 'none', path + ' assistant button is still translated after mobile loading: ' + layout.assistantTranslate);
