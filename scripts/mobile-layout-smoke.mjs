@@ -39,7 +39,9 @@ async function inspectPage(path, width) {
   await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 15000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   if (path === '/fa/' || path === '/en/') {
-    await page.waitForFunction(() => Boolean(document.querySelector('.team-logo')?.dataset.logoMotion), null, { timeout: 5000 });
+    assert(['float-only-pending', 'float-only', 'float-only-fallback'].includes(
+      await page.locator('.team-logo').getAttribute('data-logo-motion') || ''
+    ), path + ' mobile logo must declare its pointer-free mode');
     // Fully initialize WebGL once on a representative mobile viewport; other viewports only
     // need to verify layout and the explicit no-pointer mode, avoiding repeated software-WebGL builds.
     if (path === '/fa/' && width === 390) {
