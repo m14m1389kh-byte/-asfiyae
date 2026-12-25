@@ -131,6 +131,7 @@ async function inspectPage(path, width) {
       logoShadowAnimation: logo ? getComputedStyle(logo, '::after').animationName : 'not-present',
       logoShadowDuration: logo ? getComputedStyle(logo, '::after').animationDuration : 'not-present',
       assistantIdleAnimation: getComputedStyle(document.querySelector('.as-launch')).animationName,
+      assistantTransform: getComputedStyle(document.querySelector('.as-launch')).transform,
       assistant,
       wrapperGutters,
       teamEdges: teamRect ? { left: teamRect.left, right: width - teamRect.right } : null,
@@ -154,6 +155,7 @@ async function inspectPage(path, width) {
   assert(!layout.contactGutters || (layout.contactGutters.start >= 15 && layout.contactGutters.end >= 15), path + ' contact page lacks safe side padding: ' + JSON.stringify(layout.contactGutters));
   assert(layout.contentBoxes.every((item) => item.left >= 15 && item.right >= 15), path + ' a content card sits too close to the viewport edge: ' + JSON.stringify(layout.contentBoxes));
   assert(layout.assistant && layout.assistant.width >= 60 && layout.assistant.height >= 60, path + ' assistant button is too small: ' + JSON.stringify(layout.assistant));
+  assert.equal(layout.assistantTransform, 'none', path + ' assistant button is still scaled or transformed after mobile loading: ' + layout.assistantTransform);
   assert(layout.assistant.edgeClearance >= 15 && layout.assistant.bottomClearance >= 15, path + ' assistant button violates mobile safe-area spacing: ' + JSON.stringify(layout.assistant));
 
   if (path === '/fa/' || path === '/en/') {
