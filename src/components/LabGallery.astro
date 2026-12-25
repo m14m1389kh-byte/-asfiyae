@@ -71,9 +71,9 @@ const items = works.length
         }
       };
       if ('requestIdleCallback' in window) {
-        window.requestIdleCallback(load, { timeout: 2500 });
+        window.requestIdleCallback(load, { timeout: 500 });
       } else {
-        window.setTimeout(load, 250);
+        window.setTimeout(load, 50);
       }
     };
 
