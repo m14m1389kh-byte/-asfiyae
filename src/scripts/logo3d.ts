@@ -9,6 +9,8 @@ import logo from '../../data/logo-shape.json';
 
 const MAX = Math.PI / 6; // حداکثر ۳۰ درجه
 const FOLLOW = 0.25; // دنبال کردن موس: یک‌چهارم دامنه، یعنی حداکثر ۷٫۵ درجه
+const FLOAT_SPEED = 0.001; // دوره‌ی شناوری حدود ۶٫۲۸ ثانیه
+const FLOAT_RANGE = 0.18; // جابه‌جایی محدود در فضای مدل
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
 // لوگوی لعابی: رویه‌ی براق با گرادینت آبی، پخ گرد و پهلوی فلزی سرمه‌ای
@@ -79,7 +81,8 @@ function init(host: HTMLElement) {
   const camera = new PerspectiveCamera(30, 1, 0.1, 100);
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fine = matchMedia('(pointer: fine)').matches;
+  const mobileFloatOnly = document.documentElement.classList.contains('mobile-lite');
+  const pointerResponsive = !mobileFloatOnly && matchMedia('(hover: hover) and (pointer: fine)').matches;
   let tx = 0, ty = 0, moved = -1e9, visible = false, frame = 0, timer = 0, lastPointerAt = 0;
 
   const resize = () => {
@@ -104,13 +107,18 @@ function init(host: HTMLElement) {
     if (!reduced && visible && !document.hidden && !frame && !timer) frame = requestAnimationFrame(draw);
   };
   const draw = (now: number) => {
-    // روی صفحه‌ی لمسی و وقتی لمس نمی‌شود، تاب آرام
-    const idle = !fine && now - moved > 3000;
-    const x = (idle ? Math.sin(now * 0.0007) * 0.5 : tx * FOLLOW) * profile.motionScale;
-    const y = (idle ? Math.sin(now * 0.0005) * 0.2 : ty * FOLLOW) * profile.motionScale;
-    model.rotation.y += (x * MAX - model.rotation.y) * 0.08;
-    model.rotation.x += (y * MAX - model.rotation.x) * 0.08;
-    model.position.y = Math.sin(now * 0.001) * 0.16 * profile.motionScale;
+    if (mobileFloatOnly) {
+      // Mobile: preserve the original 3D form, but lock orientation and float only vertically.
+      model.rotation.set(0, 0, 0);
+      model.position.y = Math.sin(now * FLOAT_SPEED) * FLOAT_RANGE * profile.motionScale;
+    } else {
+      const idle = !pointerResponsive && now - moved > 3000;
+      const x = (idle ? Math.sin(now * 0.0007) * 0.5 : tx * FOLLOW) * profile.motionScale;
+      const y = (idle ? Math.sin(now * 0.0005) * 0.2 : ty * FOLLOW) * profile.motionScale;
+      model.rotation.y += (x * MAX - model.rotation.y) * 0.08;
+      model.rotation.x += (y * MAX - model.rotation.x) * 0.08;
+      model.position.y = Math.sin(now * FLOAT_SPEED) * FLOAT_RANGE * profile.motionScale;
+    }
     renderer.render(scene, camera);
     frame = 0;
     if (visible && !document.hidden) {
@@ -122,16 +130,18 @@ function init(host: HTMLElement) {
   };
 
   if (!reduced) {
-    const aim = (e: PointerEvent) => {
-      if (!visible || performance.now() - lastPointerAt < 1000 / profile.pointerHz) return;
-      lastPointerAt = performance.now();
-      const r = host.getBoundingClientRect();
-      tx = clamp((e.clientX - r.left - r.width / 2) / (innerWidth / 2));
-      ty = clamp((e.clientY - r.top - r.height / 2) / (innerHeight / 2));
-      moved = performance.now();
-    };
-    addEventListener('pointermove', aim, { passive: true });
-    addEventListener('pointerdown', aim, { passive: true });
+    if (pointerResponsive) {
+      const aim = (e: PointerEvent) => {
+        if (!visible || performance.now() - lastPointerAt < 1000 / profile.pointerHz) return;
+        lastPointerAt = performance.now();
+        const r = host.getBoundingClientRect();
+        tx = clamp((e.clientX - r.left - r.width / 2) / (innerWidth / 2));
+        ty = clamp((e.clientY - r.top - r.height / 2) / (innerHeight / 2));
+        moved = performance.now();
+      };
+      addEventListener('pointermove', aim, { passive: true });
+      addEventListener('pointerdown', aim, { passive: true });
+    }
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) play();
@@ -148,6 +158,7 @@ function init(host: HTMLElement) {
     play();
   });
   document.addEventListener('visibilitychange', () => document.hidden ? pause() : play());
+  host.dataset.logoMotion = mobileFloatOnly ? 'float-only' : pointerResponsive ? 'pointer' : 'ambient';
   host.classList.add('ready');
 }
 
