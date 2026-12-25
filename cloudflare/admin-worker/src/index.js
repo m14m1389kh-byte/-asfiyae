@@ -24,11 +24,21 @@ async function sessionToken(env) {
   return payload + "." + await sign(payload, env.SESSION_SECRET);
 }
 async function validSession(request, env) {
-  const raw = (request.headers.get("cookie") || "").split(";").map(x => x.trim()).find(x => x.startsWith(COOKIE + "="));
-  if (!raw || !env.SESSION_SECRET) return false;
-  const token = raw.slice(COOKIE.length + 1).split(".");
-  if (token.length !== 2 || await sign(token[0], env.SESSION_SECRET) !== token[1]) return false;
+  if (!env.SESSION_SECRET) return false;
+  const authorization = request.headers.get("authorization") || "";
+  const bearer = authorization.match(/^Bearer ([A-Za-z0-9._-]+)$/);
+  if (!bearer) return false;
+  const token = bearer[1].split(".");
+  if (token.length !== 2 || !equal(await sign(token[0], env.SESSION_SECRET), token[1])) return false;
   try { return JSON.parse(new TextDecoder().decode(fromB64(token[0]))).exp > Math.floor(Date.now()/1000); } catch { return false; }
+}
+function isAparatVideoUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:" || !(url.hostname === "aparat.com" || url.hostname.endsWith(".aparat.com"))) return false;
+    return /^\/v\/[A-Za-z0-9]+\/?$/.test(url.pathname) ||
+      /^\/video\/video\/embed\/videohash\/[A-Za-z0-9]+\/?$/.test(url.pathname);
+  } catch { return false; }
 }
 function allowedOrigin(request, env) {
   const origin = request.headers.get("origin") || "";
@@ -36,7 +46,7 @@ function allowedOrigin(request, env) {
   return allowed.includes(origin) ? origin : "";
 }
 function corsHeaders(origin) {
-  return { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "content-type", "vary": "Origin" };
+  return { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "content-type, authorization", "vary": "Origin" };
 }
 function cookie(value, maxAge) {
   return COOKIE + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
@@ -117,10 +127,10 @@ async function handle(request, env) {
       return json({ error: "invalid_credentials" }, 401, headers);
     }
     attempts.delete(ip);
-    return json({ ok: true }, 200, Object.assign({}, headers, { "set-cookie": cookie(await sessionToken(env), SESSION_SECONDS) }));
+    return json({ ok: true, token: await sessionToken(env) }, 200, headers);
   }
   if (path === "/api/session" && request.method === "GET") return json({ authenticated: await validSession(request, env) }, 200, headers);
-  if (path === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, Object.assign({}, headers, { "set-cookie": cookie("", 0) }));
+  if (path === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, headers);
   if (!(await validSession(request, env))) return json({ error: "unauthorized" }, 401, headers);
   try {
     if (path === "/api/projects" && request.method === "GET") {
