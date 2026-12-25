@@ -38,6 +38,12 @@ async function inspectPage(path, width) {
   assert(response && response.ok(), path + ' returned HTTP ' + (response?.status() ?? 'no response'));
   await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 15000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
+  if (path === '/fa/' || path === '/en/') {
+    await page.waitForFunction(() => {
+      const host = document.querySelector('.team-logo');
+      return host?.classList.contains('ready') || Boolean(host?.dataset.logoMotion?.endsWith('fallback'));
+    }, null, { timeout: 10000 });
+  }
 
   const layout = await page.evaluate(() => {
     const width = window.innerWidth;
@@ -81,6 +87,8 @@ async function inspectPage(path, width) {
       labDisplay: lab ? getComputedStyle(lab).display : 'not-present',
       logoImageDisplay: logoImage ? getComputedStyle(logoImage).display : 'not-present',
       logoCanvasDisplay: logoCanvas ? getComputedStyle(logoCanvas).display : 'not-present',
+      logoMotion: logo?.dataset.logoMotion || '',
+      logoReady: Boolean(logo?.classList.contains('ready')),
       backdropAnimation: getComputedStyle(document.querySelector('.net-glow'), '::before').animationName,
       logoShadowAnimation: logo ? getComputedStyle(logo, '::after').animationName : 'not-present',
       assistantIdleAnimation: getComputedStyle(document.querySelector('.as-launch')).animationName,
@@ -96,8 +104,10 @@ async function inspectPage(path, width) {
 
   if (path === '/fa/' || path === '/en/') {
     assert.equal(layout.labDisplay, 'none', path + ' still displays the rotating intro gallery');
-    assert.notEqual(layout.logoImageDisplay, 'none', path + ' does not show the static logo');
-    assert.equal(layout.logoCanvasDisplay, 'none', path + ' still creates/shows the mobile WebGL logo canvas');
+    assert.notEqual(layout.logoCanvasDisplay, 'none', path + ' does not render the 3D logo canvas');
+    assert(['float-only', 'float-only-fallback'].includes(layout.logoMotion), path + ' logo must not react to pointer input');
+    if (layout.logoReady) assert.equal(layout.logoImageDisplay, 'none', path + ' still shows the fallback image over the 3D logo');
+    else assert.notEqual(layout.logoImageDisplay, 'none', path + ' lost the static fallback image');
     assert.equal(layout.backdropAnimation, 'none', path + ' still animates the pointer-reactive backdrop');
     assert.equal(layout.logoShadowAnimation, 'none', path + ' still animates the logo shadow');
     assert.equal(layout.assistantIdleAnimation, 'none', path + ' still animates the decorative assistant button');
@@ -135,7 +145,14 @@ try {
   browser = await chromium.launch({
     headless: true,
     executablePath: process.env.CHROME_PATH,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    args: [
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--enable-webgl',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+    ],
   });
 
   const report = [];

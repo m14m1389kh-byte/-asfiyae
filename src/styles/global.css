@@ -711,17 +711,23 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
 html.lab-done.mobile-lite .skel-home { display: block !important; }
 html.lab-done.mobile-lite .lab { display: none !important; }
 
-/* Keep the original brand asset; do not allocate or display a WebGL logo on touch-first pages. */
+/* Keep the 3D logo on mobile, but disable every pointer/touch reaction. */
 html.mobile-lite body main .team .team-logo > canvas {
-  display: none !important;
-  visibility: hidden !important;
-  width: 0 !important;
-  height: 0 !important;
+  display: block !important;
+  visibility: visible !important;
 }
-html.mobile-lite body main .team .team-logo > img { display: block !important; }
-html.mobile-lite .team-logo::after,
+html.mobile-lite .team-logo::after {
+  inset-inline: 14%;
+  height: 2.1rem;
+  animation: team-shadow-mobile 6.283s ease-in-out infinite !important;
+}
 html.mobile-lite .net-glow::before,
 html.mobile-lite .net-glow::after { animation: none !important; }
+@keyframes team-shadow-mobile {
+  0%, 50%, 100% { transform: scale(1); opacity: .82; }
+  25% { transform: scale(.86, .82); opacity: .58; }
+  75% { transform: scale(1.08, 1.06); opacity: 1; }
+}
 html.mobile-lite :is(.ab-card, .ab-nums li, .contact-card, .cta-band) { animation: none !important; }
 html.mobile-lite .as-launch,
 html.mobile-lite .as-launch::before,
@@ -820,3 +826,17 @@ html.mobile-lite .ftr nav a:hover,
 html.mobile-lite .ftr-grid > div > a:hover,
 html.mobile-lite .ftr-social a:hover { color: var(--muted); }
 html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); color: var(--text); }
+
+
+/* Mobile Lite: larger 3D brand mark with a fixed footprint and a synchronized soft shadow. */
+@media (max-width: 767px) {
+  html.mobile-lite .team {
+    width: calc(100% - 1rem);
+    gap: .75rem;
+  }
+  html.mobile-lite .team-logo {
+    width: min(100%, 30rem);
+    height: clamp(17rem, 42svh, 22rem);
+    margin-inline: auto;
+  }
+}

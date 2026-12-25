@@ -18,6 +18,9 @@ function init(host: HTMLElement) {
   try {
     renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   } catch {
+    host.dataset.logoMotion = document.documentElement.classList.contains('mobile-lite')
+      ? 'float-only-fallback'
+      : 'static-fallback';
     return; // بدون WebGL همان تصویر لوگو می‌ماند
   }
   let profile: APEProfile = getPerformanceProfile((document.documentElement.dataset.apeLevel as APELevel) || 'balanced');
