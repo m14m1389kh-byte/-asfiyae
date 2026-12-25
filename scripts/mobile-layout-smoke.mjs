@@ -127,6 +127,8 @@ async function inspectPage(path, width) {
       logoCanvasDisplay: logoCanvas ? getComputedStyle(logoCanvas).display : 'not-present',
       logoMotion: logo?.dataset.logoMotion || '',
       logoReady: Boolean(logo?.classList.contains('ready')),
+      logoRenderFps: logo?.dataset.logoRenderFps || '',
+      logoRenderDpr: logo?.dataset.logoRenderDpr || '',
       backdropAnimation: getComputedStyle(document.querySelector('.net-glow'), '::before').animationName,
       logoShadowAnimation: logo ? getComputedStyle(logo, '::after').animationName : 'not-present',
       logoShadowDuration: logo ? getComputedStyle(logo, '::after').animationDuration : 'not-present',
@@ -164,6 +166,10 @@ async function inspectPage(path, width) {
     assert(['float-only', 'float-only-fallback', 'float-only-pending'].includes(layout.logoMotion), path + ' logo must not react to pointer input');
     if (layout.logoReady) assert.equal(layout.logoMotion, 'float-only', path + ' 3D model is not in float-only mode');
     if (layout.logoReady) assert.equal(layout.logoImageDisplay, 'none', path + ' still shows the fallback image over the 3D logo');
+    if (layout.logoReady) {
+      assert(Number(layout.logoRenderFps) <= 24, path + ' mobile 3D renderer exceeds its 24 FPS budget: ' + layout.logoRenderFps);
+      assert(Number(layout.logoRenderDpr) <= 1.25, path + ' mobile 3D renderer exceeds its 1.25 DPR budget: ' + layout.logoRenderDpr);
+    }
     else assert.notEqual(layout.logoImageDisplay, 'none', path + ' lost the static fallback image');
     assert.equal(layout.backdropAnimation, 'none', path + ' still animates the pointer-reactive backdrop');
     assert.equal(layout.logoShadowAnimation, 'team-shadow-mobile', path + ' does not synchronize the mobile logo shadow');
