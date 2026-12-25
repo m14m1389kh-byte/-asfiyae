@@ -91,6 +91,7 @@ async function inspectPage(path, width) {
       logoReady: Boolean(logo?.classList.contains('ready')),
       backdropAnimation: getComputedStyle(document.querySelector('.net-glow'), '::before').animationName,
       logoShadowAnimation: logo ? getComputedStyle(logo, '::after').animationName : 'not-present',
+      logoShadowDuration: logo ? getComputedStyle(logo, '::after').animationDuration : 'not-present',
       assistantIdleAnimation: getComputedStyle(document.querySelector('.as-launch')).animationName,
       clipped,
       outside,
@@ -109,7 +110,8 @@ async function inspectPage(path, width) {
     if (layout.logoReady) assert.equal(layout.logoImageDisplay, 'none', path + ' still shows the fallback image over the 3D logo');
     else assert.notEqual(layout.logoImageDisplay, 'none', path + ' lost the static fallback image');
     assert.equal(layout.backdropAnimation, 'none', path + ' still animates the pointer-reactive backdrop');
-    assert.equal(layout.logoShadowAnimation, 'none', path + ' still animates the logo shadow');
+    assert.equal(layout.logoShadowAnimation, 'team-shadow-mobile', path + ' does not synchronize the mobile logo shadow');
+    assert.equal(layout.logoShadowDuration, '6.283s', path + ' logo shadow is not synchronized to the float period');
     assert.equal(layout.assistantIdleAnimation, 'none', path + ' still animates the decorative assistant button');
     await page.screenshot({
       path: `${outDir}/home-${path.includes('/fa/') ? 'fa' : 'en'}-${width}.png`,
