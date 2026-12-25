@@ -89,7 +89,7 @@ function show(i: number) {
   } else if (media && video) {
     const parsed = new URL(media);
     const match = (parsed.hostname === 'aparat.com' || parsed.hostname.endsWith('.aparat.com'))
-      ? parsed.pathname.match(/^\/v\/([A-Za-z0-9]+)/)
+      ? (parsed.pathname.match(/^\/v\/([A-Za-z0-9]+)/) || parsed.pathname.match(/^\/video\/video\/embed\/videohash\/([A-Za-z0-9]+)/))
       : null;
     if (!match) throw new Error('Unsupported video provider URL');
     const iframe = document.createElement('iframe');
