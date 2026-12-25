@@ -97,10 +97,40 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
     <Assistant lang={lang} />
     <script>
       import '../scripts/header';
-      import '../scripts/net';
       import '../scripts/scroll';
       import '../scripts/ape';
       import '../scripts/service-worker';
+
+      // The canvas background is decorative; initialize its worker after the
+      // initial page load and loading overlay, so it cannot compete with LCP.
+      const startNetWhenIdle = () => {
+        const schedule = () => {
+          const start = () => { void import('../scripts/net'); };
+          if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(start, { timeout: 2000 });
+          } else {
+            window.setTimeout(start, 250);
+          }
+        };
+
+        if (!document.documentElement.classList.contains('loading')) {
+          schedule();
+          return;
+        }
+
+        const observer = new MutationObserver(() => {
+          if (document.documentElement.classList.contains('loading')) return;
+          observer.disconnect();
+          schedule();
+        });
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      };
+
+      if (document.readyState === 'complete') {
+        startNetWhenIdle();
+      } else {
+        window.addEventListener('load', startNetWhenIdle, { once: true });
+      }
     </script>
   </body>
 </html>
