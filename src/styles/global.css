@@ -831,7 +831,8 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
 /* Mobile Lite: larger 3D brand mark with a fixed footprint and a synchronized soft shadow. */
 @media (max-width: 767px) {
   html.mobile-lite .team {
-    width: calc(100% - 1rem);
+    width: calc(100% - var(--mobile-safe-gutter) - var(--mobile-safe-gutter));
+    margin-inline: auto;
     gap: .75rem;
   }
   html.mobile-lite .team-logo {
@@ -862,5 +863,5 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
   }
 }
 @media (max-width: 360px) {
-  .hdr .wrap { padding-inline: max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .hdr .wrap { padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
 }
