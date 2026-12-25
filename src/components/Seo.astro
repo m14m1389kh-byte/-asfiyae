@@ -34,7 +34,7 @@ if (origin && index) {
     {
       '@type': page === 'about' ? 'AboutPage' : page === 'contact' ? 'ContactPage' : page === 'works' && !work ? 'CollectionPage' : 'WebPage',
       '@id': `${canonical}#webpage`, url: canonical, name: title, description, inLanguage: lang, isPartOf: { '@id': website },
-      primaryImageOfPage: { '@type': 'ImageObject', url: share },
+      primaryImageOfPage: { '@type': 'ImageObject', url: share, name: title, caption: description },
     },
   );
   if (path) {
@@ -48,7 +48,7 @@ if (origin && index) {
   if (work) {
     graph.push({
       '@type': 'CreativeWork', name: title.split(' | ')[0], description, url: canonical, inLanguage: lang, creator: { '@id': org },
-      ...(image && { image: { '@type': 'ImageObject', contentUrl: share } }),
+      ...(image && { image: { '@type': 'ImageObject', contentUrl: share, name: title, caption: description } }),
     });
   }
 }
@@ -74,7 +74,8 @@ if (origin && index) {
 {share && (
   <Fragment>
     <meta property="og:image" content={share} />
-    <meta property="og:image:alt" content={brand(lang)} />
+    <meta property="og:image:alt" content={work ? title : brand(lang)} />
+    <meta name="twitter:image:alt" content={work ? title : brand(lang)} />
     <meta name="twitter:image" content={share} />
   </Fragment>
 )}
