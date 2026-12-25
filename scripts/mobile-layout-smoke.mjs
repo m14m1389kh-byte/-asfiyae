@@ -127,11 +127,15 @@ async function inspectPage(path, width) {
       logoCanvasDisplay: logoCanvas ? getComputedStyle(logoCanvas).display : 'not-present',
       logoMotion: logo?.dataset.logoMotion || '',
       logoReady: Boolean(logo?.classList.contains('ready')),
+      logoRenderFps: logo?.dataset.logoRenderFps || '',
+      logoRenderDpr: logo?.dataset.logoRenderDpr || '',
       backdropAnimation: getComputedStyle(document.querySelector('.net-glow'), '::before').animationName,
       logoShadowAnimation: logo ? getComputedStyle(logo, '::after').animationName : 'not-present',
       logoShadowDuration: logo ? getComputedStyle(logo, '::after').animationDuration : 'not-present',
       assistantIdleAnimation: getComputedStyle(document.querySelector('.as-launch')).animationName,
       assistantTransform: getComputedStyle(document.querySelector('.as-launch')).transform,
+      assistantScale: getComputedStyle(document.querySelector('.as-launch')).scale,
+      assistantTranslate: getComputedStyle(document.querySelector('.as-launch')).translate,
       assistant,
       wrapperGutters,
       teamEdges: teamRect ? { left: teamRect.left, right: width - teamRect.right } : null,
@@ -155,7 +159,9 @@ async function inspectPage(path, width) {
   assert(!layout.contactGutters || (layout.contactGutters.start >= 15 && layout.contactGutters.end >= 15), path + ' contact page lacks safe side padding: ' + JSON.stringify(layout.contactGutters));
   assert(layout.contentBoxes.every((item) => item.left >= 15 && item.right >= 15), path + ' a content card sits too close to the viewport edge: ' + JSON.stringify(layout.contentBoxes));
   assert(layout.assistant && layout.assistant.width >= 60 && layout.assistant.height >= 60, path + ' assistant button is too small: ' + JSON.stringify(layout.assistant));
-  assert.equal(layout.assistantTransform, 'none', path + ' assistant button is still scaled or transformed after mobile loading: ' + layout.assistantTransform);
+  assert.equal(layout.assistantTransform, 'none', path + ' assistant button is still transformed after mobile loading: ' + layout.assistantTransform);
+  assert.equal(layout.assistantScale, 'none', path + ' assistant button is still scaled after mobile loading: ' + layout.assistantScale);
+  assert.equal(layout.assistantTranslate, 'none', path + ' assistant button is still translated after mobile loading: ' + layout.assistantTranslate);
   assert(layout.assistant.edgeClearance >= 15 && layout.assistant.bottomClearance >= 15, path + ' assistant button violates mobile safe-area spacing: ' + JSON.stringify(layout.assistant));
 
   if (path === '/fa/' || path === '/en/') {
@@ -164,6 +170,10 @@ async function inspectPage(path, width) {
     assert(['float-only', 'float-only-fallback', 'float-only-pending'].includes(layout.logoMotion), path + ' logo must not react to pointer input');
     if (layout.logoReady) assert.equal(layout.logoMotion, 'float-only', path + ' 3D model is not in float-only mode');
     if (layout.logoReady) assert.equal(layout.logoImageDisplay, 'none', path + ' still shows the fallback image over the 3D logo');
+    if (layout.logoReady) {
+      assert(Number(layout.logoRenderFps) <= 24, path + ' mobile 3D renderer exceeds its 24 FPS budget: ' + layout.logoRenderFps);
+      assert(Number(layout.logoRenderDpr) <= 1.25, path + ' mobile 3D renderer exceeds its 1.25 DPR budget: ' + layout.logoRenderDpr);
+    }
     else assert.notEqual(layout.logoImageDisplay, 'none', path + ' lost the static fallback image');
     assert.equal(layout.backdropAnimation, 'none', path + ' still animates the pointer-reactive backdrop');
     assert.equal(layout.logoShadowAnimation, 'team-shadow-mobile', path + ' does not synchronize the mobile logo shadow');
