@@ -973,3 +973,9 @@ dialog::backdrop {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* Performance: suspend decorative ambient movement during active scroll input. */
+:root.is-scrolling .net-glow::before,
+:root.is-scrolling .net-glow::after {
+  animation-play-state: paused;
+}
