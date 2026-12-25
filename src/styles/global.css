@@ -849,7 +849,7 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
     --as-size: clamp(3.75rem, 3.5rem + 1vw, 4rem);
   }
   .wrap { padding-inline: var(--mobile-safe-gutter); }
-  .team { width: auto; margin-inline: var(--mobile-safe-gutter); }
+  .team { width: calc(100% - var(--mobile-safe-gutter) - var(--mobile-safe-gutter)); margin-inline: auto; }
   .team-logo { width: min(100%, 30rem); }
   .contact-page { padding-inline: var(--mobile-safe-gutter); }
   .search-modal,
