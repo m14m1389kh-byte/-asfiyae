@@ -3,7 +3,7 @@ name: Performance and quality audit
 on:
   push:
     branches:
-      - performance-optimization
+      - "perf/**"
     paths-ignore:
       - docs/performance-audit/**
   workflow_dispatch:
@@ -24,14 +24,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Refresh lockfile for patched transitive dependencies
-        run: npm install --package-lock-only --ignore-scripts
-      - name: Install dependencies
-        run: npm ci
-      - name: Apply non-breaking dependency security fixes
-        continue-on-error: true
-        run: npm audit fix
-      - name: Verify clean install after dependency updates
+      - name: Install dependencies from the committed lockfile
         run: npm ci
       - name: Build static site
         run: npm run build
@@ -148,7 +141,7 @@ jobs:
       - name: Wait for baseline and optimized Cloudflare Pages deployments
         env:
           BASELINE: https://asfiyae.pages.dev
-          OPTIMIZED: https://performance-optimization.asfiyae.pages.dev
+          OPTIMIZED: https://perf-comprehensive-optimizat.asfiyae.pages.dev
         run: |
           for url in "$BASELINE/fa/" "$OPTIMIZED/fa/"; do
             ready=0
