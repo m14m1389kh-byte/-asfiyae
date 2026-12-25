@@ -261,7 +261,8 @@ try {
   const desktopErrors = [];
   desktop.on('pageerror', (error) => desktopErrors.push(error.message));
   await desktop.goto(origin + '/fa/', { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await desktop.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 20000 });
+  // The desktop intro controller owns the loading state until the user enters the site.
+  // Verify that its Three.js scene initializes behind the overlay without waiting for lab-done.
   await desktop.waitForFunction(() => {
     const lab = document.querySelector('.lab');
     return lab?.classList.contains('is-ready') || lab?.classList.contains('no-webgl');
