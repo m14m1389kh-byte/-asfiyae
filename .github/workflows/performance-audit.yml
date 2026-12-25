@@ -73,6 +73,8 @@ jobs:
           if (!sitemap.includes('https://asfiyae.ir/')) throw new Error('Sitemap does not use the production domain');
           console.log('Validated required routes, titles, descriptions, language attributes, canonical URLs, robots.txt and sitemap.xml.');
           NODE
+      - name: Verify generated internal links
+        run: node scripts/internal-links-smoke.mjs
       - name: Audit dependency vulnerabilities
         continue-on-error: true
         run: |
