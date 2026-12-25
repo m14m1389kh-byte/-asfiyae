@@ -120,6 +120,60 @@ jobs:
           fs.writeFileSync('asset-sizes.json',JSON.stringify(report,null,2));
           console.log(JSON.stringify(report,null,2));
           NODE
+      - name: Build baseline snapshot from main for size comparison
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: baseline
+      - name: Install baseline dependencies
+        working-directory: baseline
+        run: npm ci
+      - name: Build baseline static site
+        working-directory: baseline
+        run: npm run build
+      - name: Compare baseline and optimized output sizes
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const zlib = require('zlib');
+          function report(root) {
+            const files = [];
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const file = path.join(dir, entry.name);
+                if (entry.isDirectory()) walk(file);
+                else {
+                  const bytes = fs.readFileSync(file);
+                  const relative = path.relative(root, file).replaceAll(path.sep, '/');
+                  files.push({
+                    path: relative,
+                    bytes: bytes.length,
+                    gzipBytes: zlib.gzipSync(bytes, { level: 9 }).length,
+                    brotliBytes: zlib.brotliCompressSync(bytes, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
+                  });
+                }
+              }
+            }
+            walk(root);
+            const sum = key => files.reduce((total, file) => total + file[key], 0);
+            return {
+              totalBytes: sum('bytes'),
+              gzipBytes: sum('gzipBytes'),
+              brotliBytes: sum('brotliBytes'),
+              javascriptBytes: files.filter(f => f.path.endsWith('.js')).reduce((n,f)=>n+f.bytes,0),
+              cssBytes: files.filter(f => f.path.endsWith('.css')).reduce((n,f)=>n+f.bytes,0),
+              imageBytes: files.filter(f => /\\.(avif|webp|png|jpe?g|gif|svg)$/i.test(f.path)).reduce((n,f)=>n+f.bytes,0),
+              fileCount: files.length,
+            };
+          }
+          const comparison = { baseline: report('baseline/dist'), optimized: report('dist') };
+          for (const key of ['totalBytes','gzipBytes','brotliBytes','javascriptBytes','cssBytes','imageBytes']) {
+            comparison[key + 'Delta'] = comparison.optimized[key] - comparison.baseline[key];
+          }
+          fs.writeFileSync('size-comparison.json', JSON.stringify(comparison, null, 2));
+          console.log(JSON.stringify(comparison, null, 2));
+          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -128,6 +182,7 @@ jobs:
             npm-audit.json
             npm-audit-summary.json
             asset-sizes.json
+            size-comparison.json
             dist/
 
   lighthouse:
