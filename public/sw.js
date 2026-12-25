@@ -58,11 +58,8 @@ self.addEventListener('fetch', event => {
   const cachePromise = caches.open(CACHE_NAME);
   const cachedPromise = cachePromise.then(cache => cache.match(request));
   const responsePromise = cachedPromise.then(cached => {
-    if (cached && isFingerprintAsset) return cached;
-    return cachePromise.then(cache => fetchAndStore(cache, request).catch(error => {
-      if (cached) return cached;
-      throw error;
-    }));
+    if (cached) return cached;
+    return cachePromise.then(cache => fetchAndStore(cache, request));
   });
 
   event.respondWith(responsePromise);
