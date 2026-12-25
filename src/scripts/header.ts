@@ -107,35 +107,37 @@ if (skeleton) {
   }
 }
 
-// هر فشردن دکمه یک حرکت کامل دارد (۱۲ اصل انیمیشن): فشرده شدن، کشیده شدن، و نشستن نرم
-const PRESSABLE = '.btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > *';
-addEventListener('touchstart', () => {}, { passive: true }); // تا :active در iOS هم کار کند
-addEventListener('click', (e) => {
-  const button = (e.target as Element).closest<HTMLElement>(PRESSABLE);
-  if (!button || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  // دکمه‌های پهن کمتر تغییر شکل می‌دهند
-  const k = Math.min(1, 140 / (button.offsetWidth || 140));
-  const squash = (x: number, y: number) => `${1 + x * k} ${1 + y * k}`;
-  button.animate(
-    [{ scale: '1' }, { scale: squash(.012, -.018), offset: .18 }, { scale: squash(-.009, .0135), offset: .42 }, { scale: squash(.0053, -.0045), offset: .66 }, { scale: squash(-.0018, .0018), offset: .84 }, { scale: '1' }],
-    { duration: 3500, easing: 'ease-in-out' },
-  );
-}, true);
+// Pointer-follow and click micro-animations are desktop-only decoration.
+const finePointer = !root.classList.contains('mobile-lite') && matchMedia('(hover: hover) and (pointer: fine)').matches;
+if (finePointer) {
+  const PRESSABLE = '.btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search, .drawer-link, .pf-tabs button, .pf-fav, .pf-nav, .lab-skip, .to-top, .ftr-social li > *';
 
-// حرکت آیکون‌ها روی لمس هم اجرا شود؛ و آیکون کارت‌های غیرقابل‌لمس با دیده شدن یک بار حرکت کند
-const play = (el: Element) => {
-  el.classList.add('ic-go');
-  setTimeout(() => el.classList.remove('ic-go'), 1300);
-};
-addEventListener('click', (e) => {
-  const host = (e.target as Element).closest('a, button, summary, .soc-card, .cta-band');
-  if (host) play(host);
-}, true);
-const seen = new IntersectionObserver((entries) => {
-  for (const { isIntersecting, target } of entries) {
-    if (!isIntersecting) continue;
-    play(target);
-    seen.unobserve(target);
-  }
-}, { threshold: 0.6 });
-$$('.soc-card, .cta-band').forEach((card) => seen.observe(card));
+  addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLElement>(PRESSABLE);
+    if (!button || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const k = Math.min(1, 140 / (button.offsetWidth || 140));
+    const squash = (x: number, y: number) => `${1 + x * k} ${1 + y * k}`;
+    button.animate(
+      [{ scale: '1' }, { scale: squash(.012, -.018), offset: .18 }, { scale: squash(-.009, .0135), offset: .42 }, { scale: squash(.0053, -.0045), offset: .66 }, { scale: squash(-.0018, .0018), offset: .84 }, { scale: '1' }],
+      { duration: 3500, easing: 'ease-in-out' },
+    );
+  }, true);
+
+  const play = (el: Element) => {
+    el.classList.add('ic-go');
+    setTimeout(() => el.classList.remove('ic-go'), 1300);
+  };
+  addEventListener('click', (e) => {
+    const host = (e.target as Element).closest('a, button, summary, .soc-card, .cta-band');
+    if (host) play(host);
+  }, true);
+
+  const seen = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      play(target);
+      seen.unobserve(target);
+    }
+  }, { threshold: 0.6 });
+  $$('.soc-card, .cta-band').forEach((card) => seen.observe(card));
+}

@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -24,3 +25,19 @@ jobs:
         run: npm ci
       - name: Build static site
         run: npm run build
+      - name: Set up Chrome for responsive smoke tests
+        uses: browser-actions/setup-chrome@v1
+      - name: Install temporary Playwright runner
+        run: npm install --no-save --package-lock=false playwright
+      - name: Verify mobile layouts and preserved touch interactions
+        run: |
+          export CHROME_PATH="$(which google-chrome || which chromium || which chromium-browser)"
+          test -n "$CHROME_PATH"
+          test -x "$CHROME_PATH"
+          node scripts/mobile-layout-smoke.mjs
+      - name: Upload mobile layout screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-layout-review
+          path: artifacts/mobile-layout-review/

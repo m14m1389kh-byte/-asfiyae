@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const origin = 'http://127.0.0.1:4321';
+const outDir = 'artifacts/mobile-layout-review';
+await fs.mkdir(outDir, { recursive: true });
+
+const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1'], {
+  stdio: 'ignore',
+  shell: process.platform === 'win32',
+});
+let browser;
+
+async function waitForPreview() {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try {
+      const response = await fetch(origin + '/fa/');
+      if (response.ok) return;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error('Astro preview did not start at ' + origin);
+}
+
+async function inspectPage(path, width) {
+  const page = await browser.newPage({
+    viewport: { width, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  assert(response && response.ok(), path + ' returned HTTP ' + (response?.status() ?? 'no response'));
+  await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 15000 });
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+
+  const layout = await page.evaluate(() => {
+    const width = window.innerWidth;
+    const root = document.documentElement;
+    const lab = document.querySelector('.lab');
+    const logo = document.querySelector('.team-logo');
+    const logoImage = logo?.querySelector('img');
+    const logoCanvas = logo?.querySelector('canvas');
+    const visible = (element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return style.display !== 'none' && style.visibility !== 'hidden' &&
+        Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
+    };
+    const clipped = [...document.querySelectorAll(
+      '.logo-text, .team-text p, .team-text .btn, .pf-head h1, .pf-title, .pf-section .pf-sub, .pf-tabs button, .contact-page h1, .contact-page > p, .contact-card dd, .sp-grid h2, .sp-grid p, .ftr h2, .cta-band strong'
+    )].filter((element) => visible(element) && element.scrollWidth > element.clientWidth + 3)
+      .slice(0, 20)
+      .map((element) => ({
+        selector: element.tagName.toLowerCase() + (element.className ? '.' + String(element.className).trim().replace(/\\s+/g, '.') : ''),
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }));
+    const outside = [...document.querySelectorAll('a, button, input, select, textarea')]
+      .filter((element) => visible(element) && !element.matches('.skip'))
+      .filter((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.left < -1 || rect.right > width + 1;
+      })
+      .slice(0, 20)
+      .map((element) => ({
+        tag: element.tagName.toLowerCase(),
+        text: (element.textContent || '').trim().slice(0, 50),
+        left: element.getBoundingClientRect().left,
+        right: element.getBoundingClientRect().right,
+      }));
+    return {
+      width,
+      scrollWidth: root.scrollWidth,
+      mobileLite: root.classList.contains('mobile-lite'),
+      labDisplay: lab ? getComputedStyle(lab).display : 'not-present',
+      logoImageDisplay: logoImage ? getComputedStyle(logoImage).display : 'not-present',
+      logoCanvasDisplay: logoCanvas ? getComputedStyle(logoCanvas).display : 'not-present',
+      backdropAnimation: getComputedStyle(document.querySelector('.net-glow'), '::before').animationName,
+      logoShadowAnimation: logo ? getComputedStyle(logo, '::after').animationName : 'not-present',
+      assistantIdleAnimation: getComputedStyle(document.querySelector('.as-launch')).animationName,
+      clipped,
+      outside,
+    };
+  });
+
+  assert.equal(layout.mobileLite, true, path + ' did not activate mobile-lite mode');
+  assert(layout.scrollWidth <= width + 1, path + ' has horizontal page overflow: ' + JSON.stringify(layout));
+  assert.deepEqual(layout.outside, [], path + ' has interactive controls outside viewport: ' + JSON.stringify(layout.outside));
+  assert.deepEqual(layout.clipped, [], path + ' has clipped text: ' + JSON.stringify(layout.clipped));
+
+  if (path === '/fa/' || path === '/en/') {
+    assert.equal(layout.labDisplay, 'none', path + ' still displays the rotating intro gallery');
+    assert.notEqual(layout.logoImageDisplay, 'none', path + ' does not show the static logo');
+    assert.equal(layout.logoCanvasDisplay, 'none', path + ' still creates/shows the mobile WebGL logo canvas');
+    assert.equal(layout.backdropAnimation, 'none', path + ' still animates the pointer-reactive backdrop');
+    assert.equal(layout.logoShadowAnimation, 'none', path + ' still animates the logo shadow');
+    assert.equal(layout.assistantIdleAnimation, 'none', path + ' still animates the decorative assistant button');
+    await page.screenshot({
+      path: `${outDir}/home-${path.includes('/fa/') ? 'fa' : 'en'}-${width}.png`,
+      fullPage: true,
+    });
+  }
+
+  if (path === '/fa/' && width === 390) {
+    await page.locator('button[data-open="drawer"]').click();
+    assert.equal(await page.locator('#drawer').evaluate((element) => element.open), true, 'mobile menu did not open');
+    await page.locator('#drawer [data-close]').click();
+    await page.locator('.search-trigger').click();
+    assert.equal(await page.locator('#search').evaluate((element) => element.open), true, 'mobile search did not open');
+    await page.locator('#search [data-close]').click();
+  }
+
+  if (path.endsWith('/works/')) {
+    await page.locator('[data-cat]').first().click();
+    assert.equal(await page.locator('[data-cat]').first().getAttribute('aria-pressed'), 'true', path + ' filter did not respond to tap');
+    await page.locator('.pf-open').first().click();
+    assert.equal(await page.locator('.pf-viewer').evaluate((element) => element.open), true, path + ' portfolio viewer did not open on touch');
+    await page.locator('[data-pf-close]').click();
+  }
+
+  if (pageErrors.length) throw new Error(path + ' page errors: ' + pageErrors.join(' | '));
+  await page.close();
+  return layout;
+}
+
+try {
+  await waitForPreview();
+  assert(process.env.CHROME_PATH, 'CHROME_PATH was not set by the workflow');
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROME_PATH,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  });
+
+  const report = [];
+  const routesAt390 = [
+    '/fa/', '/en/',
+    '/fa/works/', '/en/works/',
+    '/fa/about/', '/en/about/',
+    '/fa/contact/', '/en/contact/',
+    '/fa/social/', '/en/social/',
+    '/fa/favorites/', '/en/favorites/',
+  ];
+  for (const path of routesAt390) report.push({ path, ...(await inspectPage(path, 390)) });
+
+  for (const path of ['/fa/', '/en/', '/fa/works/', '/en/works/', '/fa/contact/']) {
+    for (const width of [320, 360, 430]) report.push({ path, ...(await inspectPage(path, width)) });
+  }
+
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await desktop.goto(origin + '/fa/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  const desktopState = await desktop.evaluate(() => ({
+    mobileLite: document.documentElement.classList.contains('mobile-lite'),
+    labDisplay: getComputedStyle(document.querySelector('.lab')).display,
+  }));
+  assert.equal(desktopState.mobileLite, false, 'desktop unexpectedly entered mobile-lite mode');
+  assert.notEqual(desktopState.labDisplay, 'none', 'desktop rotating intro was hidden');
+  await desktop.close();
+
+  await fs.writeFile(outDir + '/summary.json', JSON.stringify({ mobile: report, desktop: desktopState }, null, 2));
+  process.stdout.write(JSON.stringify({ testedPages: report.length, desktop: desktopState, screenshots: outDir }, null, 2) + '\\n');
+} finally {
+  if (browser) await browser.close();
+  preview.kill('SIGTERM');
+}

@@ -22,7 +22,8 @@ const type = page === '' ? 'home' : 'mirror';
     (() => {
       const root = document.documentElement;
       const loader = document.querySelector('.skel-loader');
-      if (!loader || root.classList.contains('lab-done')) return;
+      const mobileLite = root.classList.contains('mobile-lite');
+      if (!loader || (root.classList.contains('lab-done') && !mobileLite)) return;
       const arc = loader.querySelector('.skel-arc');
       const label = loader.querySelector('.skel-percent');
       const format = new Intl.NumberFormat(loader.dataset.digits, { style: 'percent' });
@@ -32,10 +33,10 @@ const type = page === '' ? 'home' : 'mirror';
       const tick = () => {
         const now = performance.now();
         const lab = document.querySelector('.lab');
-        const ready = loaded && lab && lab.matches('.is-ready, .no-webgl');
+        const ready = loaded && (mobileLite || (lab && lab.matches('.is-ready, .no-webgl')));
         const stage = ready || now - start > 8000 ? 100 : loaded ? 90 : document.readyState !== 'loading' ? 65 : 30;
-        // درصد در ۵ ثانیه پر می‌شود
-        const target = Math.min(stage, (now - start) / 50);
+        // دسکتاپ حدود ۵ ثانیه؛ موبایل حدود یک ثانیه تا ورود مستقیم به محتوای سایت
+        const target = Math.min(stage, (now - start) / (mobileLite ? 9.5 : 50));
         shown = Math.min(target, shown + Math.max((target - shown) * 0.12, 0.3) * Math.min((now - last) / 16, 6));
         last = now;
         const value = Math.floor(shown);

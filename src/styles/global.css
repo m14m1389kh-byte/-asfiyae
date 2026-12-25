@@ -675,3 +675,32 @@ html.ape-hidden *, html.ape-hidden *::before, html.ape-hidden *::after,
 .as svg .as-eye, .as svg .as-lid, .bot-head, .bot-eyes, .bot-mouth, .bot-ears, .bot-antenna {
   animation-duration: calc(5s * var(--ape-css-motion-factor));
 }
+
+
+/* The viewport-based mobile mode also suppresses hover when a narrow desktop window has a mouse. */
+html.mobile-lite :is(
+  .btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search,
+  .drawer-link, .drawer-sub a, .drawer-sub summary, .pf-tabs button,
+  .pf-fav, .pf-nav, .to-top, .ftr nav a, .ftr-grid > div > a,
+  .ftr-social a, .ftr-social button, .soc-card, .ab-card,
+  .ab-nums li, .pf-card, .cta-band a, .search-cats span
+):hover {
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  filter: none !important;
+}
+html.mobile-lite :is(.soc-card, .ab-card, .ab-nums li, .pf-card):hover {
+  box-shadow: var(--box-shadow), var(--rim);
+  border-color: var(--edge);
+}
+html.mobile-lite .pf-open:hover .pf-media,
+html.mobile-lite .pf-open:hover img { transform: none !important; box-shadow: none !important; }
+html.mobile-lite .pf-fav:hover:not([aria-pressed='true']) { color: var(--muted); }
+html.mobile-lite .drawer-link:not([aria-current]):hover { background: var(--frost); color: var(--text); }
+html.mobile-lite .drawer-sub a:hover,
+html.mobile-lite .drawer-sub summary:hover,
+html.mobile-lite .ftr nav a:hover,
+html.mobile-lite .ftr-grid > div > a:hover,
+html.mobile-lite .ftr-social a:hover { color: var(--muted); }
+html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); color: var(--text); }

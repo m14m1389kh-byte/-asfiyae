@@ -25,7 +25,11 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
   // کد WebGL لوگو فقط کمی پیش از ورود بخش به محدوده‌ی دید بارگذاری می‌شود.
   // تصویر اصلی تا آماده‌شدن canvas بدون تغییر باقی می‌ماند.
   const host = document.querySelector('[data-logo3d]');
-  if (host) {
+  const supportsDecorative3D =
+    !document.documentElement.classList.contains('mobile-lite') &&
+    matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // On touch-first layouts keep the original logo image and avoid creating a WebGL context.
+  if (host && supportsDecorative3D) {
     new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();

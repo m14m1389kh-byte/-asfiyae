@@ -10,6 +10,7 @@ const canvas = layers[0];
 let profile: APEProfile = getPerformanceProfile('high');
 let lastPointerAt = 0;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+const pointerResponsive = !root.classList.contains('mobile-lite') && matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 function connect(): (message: NetMessage) => void {
   // رسم در Worker وقتی مرورگر پشتیبانی کند؛ وگرنه مثل قبل در خود صفحه
@@ -44,22 +45,27 @@ const theme = () => send({
   dark: root.dataset.theme === 'dark',
 });
 // پشت صفحه‌ی لودینگ و در برگه‌ی پنهان فقط یک فریم ثابت کافی است
-const run = () => send({ type: 'run', still: still.matches, paused: document.hidden || root.classList.contains('loading') });
+const run = () => send({
+  type: 'run',
+  // On touch-first/mobile layouts keep the network backdrop as one static frame.
+  still: still.matches || !pointerResponsive,
+  paused: document.hidden || root.classList.contains('loading'),
+});
 
-const move = (x: number, y: number) => {
-  const now = performance.now();
-  if (now - lastPointerAt < 1000 / profile.pointerHz) return;
-  lastPointerAt = now;
-  send({ type: 'mouse', x, y });
-};
-const leave = () => {
-  lastPointerAt = performance.now();
-  send({ type: 'mouse', x: -1e4, y: -1e4 });
-};
-addEventListener('pointermove', (e) => move(e.clientX, e.clientY), { passive: true });
-addEventListener('touchmove', (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-addEventListener('touchend', leave, { passive: true });
-addEventListener('pointerout', (e) => !e.relatedTarget && leave());
+if (pointerResponsive) {
+  const move = (x: number, y: number) => {
+    const now = performance.now();
+    if (now - lastPointerAt < 1000 / profile.pointerHz) return;
+    lastPointerAt = now;
+    send({ type: 'mouse', x, y });
+  };
+  const leave = () => {
+    lastPointerAt = performance.now();
+    send({ type: 'mouse', x: -1e4, y: -1e4 });
+  };
+  addEventListener('pointermove', (e) => move(e.clientX, e.clientY), { passive: true });
+  addEventListener('pointerout', (e) => !e.relatedTarget && leave());
+}
 addEventListener('resize', () => (canvas.clientWidth !== width || canvas.clientHeight !== height) && size());
 document.addEventListener('visibilitychange', run);
 still.addEventListener('change', run);

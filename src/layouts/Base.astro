@@ -37,12 +37,15 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
     {/* پیوندهای «خانه» با ‎#team می‌آیند؛ این نشانه به فرستادن نشانی صفحه‌ی قبل وابسته نیست */}
     <script is:inline>
       (() => {
+        const root = document.documentElement;
         const type = performance.getEntriesByType('navigation')[0]?.type;
         let internal = false;
         try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
         const home = location.hash === '#team';
+        const mobileLite = matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse)').matches;
+        if (mobileLite) root.classList.add('mobile-lite', 'lab-done');
         if (home) history.replaceState(history.state, '', location.pathname + location.search);
-        if (home || internal || type === 'reload' || type === 'back_forward') document.documentElement.classList.add('lab-done');
+        if (mobileLite || home || internal || type === 'reload' || type === 'back_forward') root.classList.add('lab-done');
       })();
     </script>
     <script is:inline>
@@ -71,7 +74,10 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
           root.classList.remove('loading');
         };
         // بازگشت داخلی به صفحه‌ی اصلی اسکلت دیده‌شدنی ندارد، پس معطل نمی‌شود
-        const wait = () => (document.querySelector('.skel-home') && root.classList.contains('lab-done') ? 450 : 3000);
+        const wait = () => {
+          if (!document.querySelector('.skel-home') || !root.classList.contains('lab-done')) return 3000;
+          return root.classList.contains('mobile-lite') ? 1200 : 450;
+        };
         addEventListener('load', () => setTimeout(done, Math.max(0, wait() - (performance.now() - start))), { once: true });
         setTimeout(done, 8000);
       })();
