@@ -84,8 +84,21 @@ function show(i: number) {
   one('.pf-text').textContent = text!;
   frame.className = `pf-frame pf-${shape}`;
   let el: HTMLElement;
-  if (media && video && /\.(mp4|webm|ogv|mov)$/i.test(media)) {
+  if (media && video && /\\.(mp4|webm|ogv|mov)(\\?.*)?$/i.test(media)) {
     el = Object.assign(document.createElement('video'), { src: media, poster: cover, controls: true, playsInline: true, preload: 'metadata' });
+  } else if (media && video) {
+    const parsed = new URL(media);
+    const match = (parsed.hostname === 'aparat.com' || parsed.hostname.endsWith('.aparat.com'))
+      ? parsed.pathname.match(/^\\/v\\/([A-Za-z0-9]+)/)
+      : null;
+    if (!match) throw new Error('Unsupported video provider URL');
+    const iframe = document.createElement('iframe');
+    iframe.src = 'https://www.aparat.com/video/video/embed/videohash/' + match[1] + '/vt/frame';
+    iframe.title = title || 'Aparat video';
+    iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    el = iframe;
   } else if (media) {
     el = Object.assign(document.createElement('img'), { src: media, alt: title });
   } else {
