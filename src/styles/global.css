@@ -869,7 +869,7 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
 :root.mobile-lite:not(.loading) body .as:not(.is-open) .as-launch {
   opacity: 1;
   visibility: visible;
-  transform: none;
+  transform: none !important;
   translate: none !important;
   scale: none !important;
   rotate: none !important;
