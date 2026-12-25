@@ -831,7 +831,8 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
 /* Mobile Lite: larger 3D brand mark with a fixed footprint and a synchronized soft shadow. */
 @media (max-width: 767px) {
   html.mobile-lite .team {
-    width: calc(100% - 1rem);
+    width: calc(100% - var(--mobile-safe-gutter) - var(--mobile-safe-gutter));
+    margin-inline: auto;
     gap: .75rem;
   }
   html.mobile-lite .team-logo {
@@ -849,7 +850,7 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
     --as-size: clamp(3.75rem, 3.5rem + 1vw, 4rem);
   }
   .wrap { padding-inline: var(--mobile-safe-gutter); }
-  .team { width: auto; margin-inline: var(--mobile-safe-gutter); }
+  .team { width: calc(100% - var(--mobile-safe-gutter) - var(--mobile-safe-gutter)); margin-inline: auto; }
   .team-logo { width: min(100%, 30rem); }
   .contact-page { padding-inline: var(--mobile-safe-gutter); }
   .search-modal,
@@ -862,5 +863,11 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
   }
 }
 @media (max-width: 360px) {
-  .hdr .wrap { padding-inline: max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .hdr .wrap { padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
+}
+/* Mobile Lite skips the desktop intro; keep the assistant visible after loading even if an intro flag lingers. */
+:root.mobile-lite:not(.loading) body .as:not(.is-open) .as-launch {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
 }
