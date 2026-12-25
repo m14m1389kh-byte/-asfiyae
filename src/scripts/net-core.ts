@@ -6,11 +6,10 @@ const RIBBONS = [
   { y: 0.72, amp: 60, wave: 0.0052, speed: 0.2, thick: 28, tilt: 0.1 },
   { y: 0.92, amp: 80, wave: 0.0036, speed: -0.15, thick: 40, tilt: -0.12 },
 ];
-const RADIUS = 170;
 // حرکت‌ها آرام‌اند؛ ۳۰ فریم در ثانیه کافی است و کار رسم را نصف می‌کند
 const FRAME_MS = 1000 / 30;
 
-type Point = { x: number; y: number; ox: number; oy: number; vx: number; vy: number; px: number; py: number; near: number };
+type Point = { x: number; y: number; px: number; py: number };
 type Surface = HTMLCanvasElement | OffscreenCanvas;
 type Context = CanvasRenderingContext2D;
 
@@ -36,7 +35,7 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
   let particleScale = 1;
   let ribbonCount = RIBBONS.length;
   let frameMs = FRAME_MS;
-  let dark = false, still = false, lit = false;
+  let dark = false, still = false;
 
   function build(w: number, ht: number, dpr: number) {
     width = w;
@@ -63,12 +62,13 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
     points = Array.from({ length: cols * rows }, (_, i) => {
       const x = ((i % cols) - 1) * gap;
       const y = (Math.floor(i / cols) - 1) * gap;
-      return { x, y, ox: 0, oy: 0, vx: 0, vy: 0, px: x, py: y, near: 0 };
+      return { x, y, px: x, py: y };
     });
+    f.clearRect(0, 0, width, height);
     draw(last);
   }
 
-  function ribbons(t: number, step: number) {
+  function ribbons(t: number) {
     h.clearRect(0, 0, width, height);
     h.globalCompositeOperation = dark ? 'lighter' : 'source-over';
     for (let n = 0; n < ribbonCount; n++) {
@@ -129,7 +129,7 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
     const step = Math.min((time - last) / 16.7, 2) || 1;
     last = time;
     const moving = !still;
-    ribbons(t, step);
+    ribbons(t);
 
     for (const p of points) {
       // موج‌های آرام
@@ -157,8 +157,6 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
     }
     g.fill();
 
-    // لایه‌ی فوکوس حفظ شده اما دیگر به موقعیت نشانگر وابسته نیست.
-    if (lit) { f.clearRect(0, 0, width, height); lit = false; }
   }
 
   // خط‌های هر نقطه به همسایه‌ی راست و پایین، بدون ساخت آرایه‌ی تازه در هر فریم
