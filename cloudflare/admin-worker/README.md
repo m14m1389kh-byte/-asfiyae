@@ -1,0 +1,38 @@
+# Asfiyae Admin Worker
+
+The public site remains on GitHub Pages. This Worker is a separate, private API for the static `/admin/` interface.
+
+## Required Worker secrets
+
+Add these in Cloudflare Dashboard → Workers & Pages → asfiyae-admin-api → Settings → Variables and Secrets:
+
+- `ADMIN_USERNAME`: the administrator login name.
+- `ADMIN_PASSWORD`: a long, unique password (20+ characters).
+- `GITHUB_TOKEN`: a GitHub fine-grained personal access token limited to this repository, with **Contents: Read and write**. Do not grant workflow, administration, or organization permissions.
+- `SESSION_SECRET`: a cryptographically random value of at least 32 bytes (for example, generate 64 hexadecimal characters with a password manager or `openssl rand -hex 32`).
+
+Mark all four as **Secret**, not plain text. Never commit their values or paste them into the admin page.
+
+## Public configuration
+
+The Worker has these non-secret bindings:
+
+- `GITHUB_OWNER=m14m1389kh-byte`
+- `GITHUB_REPO=asfiyae`
+- `GITHUB_BRANCH=main`
+- `ALLOWED_ORIGINS=https://m14m1389kh-byte.github.io`
+
+When a custom domain is connected to GitHub Pages, add its exact origin (for example `https://example.com`) to `ALLOWED_ORIGINS` in the Worker settings. Keep the GitHub Pages origin if it should continue to work.
+
+## GitHub Pages
+
+Set repository Settings → Pages → Build and deployment → Source to **GitHub Actions**. The workflow deploys the static `dist` directory. The default project-site base path is `/asfiyae/`; set the repository variable `SITE_BASE_PATH` to `/` when using a custom domain.
+
+## Content
+
+- Video entries use Aparat URLs and are embedded in the portfolio viewer.
+- Poster files are WebP, up to 8 MB, stored under `public/media/portfolio/`.
+- Metadata is stored in `data/projects.json`.
+- Saving content commits to `main`, which starts the GitHub Pages deployment workflow.
+
+The Worker validates the origin, signs short-lived HttpOnly sessions, validates project fields and WebP signatures, and never returns the GitHub token to the browser. The in-memory login throttling is best-effort; add a Cloudflare rate-limiting rule to `/api/login` before relying on the panel for sensitive production workflows.
