@@ -24,7 +24,7 @@ const groups = categories.map((c) => ({
           title: pick(p.title),
           text: pick(p.description),
           cover: p.cover ? asset(p.cover) : '',
-          media: p.media?.[0] ? asset(p.media[0]) : p.cover ? asset(p.cover) : '',
+          media: p.videoUrl ?? (p.media?.[0] ? asset(p.media[0]) : p.cover ? asset(p.cover) : ''),
           sample: false,
         }))
       : Array.from({ length: SAMPLES[shape] }, (_, i) => ({
