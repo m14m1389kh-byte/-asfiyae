@@ -10,8 +10,6 @@ const canvas = layers[0];
 let profile: APEProfile = getPerformanceProfile('high');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 let inViewport = !('IntersectionObserver' in window);
-let scrolling = false;
-let scrollEndTimer = 0;
 
 function connect(): (message: NetMessage) => void {
   // رسم در Worker وقتی مرورگر پشتیبانی کند؛ وگرنه مثل قبل در خود صفحه
@@ -50,29 +48,13 @@ const run = () => send({
   type: 'run',
   // Keep ambient motion on touch and desktop; pause only when motion is disabled or not visible.
   still: still.matches,
-  paused: document.hidden || root.classList.contains('loading') || !inViewport || scrolling,
+  paused: document.hidden || root.classList.contains('loading') || !inViewport,
 });
 
 addEventListener('resize', () => (canvas.clientWidth !== width || canvas.clientHeight !== height) && size());
 document.addEventListener('visibilitychange', run);
 still.addEventListener('change', run);
 
-// The fixed ambient canvas is decorative. Pause its render loop while the user
-// scrolls so the browser can prioritize page compositing and input responsiveness.
-function pauseWhileScrolling() {
-  if (!scrolling) {
-    scrolling = true;
-    root.classList.add('is-scrolling');
-    run();
-  }
-  window.clearTimeout(scrollEndTimer);
-  scrollEndTimer = window.setTimeout(() => {
-    scrolling = false;
-    root.classList.remove('is-scrolling');
-    run();
-  }, 180);
-}
-window.addEventListener('scroll', pauseWhileScrolling, { passive: true });
 new MutationObserver(theme).observe(root, { attributeFilter: ['data-theme'] });
 
 if ('IntersectionObserver' in window) {
