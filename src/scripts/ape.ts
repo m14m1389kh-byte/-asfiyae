@@ -10,8 +10,10 @@ syncVisibility();
 
 // Pause decorative CSS timelines outside the viewport, never the site's functional interactions.
 if ('IntersectionObserver' in window) {
+  // Observe major content regions and animated components across the whole document.
+  // The existing CSS rule pauses decorative timelines for an offscreen target and its descendants.
   const targets = document.querySelectorAll<HTMLElement>(
-    '.team-logo, .lab-hint, .soc-card, .ab-card, .ab-nums li, .contact-card, .cta-band',
+    'main > section, main section, main .team, main .lab, .team-logo, .lab-hint, .soc-card, .ab-card, .ab-nums li, .contact-card, .cta-band, .ftr',
   );
   const offscreen = new IntersectionObserver((entries) => {
     for (const entry of entries) {
