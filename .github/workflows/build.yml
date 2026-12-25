@@ -63,4 +63,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mobile-layout-review
-          path: |\n            artifacts/mobile-layout-review/\n            artifacts/lighthouse/
+          path: |
+            artifacts/mobile-layout-review/
+            artifacts/lighthouse/
