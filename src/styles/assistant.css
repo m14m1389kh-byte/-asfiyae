@@ -90,5 +90,5 @@
 @keyframes av-nod { 0% { translate: 0; animation-timing-function: ease-out; } 4% { translate: 0 .5px; } 11% { translate: 0 -1.2px; animation-timing-function: ease-in; } 20% { translate: 0 .7px; animation-timing-function: ease-out; } 25% { translate: 0 -.3px; } 29%, 100% { translate: 0; } }
 @keyframes av-think { 0%, 100% { rotate: 0deg; translate: 0; } 12% { rotate: 2deg; } 40% { rotate: -9deg; translate: -.3px -.5px; } 50%, 70% { rotate: -7deg; translate: -.2px -.4px; } 90% { rotate: 1.5deg; } }
 @keyframes av-reply { 0%, 100% { translate: 0; } 15% { translate: 0 .4px; } 40% { translate: 0 -1px; } 70% { translate: 0 .5px; } 85% { translate: 0 -.2px; } }
-@media (max-width: 639px) { .as-panel { inset-inline: .5rem; width: auto; height: min(32rem, calc(100dvh - var(--header) - var(--as-size) - 3rem)); } }
+@media (max-width: 639px) { .as-panel { inset-inline: var(--mobile-safe-gutter, max(1rem, env(safe-area-inset-left), env(safe-area-inset-right))); width: auto; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--as-size) + .75rem); height: min(32rem, calc(100dvh - var(--header) - var(--as-size) - 3rem)); } }
 @media (prefers-reduced-motion: reduce) { .as *, .as *::before, .as *::after { animation: none !important; transition: none !important; } .as-typing i { opacity: .8; } }
