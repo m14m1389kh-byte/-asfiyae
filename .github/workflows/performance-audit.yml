@@ -163,7 +163,7 @@ jobs:
               brotliBytes: sum('brotliBytes'),
               javascriptBytes: files.filter(f => f.path.endsWith('.js')).reduce((n,f)=>n+f.bytes,0),
               cssBytes: files.filter(f => f.path.endsWith('.css')).reduce((n,f)=>n+f.bytes,0),
-              imageBytes: files.filter(f => /\\.(avif|webp|png|jpe?g|gif|svg)$/i.test(f.path)).reduce((n,f)=>n+f.bytes,0),
+              imageBytes: files.filter(f => /\.(avif|webp|png|jpe?g|gif|svg)$/i.test(f.path)).reduce((n,f)=>n+f.bytes,0),
               fileCount: files.length,
             };
           }
