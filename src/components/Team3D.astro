@@ -30,31 +30,58 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
     host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-pending' : 'pointer-pending';
     let visible = false;
     let started = false;
+    let idleTask = 0;
+    let idleTaskUsesCallback = false;
     let visibilityWatch: IntersectionObserver;
     let loadingWatch: MutationObserver;
 
+    const cancelScheduledStart = () => {
+      if (!idleTask) return;
+      if (idleTaskUsesCallback && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleTask);
+      else window.clearTimeout(idleTask);
+      idleTask = 0;
+    };
+
     const start = () => {
-      if (started || !visible || root.classList.contains('loading')) return;
-      started = true;
-      visibilityWatch.disconnect();
-      loadingWatch.disconnect();
-      // Three.js requires WebGL 2. Probe before downloading its large module; unsupported
-      // or restricted devices keep the supplied static logo without console errors.
-      const probe = document.createElement('canvas');
-      const gl = probe.getContext('webgl2', { alpha: true, antialias: true });
-      if (!gl) {
-        host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-fallback' : 'static-fallback';
-        return;
+      if (started || idleTask || !visible || root.classList.contains('loading')) return;
+
+      // Defer the large Three.js module until the visible section is idle. If the
+      // visitor keeps scrolling past it, cancel the pending import instead of
+      // competing with scroll input and page compositing.
+      const load = () => {
+        idleTask = 0;
+        if (started || !visible || root.classList.contains('loading')) return;
+        started = true;
+        visibilityWatch.disconnect();
+        loadingWatch.disconnect();
+
+        // Three.js requires WebGL 2. Probe before downloading its large module; unsupported
+        // or restricted devices keep the supplied static logo without console errors.
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl2', { alpha: true, antialias: true });
+        if (!gl) {
+          host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-fallback' : 'static-fallback';
+          return;
+        }
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        import('../scripts/logo3d').catch(() => {
+          host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-fallback' : 'static-fallback';
+        });
+      };
+
+      if ('requestIdleCallback' in window) {
+        idleTaskUsesCallback = true;
+        idleTask = window.requestIdleCallback(load, { timeout: 2000 });
+      } else {
+        idleTaskUsesCallback = false;
+        idleTask = window.setTimeout(load, 250);
       }
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      import('../scripts/logo3d').catch(() => {
-        host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-fallback' : 'static-fallback';
-      });
     };
 
     visibilityWatch = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) start();
+      else cancelScheduledStart();
     }, { rootMargin: '0px' });
     loadingWatch = new MutationObserver(start);
     loadingWatch.observe(root, { attributes: true, attributeFilter: ['class'] });
