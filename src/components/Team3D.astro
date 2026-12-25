@@ -22,16 +22,32 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
 </section>
 
 <script>
-  // کد WebGL لوگو فقط کمی پیش از ورود بخش به محدوده‌ی دید بارگذاری می‌شود.
-  // تصویر اصلی تا آماده‌شدن canvas بدون تغییر باقی می‌ماند.
-  const host = document.querySelector('[data-logo3d]');
-  // The same 3D brand model is used on desktop and mobile. In Mobile Lite its
-  // motion is restricted to a small vertical float; it never follows a pointer.
+  // Keep the supplied image visible until the 3D renderer is ready.
+  // Build the WebGL model only after the loading overlay has been removed.
+  const host = document.querySelector<HTMLElement>('[data-logo3d]');
+  const root = document.documentElement;
   if (host) {
-    new IntersectionObserver(([entry], observer) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      import('../scripts/logo3d');
-    }, { rootMargin: '0px' }).observe(host);
+    let visible = false;
+    let started = false;
+    let visibilityWatch: IntersectionObserver;
+    let loadingWatch: MutationObserver;
+
+    const start = () => {
+      if (started || !visible || root.classList.contains('loading')) return;
+      started = true;
+      visibilityWatch.disconnect();
+      loadingWatch.disconnect();
+      import('../scripts/logo3d').catch(() => {
+        host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-fallback' : 'static-fallback';
+      });
+    };
+
+    visibilityWatch = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+    }, { rootMargin: '0px' });
+    loadingWatch = new MutationObserver(start);
+    loadingWatch.observe(root, { attributes: true, attributeFilter: ['class'] });
+    visibilityWatch.observe(host);
   }
 </script>
