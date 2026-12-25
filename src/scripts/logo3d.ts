@@ -26,7 +26,12 @@ function init(host: HTMLElement) {
     return; // بدون WebGL همان تصویر لوگو می‌ماند
   }
   let profile: APEProfile = getPerformanceProfile((document.documentElement.dataset.apeLevel as APELevel) || 'balanced');
-  renderer.setPixelRatio(Math.min(devicePixelRatio, profile.maxDpr));
+  const mobileFloatOnly = document.documentElement.classList.contains('mobile-lite');
+  // Keep the full 3D model and its motion on touch devices, but cap the render workload
+  // to a mobile-friendly pixel ratio and cadence. This changes neither layout nor geometry.
+  const renderFps = () => mobileFloatOnly ? Math.min(profile.maxFps, 24) : profile.maxFps;
+  const renderDpr = () => mobileFloatOnly ? Math.min(profile.maxDpr, 1.25) : profile.maxDpr;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, renderDpr()));
   renderer.toneMapping = NeutralToneMapping;
 
   const points = (list: number[][]) => list.map(([x, y]) => new Vector2(x, y));
@@ -81,7 +86,6 @@ function init(host: HTMLElement) {
   const camera = new PerspectiveCamera(30, 1, 0.1, 100);
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mobileFloatOnly = document.documentElement.classList.contains('mobile-lite');
   const pointerResponsive = !mobileFloatOnly && matchMedia('(hover: hover) and (pointer: fine)').matches;
   let tx = 0, ty = 0, moved = -1e9, visible = false, frame = 0, timer = 0, lastPointerAt = 0;
 
@@ -125,7 +129,7 @@ function init(host: HTMLElement) {
       timer = window.setTimeout(() => {
         timer = 0;
         play();
-      }, 1000 / profile.maxFps);
+      }, 1000 / renderFps());
     }
   };
 
@@ -152,13 +156,17 @@ function init(host: HTMLElement) {
   resize();
   window.addEventListener('ape:profilechange', (event) => {
     profile = (event as CustomEvent<APEProfile>).detail;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, profile.maxDpr));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, renderDpr()));
     resize();
+    host.dataset.logoRenderFps = String(renderFps());
+    host.dataset.logoRenderDpr = String(renderer.getPixelRatio());
     pause();
     play();
   });
   document.addEventListener('visibilitychange', () => document.hidden ? pause() : play());
   host.dataset.logoMotion = mobileFloatOnly ? 'float-only' : pointerResponsive ? 'pointer' : 'ambient';
+  host.dataset.logoRenderFps = String(renderFps());
+  host.dataset.logoRenderDpr = String(renderer.getPixelRatio());
   host.classList.add('ready');
 }
 

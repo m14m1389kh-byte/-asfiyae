@@ -30,17 +30,39 @@ jobs:
         run: npm run build
       - name: Set up Chrome for responsive smoke tests
         uses: browser-actions/setup-chrome@v1
-      - name: Install temporary Playwright runner
-        run: npm install --no-save --package-lock=false playwright
+      - name: Install temporary browser and Lighthouse runners
+        run: npm install --no-save --package-lock=false playwright lighthouse
       - name: Verify mobile layouts and preserved touch interactions
         run: |
           export CHROME_PATH="$(which google-chrome || which chromium || which chromium-browser)"
           test -n "$CHROME_PATH"
           test -x "$CHROME_PATH"
           node scripts/mobile-layout-smoke.mjs
+      - name: Run mobile Lighthouse performance audit
+        run: |
+          set -e
+          export CHROME_PATH="$(which google-chrome || which chromium || which chromium-browser)"
+          test -n "$CHROME_PATH"
+          mkdir -p artifacts/lighthouse
+          npm run preview -- --host 127.0.0.1 > /tmp/asfiyae-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4321/fa/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4321/fa/ >/dev/null
+          npx lighthouse http://127.0.0.1:4321/fa/ \
+            --chrome-path="$CHROME_PATH" \
+            --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage --enable-webgl --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader" \
+            --only-categories=performance --output=json \
+            --output-path=artifacts/lighthouse/mobile.json --quiet
+          node --input-type=module -e "import fs from 'node:fs'; const r=JSON.parse(fs.readFileSync('artifacts/lighthouse/mobile.json','utf8')); console.log(JSON.stringify({performance:Math.round(r.categories.performance.score*100),fcp:r.audits['first-contentful-paint'].numericValue,lcp:r.audits['largest-contentful-paint'].numericValue,tbt:r.audits['total-blocking-time'].numericValue,speedIndex:r.audits['speed-index'].numericValue},null,2))"
       - name: Upload mobile layout screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mobile-layout-review
-          path: artifacts/mobile-layout-review/
+          path: |
+            artifacts/mobile-layout-review/
+            artifacts/lighthouse/
