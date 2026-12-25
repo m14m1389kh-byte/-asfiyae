@@ -93,7 +93,7 @@ function cleanProjects(value) {
     const description = { fa: String(p.description?.fa || "").slice(0,2000), en: String(p.description?.en || "").slice(0,2000) };
     if (!title.fa) throw new Error("title_required");
     if (p.category === "poster" && !/^media\/portfolio\/[a-z0-9-]+\.webp$/.test(p.cover || "")) throw new Error("poster_image_required");
-    if (p.category !== "poster" && !/^https:\/\/(www\.)?aparat\.com\/(v\/[A-Za-z0-9]+|video\/video\/embed\/videohash\/[A-Za-z0-9]+)(\/.*)?(\?.*)?$/.test(p.videoUrl || "")) throw new Error("valid_aparat_url_required");
+    if (p.category !== "poster" && !isAparatVideoUrl(p.videoUrl)) throw new Error("valid_aparat_url_required");
     const out = { id: slug, slug, category: p.category, title, description };
     if (p.orientation) out.orientation = p.orientation;
     if (p.cover) out.cover = p.cover;
