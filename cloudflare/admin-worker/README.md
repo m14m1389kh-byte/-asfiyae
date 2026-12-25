@@ -35,4 +35,4 @@ Set repository Settings → Pages → Build and deployment → Source to **GitHu
 - Metadata is stored in `data/projects.json`.
 - Saving content commits to `main`, which starts the GitHub Pages deployment workflow.
 
-The Worker validates the origin, signs short-lived HttpOnly sessions, validates project fields and WebP signatures, and never returns the GitHub token to the browser. The in-memory login throttling is best-effort; add a Cloudflare rate-limiting rule to `/api/login` before relying on the panel for sensitive production workflows.
+The Worker validates the origin, issues short-lived signed bearer sessions stored in the admin tab's session storage (avoiding cross-site cookie restrictions), validates project fields and WebP signatures, and never returns the GitHub token to the browser. The in-memory login throttling is best-effort; add a Cloudflare rate-limiting rule to `/api/login` before relying on the panel for sensitive production workflows.
