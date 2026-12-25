@@ -106,7 +106,10 @@ for (const type of ['wheel', 'pointerdown', 'keydown']) addEventListener(type, h
 addEventListener('touchstart', () => { touching = true; halt(); }, listen);
 for (const type of ['touchend', 'touchcancel']) addEventListener(type, () => { touching = false; settle(700); }, listen);
 function chrome() {
-  if (root.classList.contains('lab-done')) return;
+  if (root.classList.contains('lab-done')) {
+    root.classList.remove('intro');
+    return;
+  }
   const p = progress();
   const ui = 1 - clamp((p - 0.58) / 0.14);
   const cards = String(1 - clamp((p - 0.88) / 0.1));
