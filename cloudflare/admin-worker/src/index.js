@@ -36,8 +36,8 @@ function isAparatVideoUrl(value) {
   try {
     const url = new URL(String(value || ""));
     if (url.protocol !== "https:" || !(url.hostname === "aparat.com" || url.hostname.endsWith(".aparat.com"))) return false;
-    return /^\/v\/[A-Za-z0-9]+\/?$/.test(url.pathname) ||
-      /^\/video\/video\/embed\/videohash\/[A-Za-z0-9]+\/?$/.test(url.pathname);
+    return /^\/v\/[A-Za-z0-9]+(?:\/.*)?$/.test(url.pathname) ||
+      /^\/video\/video\/embed\/videohash\/[A-Za-z0-9]+(?:\/.*)?$/.test(url.pathname);
   } catch { return false; }
 }
 function allowedOrigin(request, env) {
