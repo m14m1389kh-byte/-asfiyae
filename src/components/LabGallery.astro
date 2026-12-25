@@ -59,16 +59,39 @@ const items = works.length
 <script>
   const root = document.documentElement;
   const start = () => {
-    if (!root.classList.contains('lab-done') && !root.classList.contains('no-webgl')) {
-      void import('../scripts/lab');
+    if (root.classList.contains('lab-done') || root.classList.contains('no-webgl')) return;
+
+    // Keep the large Three.js module and 108-card scene setup out of the
+    // initial loading window. The existing fallback remains visible until
+    // the loading overlay is gone, then the same interactive scene starts idle.
+    const schedule = () => {
+      const load = () => { void import('../scripts/lab'); };
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(load, { timeout: 2500 });
+      } else {
+        window.setTimeout(load, 250);
+      }
+    };
+
+    if (!root.classList.contains('loading')) {
+      schedule();
+      return;
     }
+
+    const observer = new MutationObserver(() => {
+      if (root.classList.contains('loading')) return;
+      observer.disconnect();
+      schedule();
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
   };
-  // اگر WebGL پیش از اولین رندر در دسترس نبود، گالری جایگزین بدون بارگذاری Three.js نمایش داده می‌شود.
+
+  // If WebGL is unavailable, the fallback gallery remains and Three.js is never downloaded.
   if (!root.classList.contains('no-webgl')) {
     if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(start, { timeout: 1000 });
+      window.requestIdleCallback(start, { timeout: 1500 });
     } else {
-      window.setTimeout(start, 0);
+      window.setTimeout(start, 250);
     }
   }
 </script>
