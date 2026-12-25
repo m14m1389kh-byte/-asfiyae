@@ -12,7 +12,8 @@ const builtWorker = readFileSync(builtWorkerPath, 'utf8');
 const layout = readFileSync(layoutPath, 'utf8');
 
 assert.ok(!builtWorker.includes('__ASFIYAE_BUILD_ID__'), 'Build ID placeholder must be replaced');
-assert.match(builtWorker, /asfiyae-static-[a-f0-9]{16}/, 'Cache name must be build-versioned');
+assert.match(builtWorker, /const CACHE_PREFIX = 'asfiyae-static-'/, 'Cache prefix must be stable');
+assert.match(builtWorker, /const BUILD_ID = '[a-f0-9]{16}'/, 'Cache name must include a build-derived version');
 assert.match(worker, /self\.location\.origin/, 'Only same-origin assets may be cached');
 assert.match(worker, /request\.destination/, 'Only browser static-resource requests may be cached');
 assert.match(worker, /VIDEO_PATTERN/, 'Video resources must be excluded');
