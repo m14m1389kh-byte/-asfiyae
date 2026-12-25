@@ -39,10 +39,15 @@ async function inspectPage(path, width) {
   await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 15000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   if (path === '/fa/' || path === '/en/') {
-    await page.waitForFunction(() => {
-      const host = document.querySelector('.team-logo');
-      return host?.classList.contains('ready') || Boolean(host?.dataset.logoMotion?.endsWith('fallback'));
-    }, null, { timeout: 10000 });
+    await page.waitForFunction(() => Boolean(document.querySelector('.team-logo')?.dataset.logoMotion), null, { timeout: 5000 });
+    // Fully initialize WebGL once on a representative mobile viewport; other viewports only
+    // need to verify layout and the explicit no-pointer mode, avoiding repeated software-WebGL builds.
+    if (path === '/fa/' && width === 390) {
+      await page.waitForFunction(() => {
+        const host = document.querySelector('.team-logo');
+        return host?.classList.contains('ready') || Boolean(host?.dataset.logoMotion?.endsWith('fallback'));
+      }, null, { timeout: 45000 });
+    }
   }
 
   const layout = await page.evaluate(() => {
@@ -106,7 +111,8 @@ async function inspectPage(path, width) {
   if (path === '/fa/' || path === '/en/') {
     assert.equal(layout.labDisplay, 'none', path + ' still displays the rotating intro gallery');
     assert.notEqual(layout.logoCanvasDisplay, 'none', path + ' does not render the 3D logo canvas');
-    assert(['float-only', 'float-only-fallback'].includes(layout.logoMotion), path + ' logo must not react to pointer input');
+    assert(['float-only', 'float-only-fallback', 'float-only-pending'].includes(layout.logoMotion), path + ' logo must not react to pointer input');
+    if (layout.logoReady) assert.equal(layout.logoMotion, 'float-only', path + ' 3D model is not in float-only mode');
     if (layout.logoReady) assert.equal(layout.logoImageDisplay, 'none', path + ' still shows the fallback image over the 3D logo');
     else assert.notEqual(layout.logoImageDisplay, 'none', path + ' lost the static fallback image');
     assert.equal(layout.backdropAnimation, 'none', path + ' still animates the pointer-reactive backdrop');

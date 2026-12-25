@@ -27,6 +27,7 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
   const host = document.querySelector<HTMLElement>('[data-logo3d]');
   const root = document.documentElement;
   if (host) {
+    host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-pending' : 'pointer-pending';
     let visible = false;
     let started = false;
     let visibilityWatch: IntersectionObserver;
