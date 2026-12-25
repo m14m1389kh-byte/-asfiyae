@@ -875,3 +875,101 @@ html.mobile-lite body .as:not(.is-open) .as-launch {
   translate: none !important;
   scale: none !important;
 }
+
+/* ---------- Matte glass: retain the existing palette and geometry; remove liquid/gloss effects ---------- */
+:root {
+  --frost: var(--surface);
+  --frost-blur: none;
+  --gloss: none;
+  --rim: 0 0 0 transparent;
+  --liquid: none;
+  --liquid-rim: 0 0 0 transparent;
+}
+:root[data-theme='dark'] {
+  --frost: var(--surface);
+  --gloss: none;
+  --rim: 0 0 0 transparent;
+}
+
+/* Solid matte surfaces in place of translucent, blurred glass. */
+:root body :is(.soc-card, .ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card, .ab-cta, .pf-fav, .pf-tabs button:not([aria-pressed='true']), .btn-ghost, .pf-card) {
+  background-color: var(--surface);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--box-shadow);
+}
+:root body :is(.soc-card, .ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card, .ab-cta, .pf-fav, .pf-tabs button:not([aria-pressed='true']), .btn-ghost, .pf-card) {
+  border-color: var(--border);
+}
+:root body :is(.soc-card, .ab-card, .ab-nums li):hover,
+:root body .pf-fav:hover,
+:root body .pf-card:hover {
+  box-shadow: var(--box-shadow-hover);
+}
+
+/* Header and controls keep their original dimensions, radius and placement. */
+:root body .hdr {
+  background-color: var(--surface);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom-color: var(--border);
+  box-shadow: 0 8px 24px -18px var(--shadow);
+}
+:root body :is(.icon-btn, .search-trigger, .drawer-search, .drawer-link:not([aria-current]), .pf-nav) {
+  background-color: var(--surface);
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root body .btn-ghost,
+:root body .btn-ghost:hover {
+  background: var(--surface);
+  box-shadow: none;
+}
+:root body :is(.btn:not(.btn-ghost), .to-top, .pf-tabs button[aria-pressed='true'], .drawer-link[aria-current], .ftr .ftr-social li > :is(a, button)) {
+  background: var(--grad) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 8px 20px -12px var(--glow);
+  text-shadow: none;
+}
+
+/* Keep the CTA's blue identity without translucent highlights or inset shine. */
+:root body .cta-band {
+  background: linear-gradient(135deg, #1e40af, #2563eb 55%, #0284c7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 12px 28px -18px var(--glow);
+}
+:root body .cta-icon {
+  background: rgb(255 255 255 / .14);
+  box-shadow: none;
+}
+:root body .pf-media::after { background: none; box-shadow: none; }
+:root body .pf-play {
+  background: rgb(2 6 23 / .68);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root body .lab-skip {
+  background: var(--surface);
+  background-image: none;
+  border-color: var(--border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--box-shadow);
+}
+:root body .lab-hint {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root body .as-launch {
+  box-shadow: 0 10px 24px -12px var(--glow);
+}
+dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
