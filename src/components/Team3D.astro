@@ -38,6 +38,15 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
       started = true;
       visibilityWatch.disconnect();
       loadingWatch.disconnect();
+      // Three.js requires WebGL 2. Probe before downloading its large module; unsupported
+      // or restricted devices keep the supplied static logo without console errors.
+      const probe = document.createElement('canvas');
+      const gl = probe.getContext('webgl2', { alpha: true, antialias: true });
+      if (!gl) {
+        host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-fallback' : 'static-fallback';
+        return;
+      }
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
       import('../scripts/logo3d').catch(() => {
         host.dataset.logoMotion = root.classList.contains('mobile-lite') ? 'float-only-fallback' : 'static-fallback';
       });
