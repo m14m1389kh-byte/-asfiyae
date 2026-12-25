@@ -865,9 +865,13 @@ html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); co
 @media (max-width: 360px) {
   .hdr .wrap { padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
 }
-/* Mobile Lite skips the desktop intro; keep the assistant visible after loading even if an intro flag lingers. */
-:root.mobile-lite:not(.loading) body .as:not(.is-open) .as-launch {
+/* Mobile Lite keeps the floating assistant at its intended touch target after the intro is skipped. */
+html.mobile-lite body .as:not(.is-open) .as-launch {
+  width: max(60px, var(--as-size));
+  height: max(60px, var(--as-size));
   opacity: 1;
   visibility: visible;
-  transform: none;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
 }
