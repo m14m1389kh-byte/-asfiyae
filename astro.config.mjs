@@ -15,6 +15,11 @@ const serviceWorkerVersioning = {
       const workerPath = join(outputDir, 'sw.js');
       if (!existsSync(workerPath)) throw new Error('Service worker was not copied to the build output.');
 
+      const workerTemplate = readFileSync(workerPath, 'utf8');
+      if (!workerTemplate.includes('__ASFIYAE_BUILD_ID__')) {
+        throw new Error('Service worker build ID placeholder is missing.');
+      }
+
       const hash = createHash('sha256');
       const visit = currentDir => {
         const entries = readdirSync(currentDir, { withFileTypes: true })
@@ -30,13 +35,11 @@ const serviceWorkerVersioning = {
         }
       };
       visit(outputDir);
+      // Include the worker source too, so cache policy changes also invalidate the previous cache.
+      hash.update(workerTemplate.replaceAll('__ASFIYAE_BUILD_ID__', ''));
 
       const buildId = hash.digest('hex').slice(0, 16);
-      const worker = readFileSync(workerPath, 'utf8');
-      if (!worker.includes('__ASFIYAE_BUILD_ID__')) {
-        throw new Error('Service worker build ID placeholder is missing.');
-      }
-      writeFileSync(workerPath, worker.replaceAll('__ASFIYAE_BUILD_ID__', buildId));
+      writeFileSync(workerPath, workerTemplate.replaceAll('__ASFIYAE_BUILD_ID__', buildId));
     },
   },
 };
