@@ -686,6 +686,7 @@ html.mobile-lite :is(
   .ab-nums li, .pf-card, .cta-band a, .search-cats span
 ):hover {
   transform: none !important;
+  transition: none !important;
   translate: none !important;
   scale: none !important;
   filter: none !important;
