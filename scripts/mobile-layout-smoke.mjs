@@ -190,6 +190,27 @@ async function inspectPage(path, width) {
     await page.locator('.search-trigger').click();
     assert.equal(await page.locator('#search').evaluate((element) => element.open), true, 'mobile search did not open');
     await page.locator('#search [data-close]').click();
+
+    const theme = await page.locator('html').getAttribute('data-theme');
+    await page.locator('[data-theme-toggle]').click();
+    assert.notEqual(await page.locator('html').getAttribute('data-theme'), theme, 'theme toggle did not change theme');
+    await page.locator('[data-theme-toggle]').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), theme, 'theme toggle did not restore theme');
+
+    const favorite = page.locator('.pf-fav').first();
+    await favorite.click();
+    assert.equal(await favorite.getAttribute('aria-pressed'), 'true', 'favorite button did not save the item');
+    await favorite.click();
+    assert.equal(await favorite.getAttribute('aria-pressed'), 'false', 'favorite button did not remove the item');
+
+    await page.locator('.as-launch').click();
+    await page.waitForFunction(() => {
+      const panel = document.querySelector('.as-panel');
+      return panel && !panel.hidden;
+    }, null, { timeout: 15000 });
+    assert.equal(await page.locator('.as-launch').getAttribute('aria-expanded'), 'true', 'assistant did not open');
+    await page.locator('.as-launch').click();
+    await page.waitForFunction(() => document.querySelector('.as-panel')?.hidden, null, { timeout: 5000 });
   }
 
   if (path.endsWith('/works/')) {
@@ -237,13 +258,24 @@ try {
   }
 
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const desktopErrors = [];
+  desktop.on('pageerror', (error) => desktopErrors.push(error.message));
   await desktop.goto(origin + '/fa/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await desktop.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 20000 });
+  await desktop.waitForFunction(() => {
+    const lab = document.querySelector('.lab');
+    return lab?.classList.contains('is-ready') || lab?.classList.contains('no-webgl');
+  }, null, { timeout: 45000 });
   const desktopState = await desktop.evaluate(() => ({
     mobileLite: document.documentElement.classList.contains('mobile-lite'),
     labDisplay: getComputedStyle(document.querySelector('.lab')).display,
+    labReady: document.querySelector('.lab')?.classList.contains('is-ready') ?? false,
+    labFallback: document.querySelector('.lab')?.classList.contains('no-webgl') ?? false,
   }));
   assert.equal(desktopState.mobileLite, false, 'desktop unexpectedly entered mobile-lite mode');
   assert.notEqual(desktopState.labDisplay, 'none', 'desktop rotating intro was hidden');
+  assert(desktopState.labReady || desktopState.labFallback, 'desktop 3D gallery did not initialize or fall back');
+  assert.deepEqual(desktopErrors, [], 'desktop page errors: ' + desktopErrors.join(' | '));
   await desktop.close();
 
   await fs.writeFile(outDir + '/summary.json', JSON.stringify({ mobile: report, desktop: desktopState }, null, 2));
