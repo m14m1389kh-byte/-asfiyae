@@ -71,10 +71,10 @@ const name = lang === 'fa' ? `${site.tagline.fa} ${site.name.fa}` : `${site.name
 
       if ('requestIdleCallback' in window) {
         idleTaskUsesCallback = true;
-        idleTask = window.requestIdleCallback(load, { timeout: 2000 });
+        idleTask = window.requestIdleCallback(load, { timeout: 1000 });
       } else {
         idleTaskUsesCallback = false;
-        idleTask = window.setTimeout(load, 250);
+        idleTask = window.setTimeout(load, 150);
       }
     };
 
