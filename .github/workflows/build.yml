@@ -28,6 +28,8 @@ jobs:
         run: npm ci
       - name: Build static site
         run: npm run build
+      - name: Verify autonomous background and viewport-only motion
+        run: node scripts/viewport-motion-smoke.mjs
       - name: Verify generated service worker and cache policy
         run: node scripts/service-worker-smoke.mjs
       - name: Verify generated SEO metadata and crawl files
