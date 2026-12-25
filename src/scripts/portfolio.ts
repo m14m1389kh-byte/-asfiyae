@@ -84,7 +84,7 @@ function show(i: number) {
   one('.pf-text').textContent = text!;
   frame.className = `pf-frame pf-${shape}`;
   let el: HTMLElement;
-  if (media && video && /\.(mp4|webm|ogv|mov)(\\?.*)?$/i.test(media)) {
+  if (media && video && /\.(mp4|webm|ogv|mov)(\?.*)?$/i.test(media)) {
     el = Object.assign(document.createElement('video'), { src: media, poster: cover, controls: true, playsInline: true, preload: 'metadata' });
   } else if (media && video) {
     const parsed = new URL(media);
