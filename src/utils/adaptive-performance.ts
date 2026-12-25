@@ -89,6 +89,9 @@ export class PerformanceMonitor {
   private sampleTimer = 0;
   private sampleFrame = 0;
   private listener?: (signal: MonitorSignal) => void;
+  private readonly mobileLite = document.documentElement.classList.contains('mobile-lite');
+  private get sampleDuration() { return this.mobileLite ? 300 : 1000; }
+  private get sampleInterval() { return this.mobileLite ? 30000 : 20000; }
 
   private readonly visibilityChanged = () => {
     if (document.hidden) {
@@ -97,7 +100,7 @@ export class PerformanceMonitor {
       this.sampleTimer = 0;
       this.sampleFrame = 0;
     } else {
-      this.scheduleSample(2500);
+      this.scheduleSample(this.mobileLite ? 10000 : 2500);
     }
   };
 
@@ -105,7 +108,7 @@ export class PerformanceMonitor {
     this.listener = listener;
     this.observePerformanceEntries();
     document.addEventListener('visibilitychange', this.visibilityChanged);
-    this.scheduleSample(9000);
+    this.scheduleSample(this.mobileLite ? 15000 : 9000);
   }
 
   stop() {
@@ -154,21 +157,21 @@ export class PerformanceMonitor {
   }
 
   private sampleFps() {
-    if (document.hidden) return this.scheduleSample(20000);
+    if (document.hidden) return this.scheduleSample(this.sampleInterval);
     let frames = 0;
     let startedAt = 0;
     const tick = (now: number) => {
       if (document.hidden) {
         this.sampleFrame = 0;
-        return this.scheduleSample(20000);
+        return this.scheduleSample(this.sampleInterval);
       }
       if (!startedAt) startedAt = now;
       frames += 1;
       const elapsed = now - startedAt;
-      if (elapsed >= 1000) {
+      if (elapsed >= this.sampleDuration) {
         this.listener?.({ type: 'fps', value: frames * 1000 / elapsed });
         this.sampleFrame = 0;
-        this.scheduleSample(20000);
+        this.scheduleSample(this.sampleInterval);
       } else {
         this.sampleFrame = requestAnimationFrame(tick);
       }
