@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: performance-audit-${{ github.ref }}
@@ -168,7 +168,7 @@ jobs:
       - name: Run repeated mobile and desktop homepage audits
         env:
           BASELINE: https://asfiyae.pages.dev
-          OPTIMIZED: https://performance-optimization.asfiyae.pages.dev
+          OPTIMIZED: https://perf-comprehensive-optimizat.asfiyae.pages.dev
         run: |
           mkdir -p lighthouse-results
           CHROME="$(which google-chrome || which chromium || which chromium-browser)"
@@ -190,7 +190,7 @@ jobs:
       - name: Audit secondary routes on mobile and desktop
         env:
           BASELINE: https://asfiyae.pages.dev
-          OPTIMIZED: https://performance-optimization.asfiyae.pages.dev
+          OPTIMIZED: https://perf-comprehensive-optimizat.asfiyae.pages.dev
         run: |
           CHROME="$(which google-chrome || which chromium || which chromium-browser)"
           routes=("fa/works/" "fa/about/" "fa/contact/" "fa/social/" "fa/favorites/" "fa/backstage/" "en/" "en/works/" "en/about/" "en/contact/" "en/social/" "en/favorites/" "en/backstage/")
