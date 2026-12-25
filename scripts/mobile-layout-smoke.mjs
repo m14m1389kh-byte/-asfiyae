@@ -91,6 +91,32 @@ async function inspectPage(path, width) {
         left: element.getBoundingClientRect().left,
         right: element.getBoundingClientRect().right,
       }));
+    const wrapperGutters = [...document.querySelectorAll('main .wrap')]
+      .filter(visible)
+      .map((element) => {
+        const style = getComputedStyle(element);
+        return {
+          start: parseFloat(style.paddingInlineStart),
+          end: parseFloat(style.paddingInlineEnd),
+        };
+      });
+    const team = document.querySelector('main .team');
+    const teamRect = team && visible(team) ? team.getBoundingClientRect() : null;
+    const contactPage = document.querySelector('main .contact-page');
+    const contactStyle = contactPage && visible(contactPage) ? getComputedStyle(contactPage) : null;
+    const contentBoxes = [...document.querySelectorAll(
+      'main .ab-card, main .soc-card, main .contact-card, main .pf-card, main .ab-cta'
+    )].filter(visible).map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right };
+    });
+    const assistantRect = document.querySelector('.as-launch')?.getBoundingClientRect();
+    const assistant = assistantRect ? {
+      width: assistantRect.width,
+      height: assistantRect.height,
+      edgeClearance: Math.min(assistantRect.left, width - assistantRect.right),
+      bottomClearance: window.innerHeight - assistantRect.bottom,
+    } : null;
     return {
       width,
       scrollWidth: root.scrollWidth,
@@ -104,6 +130,14 @@ async function inspectPage(path, width) {
       logoShadowAnimation: logo ? getComputedStyle(logo, '::after').animationName : 'not-present',
       logoShadowDuration: logo ? getComputedStyle(logo, '::after').animationDuration : 'not-present',
       assistantIdleAnimation: getComputedStyle(document.querySelector('.as-launch')).animationName,
+      assistant,
+      wrapperGutters,
+      teamEdges: teamRect ? { left: teamRect.left, right: width - teamRect.right } : null,
+      contactGutters: contactStyle ? {
+        start: parseFloat(contactStyle.paddingInlineStart),
+        end: parseFloat(contactStyle.paddingInlineEnd),
+      } : null,
+      contentBoxes,
       clipped,
       outside,
     };
@@ -113,6 +147,12 @@ async function inspectPage(path, width) {
   assert(layout.scrollWidth <= width + 1, path + ' has horizontal page overflow: ' + JSON.stringify(layout));
   assert.deepEqual(layout.outside, [], path + ' has interactive controls outside viewport: ' + JSON.stringify(layout.outside));
   assert.deepEqual(layout.clipped, [], path + ' has clipped text: ' + JSON.stringify(layout.clipped));
+  assert(layout.wrapperGutters.every((item) => item.start >= 15 && item.end >= 15), path + ' has a main content wrapper closer than 15px to the viewport edge: ' + JSON.stringify(layout.wrapperGutters));
+  assert(!layout.teamEdges || (layout.teamEdges.left >= 15 && layout.teamEdges.right >= 15), path + ' team section lacks safe side margins: ' + JSON.stringify(layout.teamEdges));
+  assert(!layout.contactGutters || (layout.contactGutters.start >= 15 && layout.contactGutters.end >= 15), path + ' contact page lacks safe side padding: ' + JSON.stringify(layout.contactGutters));
+  assert(layout.contentBoxes.every((item) => item.left >= 15 && item.right >= 15), path + ' a content card sits too close to the viewport edge: ' + JSON.stringify(layout.contentBoxes));
+  assert(layout.assistant && layout.assistant.width >= 60 && layout.assistant.height >= 60, path + ' assistant button is too small: ' + JSON.stringify(layout.assistant));
+  assert(layout.assistant.edgeClearance >= 15 && layout.assistant.bottomClearance >= 15, path + ' assistant button violates mobile safe-area spacing: ' + JSON.stringify(layout.assistant));
 
   if (path === '/fa/' || path === '/en/') {
     assert.equal(layout.labDisplay, 'none', path + ' still displays the rotating intro gallery');
