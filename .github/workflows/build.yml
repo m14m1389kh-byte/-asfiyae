@@ -41,6 +41,8 @@ jobs:
       - name: Run mobile Lighthouse performance audit
         run: |
           set -e
+          export CHROME_PATH="$(which google-chrome || which chromium || which chromium-browser)"
+          test -n "$CHROME_PATH"
           mkdir -p artifacts/lighthouse
           npm run preview -- --host 127.0.0.1 > /tmp/asfiyae-preview.log 2>&1 &
           PREVIEW_PID=$!
@@ -61,4 +63,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mobile-layout-review
-          path: artifacts/mobile-layout-review/\n            artifacts/lighthouse/
+          path: |\n            artifacts/mobile-layout-review/\n            artifacts/lighthouse/
