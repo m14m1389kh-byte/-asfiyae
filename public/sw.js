@@ -3,8 +3,8 @@ const BUILD_ID = '__ASFIYAE_BUILD_ID__';
 const CACHE_NAME = CACHE_PREFIX + BUILD_ID;
 const MAX_CACHED_ASSETS = 120;
 
-const STATIC_ASSET_PATTERN = /\\.(?:css|js|mjs|woff2?|ttf|otf|svg|png|webp|avif|jpe?g|gif|ico)$/i;
-const VIDEO_PATTERN = /\\.(?:mp4|m4v|webm|mov|avi|m3u8|mpd|ts|m4s|ogv)$/i;
+const STATIC_ASSET_PATTERN = /\.(?:css|js|mjs|woff2?|ttf|otf|svg|png|webp|avif|jpe?g|gif|ico)$/i;
+const VIDEO_PATTERN = /\.(?:mp4|m4v|webm|mov|avi|m3u8|mpd|ts|m4s|ogv)$/i;
 
 self.addEventListener('install', () => {
   // No precache: installation must not compete with the first page load.
@@ -25,7 +25,7 @@ self.addEventListener('activate', event => {
 async function storeResponse(cache, request, response) {
   if (!response || !response.ok || response.type !== 'basic') return response;
   const cacheControl = response.headers.get('Cache-Control') || '';
-  if (/\\b(?:no-store|private)\\b/i.test(cacheControl)) return response;
+  if (/\b(?:no-store|private)\b/i.test(cacheControl)) return response;
 
   try {
     await cache.put(request, response.clone());
