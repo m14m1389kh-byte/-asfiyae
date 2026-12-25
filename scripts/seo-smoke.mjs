@@ -44,7 +44,7 @@ for (const file of htmlFiles) {
   canonicalOwners.set(canonical, page);
 
   for (const language of ['fa', 'en', 'x-default']) {
-    const pattern = new RegExp('<link\\\\b(?=[^>]*rel="alternate")(?=[^>]*hreflang="' + language + '")', 'i');
+    const pattern = new RegExp('<link\\b(?=[^>]*rel="alternate")(?=[^>]*hreflang="' + language + '")', 'i');
     assert.match(html, pattern, page + ': missing hreflang=' + language);
   }
   assert.match(html, /property=["']og:title["']/i, page + ': missing Open Graph title');
