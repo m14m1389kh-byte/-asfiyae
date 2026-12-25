@@ -126,7 +126,6 @@ export function createNet(canvas: Surface, sharp: Surface, holo: Surface) {
 
   function draw(time: number) {
     const t = still ? 0 : time / 1000;
-    const step = Math.min((time - last) / 16.7, 2) || 1;
     last = time;
     const moving = !still;
     ribbons(t);
