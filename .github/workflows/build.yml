@@ -32,6 +32,8 @@ jobs:
         run: node scripts/service-worker-smoke.mjs
       - name: Verify generated SEO metadata and crawl files
         run: node scripts/seo-smoke.mjs
+      - name: Verify generated internal links
+        run: node scripts/internal-links-smoke.mjs
       - name: Set up Chrome for responsive smoke tests
         uses: browser-actions/setup-chrome@v1
       - name: Install temporary Playwright runner

@@ -89,9 +89,15 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
         const root = document.documentElement;
         if (!root.classList.contains('mobile-lite')) return;
         const prepareImages = () => {
-          document.querySelectorAll('main img[loading="lazy"], main img:not([loading])').forEach((img) => {
-            img.loading = 'eager';
-            img.decoding = 'async';
+          // Promote only images close to the initial viewport. Keeping distant
+          // images lazy avoids turning a long page into a burst of eager downloads.
+          const nearViewport = innerHeight * 1.5;
+          document.querySelectorAll('main img[loading="lazy"]').forEach((img) => {
+            const rect = img.getBoundingClientRect();
+            if (rect.top <= nearViewport && rect.bottom >= -innerHeight * 0.25) {
+              img.loading = 'eager';
+              img.decoding = 'async';
+            }
           });
         };
         if (document.readyState === 'loading') {

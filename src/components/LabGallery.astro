@@ -58,17 +58,25 @@ const items = works.length
 
 <script>
   const root = document.documentElement;
-  const start = () => {
-    if (!root.classList.contains('lab-done') && !root.classList.contains('no-webgl')) {
-      void import('../scripts/lab');
+
+  const schedule = () => {
+    if (root.classList.contains('lab-done') || root.classList.contains('no-webgl')) return;
+    const load = () => {
+      if (!root.classList.contains('lab-done') && !root.classList.contains('no-webgl')) {
+        void import('../scripts/lab');
+      }
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(load, { timeout: 1500 });
+    } else {
+      window.setTimeout(load, 150);
     }
   };
-  // اگر WebGL پیش از اولین رندر در دسترس نبود، گالری جایگزین بدون بارگذاری Three.js نمایش داده می‌شود.
+
+  // Start after the initial network load, not after the intro is skipped:
+  // the gallery controller itself is responsible for completing that intro.
   if (!root.classList.contains('no-webgl')) {
-    if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(start, { timeout: 1000 });
-    } else {
-      window.setTimeout(start, 0);
-    }
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
   }
 </script>

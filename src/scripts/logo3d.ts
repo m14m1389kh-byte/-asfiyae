@@ -122,10 +122,13 @@ function init(host: HTMLElement) {
     renderer.render(scene, camera);
     frame = 0;
     if (visible && !document.hidden) {
+      // The mobile logo only floats vertically; 30 FPS preserves the motion
+      // while avoiding unnecessary high-frequency GPU work on touch devices.
+      const targetFps = mobileFloatOnly ? Math.min(profile.maxFps, 30) : profile.maxFps;
       timer = window.setTimeout(() => {
         timer = 0;
         play();
-      }, 1000 / profile.maxFps);
+      }, 1000 / targetFps);
     }
   };
 
