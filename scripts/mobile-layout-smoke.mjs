@@ -121,6 +121,7 @@ async function inspectPage(path, width) {
       width,
       scrollWidth: root.scrollWidth,
       mobileLite: root.classList.contains('mobile-lite'),
+      introOverlay: root.classList.contains('intro'),
       labDisplay: lab ? getComputedStyle(lab).display : 'not-present',
       logoImageDisplay: logoImage ? getComputedStyle(logoImage).display : 'not-present',
       logoCanvasDisplay: logoCanvas ? getComputedStyle(logoCanvas).display : 'not-present',
@@ -144,6 +145,7 @@ async function inspectPage(path, width) {
   });
 
   assert.equal(layout.mobileLite, true, path + ' did not activate mobile-lite mode');
+  assert.equal(layout.introOverlay, false, path + ' kept the skipped desktop intro overlay active');
   assert(layout.scrollWidth <= width + 1, path + ' has horizontal page overflow: ' + JSON.stringify(layout));
   assert.deepEqual(layout.outside, [], path + ' has interactive controls outside viewport: ' + JSON.stringify(layout.outside));
   assert.deepEqual(layout.clipped, [], path + ' has clipped text: ' + JSON.stringify(layout.clipped));
