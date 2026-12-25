@@ -704,3 +704,119 @@ html.mobile-lite .ftr nav a:hover,
 html.mobile-lite .ftr-grid > div > a:hover,
 html.mobile-lite .ftr-social a:hover { color: var(--muted); }
 html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); color: var(--text); }
+
+
+/* ---------- Mobile Lite: keep content and controls, remove pointer-driven decoration ---------- */
+/* The circular loader remains visible until its progress animation completes, even though the intro is skipped. */
+html.lab-done.mobile-lite .skel-home { display: block !important; }
+html.lab-done.mobile-lite .lab { display: none !important; }
+
+/* Keep the original brand asset; do not allocate or display a WebGL logo on touch-first pages. */
+html.mobile-lite body main .team .team-logo > canvas {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+html.mobile-lite body main .team .team-logo > img { display: block !important; }
+html.mobile-lite .team-logo::after,
+html.mobile-lite .net-glow::before,
+html.mobile-lite .net-glow::after { animation: none !important; }
+html.mobile-lite :is(.ab-card, .ab-nums li, .contact-card, .cta-band) { animation: none !important; }
+html.mobile-lite .as-launch,
+html.mobile-lite .as-launch::before,
+html.mobile-lite .as-launch::after,
+html.mobile-lite .as-launch .as-robot,
+html.mobile-lite .as-launch .as-robot * { animation: none !important; }
+
+/* Do not leave sticky hover states or scale effects after a tap on touch-first layouts. */
+@media (hover: none), (pointer: coarse) {
+  :root body :is(
+    .btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search,
+    .drawer-link, .drawer-sub a, .drawer-sub summary, .pf-tabs button,
+    .pf-fav, .pf-nav, .to-top, .ftr nav a, .ftr-grid > div > a,
+    .ftr-social a, .ftr-social button, .soc-card, .ab-card,
+    .ab-nums li, .pf-card, .cta-band a, .search-cats span
+  ):hover {
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    filter: none !important;
+  }
+  :root body :is(.soc-card, .ab-card, .ab-nums li, .pf-card):hover {
+    box-shadow: var(--box-shadow), var(--rim);
+    border-color: var(--edge);
+  }
+  .pf-open:hover .pf-media, .pf-open:hover img {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .pf-fav:hover:not([aria-pressed='true']) { color: var(--muted); }
+  .btn:hover, .to-top:hover, .cta-band a:hover { filter: none; }
+  .drawer-link:not([aria-current]):hover { background: var(--frost); color: var(--text); }
+  .drawer-sub a:hover, .drawer-sub summary:hover,
+  .ftr nav a:hover, .ftr-grid > div > a:hover,
+  .ftr-social a:hover { color: var(--muted); }
+  .search-cats .pill:hover span { border-color: var(--border); color: var(--text); }
+}
+
+/* Mobile layout safeguards: allow Persian and English labels to wrap without pushing controls off-screen. */
+@media (max-width: 639px) {
+  .team { width: calc(100% - 1rem); }
+  .team-logo { height: clamp(9rem, 28svh, 13rem); }
+  .team-text { min-width: 0; }
+  .team-text p, .team-text li { overflow-wrap: anywhere; }
+  .contact-page { padding-inline: .85rem; }
+  .contact-card { padding: 1rem; }
+  .pf-viewer { width: calc(100vw - .75rem); max-height: calc(100dvh - .75rem); }
+  .pf-stage, .pf-frame { min-width: 0; }
+  .pf-actions { flex-wrap: wrap; }
+  .pf-actions > :is(a, button) { flex: 1 1 8rem; min-width: 0; }
+  .ftr-grid > * { min-width: 0; }
+  .ftr .contacts dd { overflow-wrap: anywhere; }
+  .ab-actions { flex-wrap: wrap; }
+  .ab-actions > * { min-width: 0; }
+}
+@media (max-width: 360px) {
+  .hdr .wrap { padding-inline: .5rem; }
+  .hdr-row { gap: .2rem; }
+  .hdr-brand, .hdr-actions { gap: .1rem; }
+  .logo-img { height: 1.85rem; }
+  .logo-text b { font-size: 1.05rem; }
+  .logo-text small { font-size: .48rem; }
+  .hdr-actions .icon-btn { width: 2.2rem; height: 2.2rem; }
+  .pf-grid { gap: .85rem .55rem; }
+  :root body .pf-card .pf-title { font-size: .74rem; padding-inline-end: 2.4rem; }
+  :root body .pf-card .pf-fav { width: 2.2rem; height: 2.2rem; }
+  .pf-viewer { padding: .55rem; }
+  .pf-stage { grid-template-columns: 1.75rem minmax(0, 1fr) 1.75rem; gap: .25rem; }
+  .pf-nav { width: 1.75rem; height: 1.75rem; }
+}
+
+/* The viewport-based mobile mode also suppresses hover when a narrow desktop window has a mouse. */
+html.mobile-lite :is(
+  .btn:not(.as-launch), .icon-btn, .search-trigger, .drawer-search,
+  .drawer-link, .drawer-sub a, .drawer-sub summary, .pf-tabs button,
+  .pf-fav, .pf-nav, .to-top, .ftr nav a, .ftr-grid > div > a,
+  .ftr-social a, .ftr-social button, .soc-card, .ab-card,
+  .ab-nums li, .pf-card, .cta-band a, .search-cats span
+):hover {
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  filter: none !important;
+}
+html.mobile-lite :is(.soc-card, .ab-card, .ab-nums li, .pf-card):hover {
+  box-shadow: var(--box-shadow), var(--rim);
+  border-color: var(--edge);
+}
+html.mobile-lite .pf-open:hover .pf-media,
+html.mobile-lite .pf-open:hover img { transform: none !important; box-shadow: none !important; }
+html.mobile-lite .pf-fav:hover:not([aria-pressed='true']) { color: var(--muted); }
+html.mobile-lite .drawer-link:not([aria-current]):hover { background: var(--frost); color: var(--text); }
+html.mobile-lite .drawer-sub a:hover,
+html.mobile-lite .drawer-sub summary:hover,
+html.mobile-lite .ftr nav a:hover,
+html.mobile-lite .ftr-grid > div > a:hover,
+html.mobile-lite .ftr-social a:hover { color: var(--muted); }
+html.mobile-lite .search-cats .pill:hover span { border-color: var(--border); color: var(--text); }
