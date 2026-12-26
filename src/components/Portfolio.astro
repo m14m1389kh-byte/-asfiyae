@@ -89,7 +89,28 @@ const Sub = mode === 'home' ? 'h3' : 'h2';
                   <button type="button" class="pf-open" aria-haspopup="dialog">
                     <span class="pf-media">
                       {w.cover
-                        ? <img src={w.cover} alt={w.title} loading="lazy" decoding="async" />
+                        ? <>
+                            <img
+                              src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+                              data-src={w.cover}
+                              alt={w.title}
+                              loading="lazy"
+                              decoding="async"
+                              fetchpriority="low"
+                              width={s.shape === 'horizontal' ? 1920 : 1080}
+                              height={s.shape === 'vertical' ? 1920 : s.shape === 'horizontal' ? 1080 : 1350}
+                            />
+                            <noscript>
+                              <img
+                                src={w.cover}
+                                alt={w.title}
+                                loading="lazy"
+                                decoding="async"
+                                width={s.shape === 'horizontal' ? 1920 : 1080}
+                                height={s.shape === 'vertical' ? 1920 : s.shape === 'horizontal' ? 1080 : 1350}
+                              />
+                            </noscript>
+                          </>
                         : <span class="pf-blank">{t.placeholder}</span>}
                       {w.video && <span class="pf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 5 12 7-12 7Z" /></svg></span>}
                     </span>
