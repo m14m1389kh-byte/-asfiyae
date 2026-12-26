@@ -38,6 +38,21 @@ jobs:
       - name: Syntax-check the Cloudflare Worker and crypto module
         run: node --check cloudflare/admin-worker/src/index.js && node --check cloudflare/admin-worker/src/security-crypto.js
 
+  live-smoke:
+    name: Non-destructive production security smoke test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify production hosting and admin API security
+        run: node scripts/security-live-smoke.mjs
+
   codeql:
     name: CodeQL static analysis
     runs-on: ubuntu-latest
