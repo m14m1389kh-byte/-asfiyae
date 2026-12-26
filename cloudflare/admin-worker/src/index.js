@@ -469,6 +469,7 @@ async function handle(request, env) {
       if (check.ok) sha = (await check.json()).sha;
       else if (check.status !== 404) throw new Error("github_read_" + check.status);
       await writeFile(env, pathName, content, "Upload portfolio image " + slug, sha);
+      await recordSecurityEvent(env, "portfolio_media_uploaded", ip, { path: "media/portfolio/" + slug + "." + extension, bytes: file.size, mime: file.type });
       return json({ path: "media/portfolio/" + slug + "." + extension }, 200, headers);
     }
     if (path === "/api/media" && request.method === "DELETE") {
@@ -483,6 +484,7 @@ async function handle(request, env) {
         body: JSON.stringify({ message: "Delete portfolio image", sha: item.sha, branch: env.GITHUB_BRANCH || "main" })
       });
       if (!del.ok) throw new Error("github_delete_" + del.status);
+      await recordSecurityEvent(env, "portfolio_media_deleted", ip, { path: mediaPath });
       return json({ ok: true }, 200, headers);
     }
     return json({ error: "not_found" }, 404, headers);
