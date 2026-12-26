@@ -674,7 +674,7 @@ async function handle(request, env) {
       const blockGroups = await Promise.all(shardIds.map(shard => env.SECURITY_GUARD.getByName("ip-shard:" + shard).listBlocked()));
       const blocks = blockGroups.flat().map(item => ({ ip: item.ip, reason: item.reason, blockedAt: item.blockedAt, until: item.blockedUntil, permanent: isPermanentBlock(item.blockedUntil) }));
       const attempts = events.filter(event => event.type === "failed_login_attempt").slice(0, 250);
-      return json({ summary: { attempts: attempts.length, uniqueIps: groups.size, blockedIps: blocks.length }, byIp: [...groups.values()].sort((a,b) => Date.parse(b.lastAttemptAt || 0) - Date.parse(a.lastAttemptAt || 0)), attempts, blocks }, 200, headers);
+      return json({ summary: { attempts: events.filter(event => event.type === "failed_login_attempt").length, uniqueIps: groups.size, blockedIps: blocks.length }, byIp: [...groups.values()].sort((a,b) => Date.parse(b.lastAttemptAt || 0) - Date.parse(a.lastAttemptAt || 0)), attempts, blocks }, 200, headers);
     }
     if (path === "/api/security/notifications" && request.method === "GET") {
       if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
