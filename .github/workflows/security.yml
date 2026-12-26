@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: security-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: security-v2-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -53,12 +53,12 @@ jobs:
       - name: Verify production hosting and admin API security
         run: node scripts/security-live-smoke.mjs
       - name: Run OWASP ZAP passive baseline scan
-        if: always()
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
           docker run --rm --user root -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://asfiyae.pages.dev -m 3 -J zap-baseline.json -r zap-baseline.html -I
       - name: Upload passive scan report
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: zap-baseline-report
