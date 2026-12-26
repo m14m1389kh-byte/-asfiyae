@@ -650,7 +650,17 @@ async function handle(request, env) {
           const value = await env.SECURITY_KV.get(item.name);
           try { return value ? JSON.parse(value) : null; } catch { return null; }
         }));
-        for (const item of items) if (item && item.ip && !byIp.has(item.ip)) byIp.set(item.ip, item);
+        for (const item of items) {
+          if (!item || !item.ip) continue;
+          if (item.permanent === true && !item.until) item.until = getBlockUntil(item.blockedAt);
+          item.permanent = isPermanentBlock(item.until);
+          if (!isBlockActive(item.until)) {
+            const stale = page.keys[items.indexOf(item)];
+            if (stale) await env.SECURITY_KV.delete(stale.name);
+            continue;
+          }
+          if (!byIp.has(item.ip)) byIp.set(item.ip, item);
+        }
       } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_READ_FAILED"); }
       return json([...byIp.values()].sort((a,b) => (b.blockedAt || "").localeCompare(a.blockedAt || "")), 200, headers);
     }
