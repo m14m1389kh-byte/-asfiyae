@@ -67,7 +67,7 @@ The Cloudflare Pages host applies the site-wide browser security headers. The le
 Email OTP is the sole admin login method in this change; the TOTP/Authenticator login path has been removed from the Worker and admin UI. On first email-allowlist access, a one-time Durable Object migration clears the legacy TOTP secret and pending enrollment values. Do not enable or deploy this login flow until Gmail OAuth delivery secrets are configured and end-to-end delivery has been tested.
 
 - Set the Worker variable `EMAIL_OTP_ENABLED=true` only after Gmail OAuth is ready.
-- The Worker secret `ADMIN_EMAILS` bootstraps the initial allowlist. It is currently set to the primary administrator address `m14m138kh@gmail.com`.
+- The Worker secret `ADMIN_EMAILS` bootstraps the initial allowlist. It is currently set to the primary administrator address `m14m1389kh@gmail.com`.
 - The first address in the Durable Object allowlist is the primary administrator. Only this email can add or remove other administrator addresses. The primary address itself cannot be removed through the panel.
 - The admin panel Security section provides a dedicated access-management interface showing the primary account and other permitted administrators.
 - Configure these Worker secrets: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, and `GMAIL_SENDER`. The sender must be the Gmail account that authorized the OAuth client.
