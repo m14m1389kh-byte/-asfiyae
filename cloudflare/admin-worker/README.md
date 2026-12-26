@@ -11,7 +11,7 @@ Add these in Cloudflare Dashboard → Workers & Pages → asfiyae-admin-api → 
 - `GITHUB_TOKEN`: a GitHub fine-grained personal access token limited to this repository, with **Contents: Read and write**. Do not grant workflow, administration, or organization permissions.
 - `SESSION_SECRET`: a cryptographically random value of at least 32 bytes (for example, generate 64 hexadecimal characters with a password manager or `openssl rand -hex 32`).
 
-Mark all four as **Secret**, not plain text. Never commit their values or paste them into the admin page.
+Mark every configured credential as **Secret**, not plain text. After the successful migration and a verified MFA login, remove the legacy `ADMIN_PASSWORD` secret unless you intentionally retain it as a recovery path. Never commit their values or paste them into the admin page.
 
 ## Public configuration
 
