@@ -467,6 +467,8 @@ async function handle(request, env) {
           if (failed.blocked) return blockedResponse(headers);
           return json({ error: "email_not_allowed", remainingAttempts: 3 - failed.count }, 403, headers);
         }
+        const sendLimit = await recordFailure(ip, "email-otp-send", env, 15 * 60, 5, "five_email_otp_requests");
+        if (sendLimit.blocked) return blockedResponse(headers);
         const challenge = await issueEmailChallenge(email, env, ip);
         await recordSecurityEvent(env, "admin_email_otp_sent", ip, { emailHash: await digestHex(email) });
         return json({ emailOtpRequired: true, ...challenge }, 200, headers);
@@ -503,6 +505,7 @@ async function handle(request, env) {
       const ipHash = await digestHex(ip);
       await ipGuard(ipHash, env).clearFailures(ipHash, "login");
       await ipGuard(ipHash, env).clearFailures(ipHash, "unauthorized-email");
+      await ipGuard(ipHash, env).clearFailures(ipHash, "email-otp-send");
       await recordSecurityEvent(env, "admin_login_success_email_otp", ip, { emailHash: await digestHex(verified.email) });
       return json({ ok: true, token: await sessionToken(env, ip, verified.email), mfaEnabled: true }, 200, headers);
     } catch (error) {
