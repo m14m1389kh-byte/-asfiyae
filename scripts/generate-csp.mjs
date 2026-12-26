@@ -17,10 +17,11 @@ const hashes = new Set();
 const inlineHandlerPattern = /\son[a-z]+\s*=/i;
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
-  if (inlineHandlerPattern.test(html)) {
+  const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  const markup = html.replace(scriptPattern, "").replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
+  if (inlineHandlerPattern.test(markup)) {
     throw new Error("Inline event handler found in " + path.relative(root, file) + "; use addEventListener instead.");
   }
-  const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
   for (const match of html.matchAll(scriptPattern)) {
     if (/\bsrc\s*=/i.test(match[1])) continue;
     const digest = createHash("sha256").update(match[2], "utf8").digest("base64");
