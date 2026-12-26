@@ -530,7 +530,7 @@ async function handle(request, env) {
       const data = await bounded.json();
       const markdown = typeof data.markdown === "string" ? data.markdown.trim() : "";
       if (!markdown || markdown.length > 300000) return json({ error: "invalid_knowledge_file" }, 400, headers);
-      if (!/\\S/.test(markdown)) return json({ error: "invalid_knowledge_file" }, 400, headers);
+      if (!/\\S/.test(markdown) || !/^##\\s+.{3,}/m.test(markdown)) return json({ error: "invalid_knowledge_file" }, 400, headers);
       await env.SECURITY_KV.put("assistant:knowledge", markdown);
       await env.SECURITY_KV.put("assistant:knowledge:updated", new Date().toISOString());
       await recordSecurityEvent(env, "assistant_knowledge_updated", ip, { characters: markdown.length });
