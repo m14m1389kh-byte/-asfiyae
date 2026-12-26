@@ -510,6 +510,9 @@ async function handle(request, env) {
   const primaryEmail = normalizeEmail(String(env.ADMIN_EMAILS || "").split(",")[0]);
   const admin = { email: storedAdmin.email, primaryEmail, permissions: parsePermissions(storedAdmin.permissions) };
   const permitted = permission => admin.email === primaryEmail || admin.permissions.includes(permission);
+  if (path === "/api/me" && request.method === "GET") {
+    return json({ email: admin.email, primary: admin.email === primaryEmail, permissions: admin.email === primaryEmail ? ALL_PERMISSIONS : admin.permissions }, 200, headers);
+  }
   try {
     if (path === "/api/admins" && request.method === "GET") {
       if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
