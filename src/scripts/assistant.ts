@@ -24,7 +24,7 @@ export function start(host: HTMLElement) {
       const parsed: Item[] = sections.map((section, index) => {
         const lines = section.trim().split(/\r?\n/);
         const question = (lines.shift() || '').trim();
-        const answer = lines.join('\n').trim().slice(0, 6000).replace(/^\s*[-*]\s+/gm, '').replace(/\\*\\*(.*?)\\*\\*/g, '$1').replace(/\\*(.*?)\\*/g, '$1').replace(/\\[(.*?)\\]\\((.*?)\\)/g, '$1');
+        const answer = lines.join('\n').trim().slice(0, 6000).replace(/^\s*[-*]\s+/gm, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').replace(/\[(.*?)\]\((.*?)\)/g, '$1');
         return { id: 'knowledge-' + index, category: 'knowledge', q: { fa: question, en: question }, alt: { fa: [], en: [] }, a: { fa: answer, en: answer } } as Item;
       }).filter(item => item.q.fa.length > 2 && item.a.fa.length > 0);
       if (!parsed.length) return;
