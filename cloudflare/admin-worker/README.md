@@ -7,7 +7,7 @@ The public site remains on GitHub Pages. This Worker is a separate, private API 
 Add these in Cloudflare Dashboard → Workers & Pages → asfiyae-admin-api → Settings → Variables and Secrets:
 
 - `ADMIN_USERNAME`: the administrator login name.
-- `ADMIN_PASSWORD`: a long, unique password (20+ characters).
+- `ADMIN_PASSWORD`: a temporary legacy password used only until the first successful login migrates it to PBKDF2. Keep it secret during migration; after the first successful login, the Worker stores a salted PBKDF2-SHA-256 hash in the `admin-auth` Durable Object and this secret may be removed.\n- `ADMIN_PASSWORD_HASH` (optional): an explicit PBKDF2 hash override in the format `pbkdf2-sha256$310000$<base64url-salt>$<base64url-hash>`. If set, it takes precedence over the stored hash and legacy password.\n- `ADMIN_TOTP_SECRET` (optional): a pre-provisioned Base32 TOTP secret. If absent, the first valid password login guides the administrator through one-time authenticator enrollment.
 - `GITHUB_TOKEN`: a GitHub fine-grained personal access token limited to this repository, with **Contents: Read and write**. Do not grant workflow, administration, or organization permissions.
 - `SESSION_SECRET`: a cryptographically random value of at least 32 bytes (for example, generate 64 hexadecimal characters with a password manager or `openssl rand -hex 32`).
 
@@ -40,14 +40,18 @@ The Worker validates the origin, issues short-lived signed bearer sessions store
 
 ## Admin security hardening
 
-The deployed Worker uses the `SECURITY_KV` binding (namespace: `asfiyae-admin-security`) for persistent security state. The binding is created in the Cloudflare account and must remain attached to the Worker.
+The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin-security`) for audit/session display records and a SQLite-backed `SECURITY_GUARD` Durable Object namespace for atomic counters, permanent blocks, administrator password hashes, and TOTP replay protection.
 
-- Three incorrect username/password attempts from one IP within 24 hours trigger a permanent IP block at the admin API.
-- Repeated requests with invalid bearer sessions (five within 30 days) trigger a permanent IP block.
-- Permanent blocks remain in KV without an expiry and can only be removed by an authenticated administrator.
+- Three incorrect password or TOTP attempts from one IP within a rolling 24-hour window trigger a permanent IP block.
+- Five invalid bearer-session requests from one IP within a rolling 30-day window trigger a permanent IP block.
+- Each IP is coordinated by its own Durable Object; SQLite operations are synchronous within the object, avoiding KV read-modify-write races.
+- Permanent blocks are mirrored to KV for the administrator UI and remain until an authenticated administrator removes them.
 - Authenticated administrators can list blocked IPs at `GET /api/security/blocked` and remove a block with `DELETE /api/security/blocked?ip=...`.
-- Security events are retained in KV for 30 days and exposed to authenticated administrators at `GET /api/security/events`.
-- Sessions expire after eight hours, are bound to the originating IP, and are revoked on logout.
-- The admin UI includes a dedicated security section to list blocked IPs and manually unblock them.
+- Security events are retained in KV for 30 days and exposed at `GET /api/security/events`; console logs contain only a SHA-256 IP fingerprint.
+- Admin passwords are migrated on the first successful legacy-password login to a salted PBKDF2-SHA-256 hash (310,000 iterations). The plaintext secret can then be removed. An explicit `ADMIN_PASSWORD_HASH` secret can override the stored hash for password rotation.
+- TOTP MFA is mandatory. If no TOTP secret is provisioned, the first valid password login starts a 10-minute enrollment flow and displays an authenticator secret and provisioning URI. Enter a fresh six-digit code to activate MFA. Used time steps are rejected to prevent replay.
+- Sessions expire after eight hours absolute or 30 minutes of inactivity, are bound to the originating IP, and are revoked on logout.
+- Authenticated administrators can inspect active sessions and revoke all other sessions from the security section.
+- Request bodies are streamed and bounded before parsing; declared Content-Length is not trusted as the only size check.
 
 This protects the admin API, not the public GitHub Pages site itself. Whole-site IP blocking requires routing the public site through a Cloudflare-proxied custom domain. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
