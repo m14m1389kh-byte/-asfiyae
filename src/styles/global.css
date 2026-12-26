@@ -307,7 +307,7 @@ body {
 @media print { .net-glow, .net-bg, .net-focus { display: none; } }
 
 /* ---------- سایه‌ی پررنگ‌تر باکس‌ها ---------- */
-:root { --box-shadow: 0 4px 16px rgb(15 23 42 / .06), 0 18px 48px -4px rgb(30 58 138 / .13), 0 40px 110px -10px rgb(30 58 138 / .18); --box-shadow-hover: 0 6px 20px rgb(15 23 42 / .07), 0 26px 64px -4px rgb(30 64 175 / .17), 0 56px 130px -12px rgb(30 64 175 / .24); }
+:root { --box-shadow: 0 4px 16px rgb(15 23 42 / .06), 0 18px 48px -4px color-mix(in srgb, var(--primary-hover) 13%, transparent), 0 40px 110px -10px color-mix(in srgb, var(--primary-hover) 18%, transparent); --box-shadow-hover: 0 6px 20px rgb(15 23 42 / .07), 0 26px 64px -4px color-mix(in srgb, var(--primary-hover) 17%, transparent), 0 56px 130px -12px color-mix(in srgb, var(--primary-hover) 24%, transparent); }
 :root[data-theme='dark'] { --box-shadow: 0 4px 16px rgb(0 0 0 / .28), 0 18px 48px -4px rgb(0 0 0 / .45), 0 40px 110px -10px rgb(0 0 0 / .6); --box-shadow-hover: 0 6px 20px rgb(0 0 0 / .3), 0 26px 64px -4px rgb(0 0 0 / .5), 0 56px 130px -12px color-mix(in srgb, var(--primary) 34%, transparent); }
 :root body :is(.soc-card, .ab-card, .ab-nums li, .ab-clients li, .ab-ways div, .contact-card, .ab-cta) { background-color: var(--surface); box-shadow: var(--box-shadow); }
 :root body :is(.pf-media, .pf-fav, .pf-tabs button:not([aria-pressed='true']), .cta-band) { box-shadow: var(--box-shadow); }
