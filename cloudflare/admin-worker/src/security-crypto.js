@@ -1,4 +1,6 @@
-const PASSWORD_ITERATIONS = 600000;
+// Cloudflare Workers WebCrypto caps PBKDF2 iterations at 100,000.
+// Keep this at the runtime maximum and reject hashes above that limit.
+const PASSWORD_ITERATIONS = 100000;
 
 function b64url(bytes) {
   let value = "";
@@ -65,7 +67,7 @@ export async function passwordHash(password, saltBytes = crypto.getRandomValues(
 }
 export async function verifyPasswordHash(password, encoded) {
   const parts = String(encoded || "").split("$");
-  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256" || !/^\d+$/.test(parts[1]) || Number(parts[1]) < 100000 || Number(parts[1]) > 1000000) return false;
+  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256" || !/^\d+$/.test(parts[1]) || Number(parts[1]) < 100000 || Number(parts[1]) > PASSWORD_ITERATIONS) return false;
   try {
     const salt = fromB64(parts[2]);
     const expected = parts[3];
