@@ -49,6 +49,7 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
               }
             }
           }
+          root.dispatchEvent(new Event('asfiyae:themechange'));
         }).catch(() => {});
       })();
     </script>
