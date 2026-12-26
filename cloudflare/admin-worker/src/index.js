@@ -118,7 +118,7 @@ export class SecurityGuard extends DurableObject {
 }
 function ipGuard(ip, env) {
   if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
-  return env.SECURITY_GUARD.getByName("ip-shard:" + String(ip).slice(0, 2));
+  return env.SECURITY_GUARD.getByName("ip-shard:" + String(ip).slice(0, 1));
 }
 function adminGuard(env) {
   if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
@@ -436,14 +436,14 @@ async function handle(request, env) {
   }
   try {
     if (path === "/api/security/blocked" && request.method === "GET") {
-      const shardIds = Array.from({ length: 256 }, (_, index) => index.toString(16).padStart(2, "0"));
+      const shardIds = Array.from({ length: 16 }, (_, index) => index.toString(16));
       const durableLists = await Promise.all(shardIds.map(shard => env.SECURITY_GUARD.getByName("ip-shard:" + shard).listBlocked()));
       const byIp = new Map();
       for (const group of durableLists) for (const item of group) byIp.set(item.ip, { permanent: true, ip: item.ip, reason: item.reason, blockedAt: item.blockedAt });
       try {
         let cursor;
         do {
-          const page = await env.SECURITY_KV.list({ prefix: "blocked:", limit: 1000, cursor });
+          const page = await env.SECURITY_KV.list({ prefix: "blocked:", limit: 20, cursor });
           const items = await Promise.all(page.keys.map(async item => {
             const value = await env.SECURITY_KV.get(item.name);
             try { return value ? JSON.parse(value) : null; } catch { return null; }
