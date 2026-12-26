@@ -74,6 +74,24 @@ async function validSession(request, env) {
   if (!payload) return false;
   return await env.SECURITY_KV.get("session:" + payload.sid) === payload.ipHash;
 }
+async function trackInvalidSession(request, env, ip) {
+  if (!request.headers.has("authorization")) return false;
+  const key = "bad-session:" + await digestHex(ip);
+  let attempts = [];
+  try {
+    const previous = JSON.parse(await env.SECURITY_KV.get(key) || "{}");
+    attempts = Array.isArray(previous.attempts) ? previous.attempts.filter(at => Number.isFinite(at) && Date.now() - at < INVALID_SESSION_WINDOW_SECONDS * 1000) : [];
+  } catch {}
+  attempts.push(Date.now());
+  if (attempts.length >= 5) {
+    const blockedAt = new Date().toISOString();
+    await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "repeated_invalid_sessions", blockedAt }));
+    await recordSecurityEvent(env, "ip_blocked_after_invalid_sessions", ip, { attempts: attempts.length, permanent: true });
+    return true;
+  }
+  await env.SECURITY_KV.put(key, JSON.stringify({ attempts }), { expirationTtl: INVALID_SESSION_WINDOW_SECONDS });
+  return false;
+}
 function isAparatVideoUrl(value) {
   try {
     const url = new URL(String(value || ""));
@@ -183,30 +201,20 @@ async function handle(request, env) {
     await env.SECURITY_KV.delete(attemptKey);
     return json({ ok: true, token: await sessionToken(env, ip) }, 200, headers);
   }
-  if (path === "/api/session" && request.method === "GET") return json({ authenticated: await validSession(request, env) }, 200, headers);
+  if (path === "/api/session" && request.method === "GET") {
+    const authenticated = await validSession(request, env);
+    if (!authenticated && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
+    return json({ authenticated }, 200, headers);
+  }
   if (path === "/api/logout" && request.method === "POST") {
     const payload = await readSession(request, env);
-    if (payload) await env.SECURITY_KV.delete("session:" + payload.sid);
+    const authenticated = payload && await validSession(request, env);
+    if (!authenticated && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
+    if (authenticated) await env.SECURITY_KV.delete("session:" + payload.sid);
     return json({ ok: true }, 200, headers);
   }
   if (!(await validSession(request, env))) {
-    if (request.headers.has("authorization")) {
-      const key = "bad-session:" + await digestHex(ip);
-      let attempts = [];
-      try {
-        const previous = JSON.parse(await env.SECURITY_KV.get(key) || "{}");
-        attempts = Array.isArray(previous.attempts) ? previous.attempts.filter(at => Number.isFinite(at) && Date.now() - at < INVALID_SESSION_WINDOW_SECONDS * 1000) : [];
-      } catch {}
-      attempts.push(Date.now());
-      const count = attempts.length;
-      if (count >= 5) {
-        const blockedAt = new Date().toISOString();
-        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "repeated_invalid_sessions", blockedAt }));
-        await recordSecurityEvent(env, "ip_blocked_after_invalid_sessions", ip, { attempts: count, permanent: true });
-        return blockedResponse(headers);
-      }
-      await env.SECURITY_KV.put(key, JSON.stringify({ attempts }), { expirationTtl: INVALID_SESSION_WINDOW_SECONDS });
-    }
+    if (await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
     return json({ error: "unauthorized" }, 401, headers);
   }
   try {
