@@ -334,11 +334,11 @@ async function validSession(request, env) {
   }
   const now = Date.now();
   if (state.ipHash !== payload.ipHash || state.adminEmail !== payload.adminEmail || now - Number(state.lastSeenAt || 0) > SESSION_IDLE_SECONDS * 1000) {
-    const adminRecord = await adminGuard(env).getAdmin(payload.adminEmail);
-    if (!adminRecord) { await env.SECURITY_KV.delete(key); return false; }
     await env.SECURITY_KV.delete(key);
     return false;
   }
+  const adminRecord = await adminGuard(env).getAdmin(payload.adminEmail);
+  if (!adminRecord) { await env.SECURITY_KV.delete(key); return false; }
   state.lastSeenAt = now;
   const ttl = Math.max(1, payload.exp - Math.floor(now / 1000));
   await env.SECURITY_KV.put(key, JSON.stringify(state), { expirationTtl: ttl });
