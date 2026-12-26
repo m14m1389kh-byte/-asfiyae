@@ -55,6 +55,7 @@ export class SecurityGuard extends DurableObject {
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS failures_ip_kind_time ON failures(ip_hash, kind, attempted_at)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS blocks (ip_hash TEXT PRIMARY KEY, ip TEXT NOT NULL, reason TEXT NOT NULL, blocked_at TEXT NOT NULL)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS admins (email TEXT PRIMARY KEY, password_hash TEXT, permissions TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)");
       const alarm = await this.ctx.storage.getAlarm();
       if (alarm === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
     });
@@ -120,6 +121,25 @@ export class SecurityGuard extends DurableObject {
   async putValue(key, value) {
     this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value);
   }
+  async getAdmin(email) {
+    return this.ctx.storage.sql.exec("SELECT email, password_hash AS passwordHash, permissions, created_at AS createdAt, updated_at AS updatedAt FROM admins WHERE email = ?", email).toArray()[0] || null;
+  }
+  async listAdmins() {
+    return this.ctx.storage.sql.exec("SELECT email, password_hash AS passwordHash, permissions, created_at AS createdAt, updated_at AS updatedAt FROM admins ORDER BY email").toArray();
+  }
+  async putAdmin(email, passwordHashValue, permissions) {
+    const now = new Date().toISOString();
+    this.ctx.storage.sql.exec("INSERT INTO admins(email, password_hash, permissions, created_at, updated_at) VALUES(?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET password_hash = excluded.password_hash, permissions = excluded.permissions, updated_at = excluded.updated_at", email, passwordHashValue, JSON.stringify(permissions), now, now);
+    return this.getAdmin(email);
+  }
+  async setAdminPermissions(email, permissions) {
+    this.ctx.storage.sql.exec("UPDATE admins SET permissions = ?, updated_at = ? WHERE email = ?", JSON.stringify(permissions), new Date().toISOString(), email);
+    return this.getAdmin(email);
+  }
+  async deleteAdmin(email) {
+    this.ctx.storage.sql.exec("DELETE FROM admins WHERE email = ?", email);
+    return true;
+  }
   async consumeTotpStep(step) {
     const row = this.ctx.storage.sql.exec("SELECT value FROM settings WHERE key = 'totp-last-step'").toArray()[0];
     if (row && step <= Number(row.value)) return false;
@@ -175,6 +195,23 @@ async function verifyAdminPassword(password, env, auth) {
   if (!env.ADMIN_PASSWORD || !equal(password, env.ADMIN_PASSWORD)) return false;
   await auth.putValue("password-hash", await passwordHash(password));
   return true;
+}
+const ALL_PERMISSIONS = ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke"];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function normalizeEmail(value) { return String(value || "").trim().toLowerCase(); }
+function validPersonalPassword(value) { return typeof value === "string" && value.length >= 12 && value.length <= 256; }
+function parsePermissions(value) {
+  let list = [];
+  try { list = Array.isArray(value) ? value : JSON.parse(value || "[]"); } catch {}
+  return [...new Set(list.filter(item => ALL_PERMISSIONS.includes(item)))];
+}
+async function ensurePrimaryAdmin(auth, env) {
+  const primary = normalizeEmail(String(env.ADMIN_EMAILS || "").split(",")[0]);
+  if (!EMAIL_RE.test(primary)) throw new Error("primary_admin_email_not_configured");
+  const existing = await auth.getAdmin(primary);
+  if (!existing) await auth.putAdmin(primary, null, ALL_PERMISSIONS);
+  else if (parsePermissions(existing.permissions).length !== ALL_PERMISSIONS.length) await auth.setAdminPermissions(primary, ALL_PERMISSIONS);
+  return primary;
 }
 function totpUri(secret, username) {
   const label = encodeURIComponent("Asfiyae:" + String(username || "admin"));
@@ -248,13 +285,13 @@ async function blockedState(ip, env) {
 function blockedResponse(headers) {
   return json({ error: "ip_blocked", message: "شما به‌دلیل تلاش مشکوک برای ورود به پنل مدیریت، توسط سامانه امنیتی محدود شده‌اید." }, 403, headers);
 }
-async function sessionToken(env, ip) {
+async function sessionToken(env, ip, adminEmail) {
   const sid = crypto.randomUUID();
   const ipHash = await digestHex(ip);
   const now = Date.now();
   const exp = Math.floor(now / 1000) + SESSION_SECONDS;
-  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp, sid, ipHash })));
-  await env.SECURITY_KV.put("session:" + sid, JSON.stringify({ ipHash, createdAt: now, lastSeenAt: now }), { expirationTtl: SESSION_SECONDS });
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp, sid, ipHash, adminEmail, primaryEmail: normalizeEmail(String(env.ADMIN_EMAILS || "").split(",")[0]) })));
+  await env.SECURITY_KV.put("session:" + sid, JSON.stringify({ ipHash, adminEmail, createdAt: now, lastSeenAt: now }), { expirationTtl: SESSION_SECONDS });
   return payload + "." + await sign(payload, env.SESSION_SECRET);
 }
 async function readSession(request, env, allowExpired = false) {
@@ -296,7 +333,9 @@ async function validSession(request, env) {
     return false;
   }
   const now = Date.now();
-  if (state.ipHash !== payload.ipHash || now - Number(state.lastSeenAt || 0) > SESSION_IDLE_SECONDS * 1000) {
+  if (state.ipHash !== payload.ipHash || state.adminEmail !== payload.adminEmail || now - Number(state.lastSeenAt || 0) > SESSION_IDLE_SECONDS * 1000) {
+    const adminRecord = await adminGuard(env).getAdmin(payload.adminEmail);
+    if (!adminRecord) { await env.SECURITY_KV.delete(key); return false; }
     await env.SECURITY_KV.delete(key);
     return false;
   }
@@ -400,27 +439,35 @@ async function handle(request, env) {
     if (!env.ADMIN_USERNAME || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
     let data;
     try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
-    if (!data || typeof data.username !== "string" || typeof data.password !== "string" || data.username.length > 200 || data.password.length > 1024 || (data.otp && String(data.otp).length > 10)) return json({ error: "invalid_request" }, 400, headers);
+    if (!data || typeof data.username !== "string" || typeof data.password !== "string" || data.username.length > 200 || data.password.length > 1024) return json({ error: "invalid_request" }, 400, headers);
     try {
       const auth = adminGuard(env);
-      const passwordOk = equal(data.username, env.ADMIN_USERNAME) && await verifyAdminPassword(data.password, env, auth);
-      if (!passwordOk) {
+      const sharedOk = equal(data.username, env.ADMIN_USERNAME) && await verifyAdminPassword(data.password, env, auth);
+      if (!sharedOk) {
         const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
         if (failed.blocked) return blockedResponse(headers);
         return json({ error: "invalid_credentials", remainingAttempts: 3 - failed.count }, 401, headers);
       }
-      const mfa = await verifyLoginMfa(data, env, auth);
-      if (mfa.setupRequired) return json({ mfaSetupRequired: true, secret: mfa.secret, otpauthUrl: mfa.uri }, 200, headers);
-      if (mfa.required) return json({ error: "mfa_required" }, 428, headers);
-      if (mfa.invalid) {
-        const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
-        if (failed.blocked) return blockedResponse(headers);
-        return json({ error: "mfa_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
+      const primaryEmail = await ensurePrimaryAdmin(auth, env);
+      const email = normalizeEmail(data.email);
+      if (!EMAIL_RE.test(email) || email.length > 254) return json({ error: "email_required" }, 400, headers);
+      const admin = await auth.getAdmin(email);
+      if (!admin) return json({ error: "email_not_allowed" }, 403, headers);
+      if (!admin.passwordHash) {
+        if (!validPersonalPassword(data.newPassword)) return json({ setupRequired: true, email }, 200, headers);
+        await auth.putAdmin(email, await passwordHash(data.newPassword), parsePermissions(admin.permissions));
+        await recordSecurityEvent(env, "admin_personal_password_created", ip, { adminEmail: email });
+      } else {
+        if (typeof data.personalPassword !== "string" || !await verifyPasswordHash(data.personalPassword, admin.passwordHash)) {
+          const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
+          if (failed.blocked) return blockedResponse(headers);
+          return json({ error: "personal_credentials_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
+        }
       }
       const ipHash = await digestHex(ip);
       await ipGuard(ipHash, env).clearFailures(ipHash, "login");
-      await recordSecurityEvent(env, mfa.enrolled ? "admin_mfa_enrolled" : "admin_login_success", ip);
-      return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
+      await recordSecurityEvent(env, "admin_login_success", ip, { adminEmail: email });
+      return json({ ok: true, token: await sessionToken(env, ip, email), adminEmail: email, primary: email === primaryEmail }, 200, headers);
     } catch (error) {
       console.error("ASFIYAE_ADMIN_AUTH_FAILURE", String(error && error.message || "unknown"));
       return json({ error: "security_service_unavailable" }, 503, headers);
@@ -445,8 +492,55 @@ async function handle(request, env) {
     if (!legacySession && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
     return json({ error: "unauthorized" }, 401, headers);
   }
+  const session = await readSession(request, env);
+  const auth = adminGuard(env);
+  const storedAdmin = session && await auth.getAdmin(session.adminEmail);
+  if (!storedAdmin) return json({ error: "unauthorized" }, 401, headers);
+  const primaryEmail = normalizeEmail(String(env.ADMIN_EMAILS || "").split(",")[0]);
+  const admin = { email: storedAdmin.email, primaryEmail, permissions: parsePermissions(storedAdmin.permissions) };
+  const permitted = permission => admin.email === primaryEmail || admin.permissions.includes(permission);
   try {
+    if (path === "/api/admins" && request.method === "GET") {
+      if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
+      const items = await auth.listAdmins();
+      return json({ admins: items.map(item => ({ email: item.email, permissions: item.email === primaryEmail ? ALL_PERMISSIONS : parsePermissions(item.permissions), configured: !!item.passwordHash, primary: item.email === primaryEmail })) }, 200, headers);
+    }
+    if (path === "/api/admins" && request.method === "POST") {
+      if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 8192);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      const data = await bounded.json(), email = normalizeEmail(data.email);
+      if (!EMAIL_RE.test(email) || email.length > 254 || email === primaryEmail) return json({ error: "invalid_email" }, 400, headers);
+      if (await auth.getAdmin(email)) return json({ error: "admin_exists" }, 409, headers);
+      await auth.putAdmin(email, null, parsePermissions(data.permissions));
+      await recordSecurityEvent(env, "admin_allowlisted", ip, { targetEmail: email });
+      return json({ ok: true }, 201, headers);
+    }
+    if (path === "/api/admins" && request.method === "PUT") {
+      if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 8192);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      const data = await bounded.json(), email = normalizeEmail(data.email);
+      if (!email || email === primaryEmail || !(await auth.getAdmin(email))) return json({ error: "invalid_admin" }, 404, headers);
+      await auth.setAdminPermissions(email, parsePermissions(data.permissions));
+      await recordSecurityEvent(env, "admin_permissions_updated", ip, { targetEmail: email });
+      return json({ ok: true }, 200, headers);
+    }
+    if (path === "/api/admins" && request.method === "DELETE") {
+      if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
+      const email = normalizeEmail(url.searchParams.get("email"));
+      if (!email || email === primaryEmail) return json({ error: "primary_admin_protected" }, 400, headers);
+      await auth.deleteAdmin(email);
+      const listed = await env.SECURITY_KV.list({ prefix: "session:", limit: 1000 });
+      for (const item of listed.keys) {
+        const raw = await env.SECURITY_KV.get(item.name);
+        try { if (raw && JSON.parse(raw).adminEmail === email) await env.SECURITY_KV.delete(item.name); } catch {}
+      }
+      await recordSecurityEvent(env, "admin_removed", ip, { targetEmail: email });
+      return json({ ok: true }, 200, headers);
+    }
     if (path === "/api/security/blocked" && request.method === "GET") {
+      if (!permitted("security:read")) return json({ error: "forbidden" }, 403, headers);
       const shardIds = Array.from({ length: 16 }, (_, index) => index.toString(16));
       const durableLists = await Promise.all(shardIds.map(shard => env.SECURITY_GUARD.getByName("ip-shard:" + shard).listBlocked()));
       const byIp = new Map();
@@ -462,6 +556,7 @@ async function handle(request, env) {
       return json([...byIp.values()].sort((a,b) => (b.blockedAt || "").localeCompare(a.blockedAt || "")), 200, headers);
     }
     if (path === "/api/security/blocked" && request.method === "DELETE") {
+      if (!permitted("security:unblock")) return json({ error: "forbidden" }, 403, headers);
       const targetIp = url.searchParams.get("ip") || "";
       if (!targetIp || targetIp.length > 64) return json({ error: "invalid_ip" }, 400, headers);
       const targetHash = await digestHex(targetIp);
@@ -476,6 +571,7 @@ async function handle(request, env) {
       return json({ ok: true }, 200, headers);
     }
     if (path === "/api/sessions" && request.method === "GET") {
+      if (!permitted("sessions:read")) return json({ error: "forbidden" }, 403, headers);
       const current = await readSession(request, env);
       const listed = await env.SECURITY_KV.list({ prefix: "session:", limit: 25 });
       const sessions = await Promise.all(listed.keys.map(async item => {
@@ -490,6 +586,7 @@ async function handle(request, env) {
       return json({ sessions: sessions.filter(Boolean).sort((a,b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0)), more: !listed.list_complete }, 200, headers);
     }
     if (path === "/api/sessions" && request.method === "DELETE") {
+      if (!permitted("sessions:revoke")) return json({ error: "forbidden" }, 403, headers);
       const current = await readSession(request, env);
       const targetId = url.searchParams.get("id");
       let revoked = 0;
@@ -513,6 +610,7 @@ async function handle(request, env) {
       return json({ ok: true, revoked, remaining }, 200, headers);
     }
     if (path === "/api/security/events" && request.method === "GET") {
+      if (!permitted("security:read")) return json({ error: "forbidden" }, 403, headers);
       const listed = await env.SECURITY_KV.list({ prefix: "event:", limit: 30 });
       const items = await Promise.all(listed.keys.map(async item => {
         const value = await env.SECURITY_KV.get(item.name);
@@ -521,6 +619,7 @@ async function handle(request, env) {
       return json(items.filter(Boolean).sort((a,b) => b.at.localeCompare(a.at)), 200, headers);
     }
     if (path === "/api/projects" && request.method === "GET") {
+      if (!permitted("content:read")) return json({ error: "forbidden" }, 403, headers);
       const data = await readProjects(env);
       return json(data.projects, 200, headers);
     }
@@ -532,11 +631,18 @@ async function handle(request, env) {
       const data = await request.json();
       const projects = cleanProjects(data.projects);
       const current = await readProjects(env);
+      const before = new Map(current.projects.map(item => [String(item.slug || item.id), item]));
+      const after = new Map(projects.map(item => [String(item.slug || item.id), item]));
+      const added = [...after.keys()].filter(key => !before.has(key));
+      const removed = [...before.keys()].filter(key => !after.has(key));
+      const changed = [...after.keys()].filter(key => before.has(key) && JSON.stringify(before.get(key)) !== JSON.stringify(after.get(key)));
+      if ((added.length && !permitted("content:create")) || (removed.length && !permitted("content:delete")) || (changed.length && !permitted("content:update"))) return json({ error: "forbidden" }, 403, headers);
       await writeFile(env, "data/projects.json", btoa(unescape(encodeURIComponent(JSON.stringify(projects, null, 2) + "\n"))), "Update portfolio projects from admin", current.sha);
       await recordSecurityEvent(env, "portfolio_projects_updated", ip, { count: projects.length });
       return json({ ok: true, count: projects.length }, 200, headers);
     }
     if (path === "/api/upload" && request.method === "POST") {
+      if (!permitted("media:upload")) return json({ error: "forbidden" }, 403, headers);
       const bounded = await boundedRequest(request, MAX_IMAGE_BYTES + 64 * 1024);
       if (!bounded) return json({ error: "request_too_large" }, 413, headers);
       request = bounded;
@@ -568,6 +674,7 @@ async function handle(request, env) {
       return json({ path: "media/portfolio/" + slug + "." + extension }, 200, headers);
     }
     if (path === "/api/media" && request.method === "DELETE") {
+      if (!permitted("media:delete")) return json({ error: "forbidden" }, 403, headers);
       const mediaPath = url.searchParams.get("path") || "";
       if (!/^media\/portfolio\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(mediaPath)) return json({ error: "invalid_media_path" }, 400, headers);
       const check = await fetch(repoPath(env, "public/" + mediaPath), { headers: githubHeaders(env) });
