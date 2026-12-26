@@ -56,7 +56,7 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          docker run --rm -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://asfiyae.pages.dev -m 3 -J /zap/wrk/zap-baseline.json -I
+          docker run --rm -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://asfiyae.pages.dev -m 3 -J zap-baseline.json -I
       - name: Upload passive scan report
         if: always()
         uses: actions/upload-artifact@v4
