@@ -8,7 +8,7 @@ Add these in Cloudflare Dashboard → Workers & Pages → asfiyae-admin-api → 
 
 - `ADMIN_USERNAME`: the administrator login name.
 - `ADMIN_PASSWORD`: a temporary legacy password used only until the first successful login migrates it to PBKDF2. Keep it secret during migration; after the first successful login, the Worker stores a salted PBKDF2-SHA-256 hash in the `admin-auth` Durable Object and this secret may be removed.
-- `ADMIN_PASSWORD_HASH` (optional): an explicit PBKDF2 hash override in the format `pbkdf2-sha256$310000$<base64url-salt>$<base64url-hash>`. If set, it takes precedence over the stored hash and legacy password.
+- `ADMIN_PASSWORD_HASH` (optional): an explicit PBKDF2 hash override in the format `pbkdf2-sha256$600000$<base64url-salt>$<base64url-hash>`. If set, it takes precedence over the stored hash and legacy password.
 - `ADMIN_TOTP_SECRET` (optional): a pre-provisioned Base32 TOTP secret. If absent, the first valid password login guides the administrator through one-time authenticator enrollment.
 - `GITHUB_TOKEN`: a GitHub fine-grained personal access token limited to this repository, with **Contents: Read and write**. Do not grant workflow, administration, or organization permissions.
 - `SESSION_SECRET`: a cryptographically random value of at least 32 bytes (for example, generate 64 hexadecimal characters with a password manager or `openssl rand -hex 32`).
@@ -52,7 +52,7 @@ The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin
 - Permanent blocks are mirrored to KV for the administrator UI and remain until an authenticated administrator removes them.
 - Authenticated administrators can list blocked IPs at `GET /api/security/blocked` and remove a block with `DELETE /api/security/blocked?ip=...`.
 - Security events are retained in KV for 30 days and exposed at `GET /api/security/events`; console logs contain only a SHA-256 IP fingerprint.
-- Admin passwords are migrated on the first successful legacy-password login to a salted PBKDF2-SHA-256 hash (310,000 iterations). The plaintext secret can then be removed. An explicit `ADMIN_PASSWORD_HASH` secret can override the stored hash for password rotation.
+- Admin passwords are migrated on the first successful legacy-password login to a salted PBKDF2-SHA-256 hash (600,000 iterations). The plaintext secret can then be removed. An explicit `ADMIN_PASSWORD_HASH` secret can override the stored hash for password rotation.
 - TOTP MFA is mandatory. If no TOTP secret is provisioned, the first valid password login starts a 10-minute enrollment flow and displays an authenticator secret and provisioning URI. Enter a fresh six-digit code to activate MFA. Used time steps are rejected to prevent replay.
 - Sessions expire after eight hours absolute or 30 minutes of inactivity, are bound to the originating IP, and are revoked on logout.
 - Authenticated administrators can inspect active sessions, revoke one session, revoke all other sessions, or revoke every session (including the current one).
