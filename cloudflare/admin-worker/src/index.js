@@ -254,6 +254,11 @@ async function readSession(request, env) {
     return payload;
   } catch { return null; }
 }
+async function isLegacySession(request, env) {
+  const payload = await readSession(request, env);
+  if (!payload) return false;
+  return await env.SECURITY_KV.get("session:" + payload.sid) === payload.ipHash;
+}
 async function validSession(request, env) {
   const payload = await readSession(request, env);
   if (!payload) return false;
@@ -399,19 +404,22 @@ async function handle(request, env) {
     }
   }
   if (path === "/api/session" && request.method === "GET") {
+    const legacy = await isLegacySession(request, env);
     const authenticated = await validSession(request, env);
-    if (!authenticated && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
+    if (!authenticated && !legacy && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
     return json({ authenticated }, 200, headers);
   }
   if (path === "/api/logout" && request.method === "POST") {
+    const legacy = await isLegacySession(request, env);
     const payload = await readSession(request, env);
     const authenticated = payload && await validSession(request, env);
-    if (!authenticated && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
+    if (!authenticated && !legacy && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
     if (authenticated) await env.SECURITY_KV.delete("session:" + payload.sid);
     return json({ ok: true }, 200, headers);
   }
+  const legacySession = await isLegacySession(request, env);
   if (!(await validSession(request, env))) {
-    if (await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
+    if (!legacySession && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
     return json({ error: "unauthorized" }, 401, headers);
   }
   try {
