@@ -377,37 +377,41 @@ async function handle(request, env) {
   const origin = allowedOrigin(request, env);
   if (!origin) return json({ error: "origin_not_allowed" }, 403);
   const headers = corsHeaders(origin);
-  if (!env.SECURITY_KV) return json({ error: "security_storage_unavailable" }, 503, headers);
+  if (!env.SECURITY_KV || !env.SECURITY_GUARD) return json({ error: "security_storage_unavailable" }, 503, headers);
   const ip = clientIp(request);
   if (await blockedState(ip, env)) return blockedResponse(headers);
   if (path === "/api/health" && request.method === "GET") return json({ ok: true }, 200, headers);
   if (path === "/api/login" && request.method === "POST") {
-    if (bodyExceedsLimit(request, 8192)) return json({ error: "request_too_large" }, 413, headers);
-    if (!hasJsonContentType(request)) return json({ error: "unsupported_media_type" }, 415, headers);
-    if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
-    const now = Date.now();
-    const attemptKey = "attempts:" + await digestHex(ip);
-    let state = {};
-    try { state = JSON.parse(await env.SECURITY_KV.get(attemptKey) || "{}"); } catch {}
+    const bounded = await boundedRequest(request, 8192);
+    if (!bounded) return json({ error: "request_too_large" }, 413, headers);
+    if (!hasJsonContentType(bounded)) return json({ error: "unsupported_media_type" }, 415, headers);
+    if (!env.ADMIN_USERNAME || (!env.ADMIN_PASSWORD && !env.ADMIN_PASSWORD_HASH) || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
     let data;
-    try { data = await request.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
-    const ok = equal(data.username, env.ADMIN_USERNAME) && equal(data.password, env.ADMIN_PASSWORD);
-    if (!ok) {
-      const attempts = (Array.isArray(state.attempts) ? state.attempts : []).filter(at => Number.isFinite(at) && now - at < LOGIN_WINDOW_SECONDS * 1000);
-      attempts.push(now);
-      const count = attempts.length;
-      if (count >= 3) {
-        const blockedAt = new Date(now).toISOString();
-        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "three_failed_logins", blockedAt }));
-        await env.SECURITY_KV.delete(attemptKey);
-        await recordSecurityEvent(env, "ip_blocked_after_failed_logins", ip, { attempts: count, permanent: true });
-        return blockedResponse(headers);
+    try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+    if (!data || typeof data.username !== "string" || typeof data.password !== "string" || data.username.length > 200 || data.password.length > 1024 || (data.otp && String(data.otp).length > 10)) return json({ error: "invalid_request" }, 400, headers);
+    try {
+      const auth = adminGuard(env);
+      const passwordOk = equal(data.username, env.ADMIN_USERNAME) && await verifyAdminPassword(data.password, env, auth);
+      if (!passwordOk) {
+        const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
+        if (failed.blocked) return blockedResponse(headers);
+        return json({ error: "invalid_credentials", remainingAttempts: 3 - failed.count }, 401, headers);
       }
-      await env.SECURITY_KV.put(attemptKey, JSON.stringify({ attempts, updatedAt: now }), { expirationTtl: LOGIN_WINDOW_SECONDS });
-      return json({ error: "invalid_credentials", remainingAttempts: 3 - count }, 401, headers);
+      const mfa = await verifyLoginMfa(data, env, auth);
+      if (mfa.setupRequired) return json({ mfaSetupRequired: true, secret: mfa.secret, otpauthUrl: mfa.uri }, 200, headers);
+      if (mfa.required) return json({ error: "mfa_required" }, 428, headers);
+      if (mfa.invalid) {
+        const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
+        if (failed.blocked) return blockedResponse(headers);
+        return json({ error: "mfa_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
+      }
+      await ipGuard(await digestHex(ip), env).clearFailures("login");
+      await recordSecurityEvent(env, mfa.enrolled ? "admin_mfa_enrolled" : "admin_login_success", ip);
+      return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
+    } catch (error) {
+      console.error("ASFIYAE_ADMIN_AUTH_FAILURE", String(error && error.message || "unknown"));
+      return json({ error: "security_service_unavailable" }, 503, headers);
     }
-    await env.SECURITY_KV.delete(attemptKey);
-    return json({ ok: true, token: await sessionToken(env, ip) }, 200, headers);
   }
   if (path === "/api/session" && request.method === "GET") {
     const authenticated = await validSession(request, env);
@@ -440,9 +444,36 @@ async function handle(request, env) {
       const key = "blocked:" + await digestHex(targetIp);
       const existing = await env.SECURITY_KV.get(key);
       if (!existing) return json({ error: "ip_not_blocked" }, 404, headers);
+      await ipGuard(await digestHex(targetIp), env).unblock();
       await env.SECURITY_KV.delete(key);
       await recordSecurityEvent(env, "ip_unblocked_by_admin", targetIp, { adminIp: ip });
       return json({ ok: true }, 200, headers);
+    }
+    if (path === "/api/sessions" && request.method === "GET") {
+      const current = await readSession(request, env);
+      const listed = await env.SECURITY_KV.list({ prefix: "session:", limit: 1000 });
+      const sessions = await Promise.all(listed.keys.map(async item => {
+        const raw = await env.SECURITY_KV.get(item.name);
+        if (!raw) return null;
+        try {
+          const state = JSON.parse(raw);
+          if (!state || typeof state !== "object") return null;
+          return { id: item.name.slice(8), createdAt: state.createdAt, lastSeenAt: state.lastSeenAt, current: item.name === "session:" + current?.sid };
+        } catch { return null; }
+      }));
+      return json(sessions.filter(Boolean).sort((a,b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0)), 200, headers);
+    }
+    if (path === "/api/sessions" && request.method === "DELETE") {
+      const current = await readSession(request, env);
+      const listed = await env.SECURITY_KV.list({ prefix: "session:", limit: 1000 });
+      let revoked = 0;
+      for (const item of listed.keys) {
+        if (url.searchParams.get("others") === "true" && item.name === "session:" + current?.sid) continue;
+        await env.SECURITY_KV.delete(item.name);
+        revoked++;
+      }
+      await recordSecurityEvent(env, "admin_sessions_revoked", ip, { revoked });
+      return json({ ok: true, revoked }, 200, headers);
     }
     if (path === "/api/security/events" && request.method === "GET") {
       const listed = await env.SECURITY_KV.list({ prefix: "event:", limit: 30 });
@@ -457,16 +488,17 @@ async function handle(request, env) {
       return json(data.projects, 200, headers);
     }
     if (path === "/api/projects" && request.method === "PUT") {
-      if (bodyExceedsLimit(request, 256 * 1024)) return json({ error: "request_too_large" }, 413, headers);
+      const bounded = await boundedRequest(request, 256 * 1024);\n      if (!bounded) return json({ error: "request_too_large" }, 413, headers);\n      request = bounded;
       if (!hasJsonContentType(request)) return json({ error: "unsupported_media_type" }, 415, headers);
       const data = await request.json();
       const projects = cleanProjects(data.projects);
       const current = await readProjects(env);
       await writeFile(env, "data/projects.json", btoa(unescape(encodeURIComponent(JSON.stringify(projects, null, 2) + "\n"))), "Update portfolio projects from admin", current.sha);
+      await recordSecurityEvent(env, "portfolio_projects_updated", ip, { count: projects.length });
       return json({ ok: true, count: projects.length }, 200, headers);
     }
     if (path === "/api/upload" && request.method === "POST") {
-      if (bodyExceedsLimit(request, MAX_IMAGE_BYTES + 64 * 1024)) return json({ error: "request_too_large" }, 413, headers);
+      const bounded = await boundedRequest(request, MAX_IMAGE_BYTES + 64 * 1024);\n      if (!bounded) return json({ error: "request_too_large" }, 413, headers);\n      request = bounded;
       if (!/^multipart\/form-data(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) return json({ error: "unsupported_media_type" }, 415, headers);
       const form = await request.formData();
       const file = form.get("file");
@@ -514,4 +546,10 @@ async function handle(request, env) {
     return json({ error: status === 400 ? message : "github_operation_failed" }, status, headers);
   }
 }
-export default { async fetch(request, env) { return handle(request, env); } };
+export default { async fetch(request, env) {
+  try { return await handle(request, env); }
+  catch (error) {
+    console.error("ASFIYAE_REQUEST_FAILURE", String(error && error.message || "unknown"));
+    return json({ error: "internal_error" }, 500);
+  }
+} };
