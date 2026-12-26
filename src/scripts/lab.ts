@@ -42,7 +42,7 @@ function openItem(i: number) {
   videoHost.replaceChildren();
   img.hidden = !!item.video && !!item.media;
   img.src = item.image || previews[i]?.toDataURL('image/jpeg', 0.85) || '';
-  img.hidden ||= !img.getAttribute('src');
+  img.hidden = img.hidden || !img.getAttribute('src');
   img.alt = item.title;
   if (item.video && item.media) {
     try {
