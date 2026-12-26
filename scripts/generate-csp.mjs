@@ -35,9 +35,9 @@ const hashSources = [...hashes].sort().join(" ");
 let updatedRules = 0;
 headers = headers.replace(/script-src\s+([^;]+);/g, (_whole, sourceList) => {
   const sources = sourceList.split(/\s+/).filter(source => source && source !== "'unsafe-inline'" && !source.startsWith("'sha256-"));
-  const replacement = ["script-src", ...sources, hashSources, "script-src-attr 'none'"].filter(Boolean).join(" ");
+  const replacement = ["script-src", ...sources, hashSources].filter(Boolean).join(" ");
   updatedRules++;
-  return replacement + ";";
+  return replacement + "; script-src-attr 'none';";
 });
 if (!updatedRules) throw new Error("No script-src directive found in dist/_headers");
 if (headers.includes("script-src 'self' 'unsafe-inline'")) throw new Error("Failed to remove unsafe-inline from script-src");
