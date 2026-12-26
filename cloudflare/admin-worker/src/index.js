@@ -200,7 +200,26 @@ async function verifyAdminPassword(password, env, auth) {
   await auth.putValue("password-hash", await passwordHash(password));
   return true;
 }
-const ALL_PERMISSIONS = ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke"];
+const ALL_PERMISSIONS = ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke","assistant:knowledge","site:theme"];
+const THEME_DEFAULTS = {
+  light: { primary: "#2563eb", primaryHover: "#1d4ed8", primarySoft: "#eff6ff", bg: "#ffffff", surface: "#ffffff", subtle: "#f8fafc", border: "#e5e7eb", text: "#0f172a", muted: "#5b6678" },
+  dark: { primary: "#3b82f6", primaryHover: "#60a5fa", primarySoft: "#0d1b36", bg: "#05070d", surface: "#090d17", subtle: "#0e1422", border: "#1d2638", text: "#f1f5f9", muted: "#9aa6ba" }
+};
+const THEME_FIELDS = ["primary","primaryHover","primarySoft","bg","surface","subtle","border","text","muted"];
+function cleanSiteTheme(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const result = {};
+  for (const mode of ["light","dark"]) {
+    if (!value[mode] || typeof value[mode] !== "object" || Array.isArray(value[mode])) return null;
+    result[mode] = {};
+    for (const field of THEME_FIELDS) {
+      const color = value[mode][field];
+      if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) return null;
+      result[mode][field] = color.toLowerCase();
+    }
+  }
+  return result;
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function normalizeEmail(value) { return String(value || "").trim().toLowerCase(); }
 function validPersonalPassword(value) { return typeof value === "string" && value.length >= 12 && value.length <= 256; }
@@ -448,6 +467,14 @@ async function handle(request, env) {
     const markdown = await env.SECURITY_KV.get("assistant:knowledge");
     return json({ active: !!markdown, markdown: markdown || "", updatedAt: await env.SECURITY_KV.get("assistant:knowledge:updated") }, 200, headers);
   }
+  if (path === "/api/site/theme" && request.method === "GET") {
+    const rawTheme = await env.SECURITY_KV.get("site:theme");
+    let theme = THEME_DEFAULTS;
+    if (rawTheme) {
+      try { theme = cleanSiteTheme(JSON.parse(rawTheme)) || THEME_DEFAULTS; } catch {}
+    }
+    return json({ theme, updatedAt: await env.SECURITY_KV.get("site:theme:updated") }, 200, headers);
+  }
   if (path === "/api/login" && request.method === "POST") {
     const bounded = await boundedRequest(request, 8192);
     if (!bounded) return json({ error: "request_too_large" }, 413, headers);
@@ -524,7 +551,7 @@ async function handle(request, env) {
   }
   try {
     if (path === "/api/assistant/knowledge" && request.method === "POST") {
-      if (!permitted("content:update")) return json({ error: "forbidden" }, 403, headers);
+      if (!permitted("assistant:knowledge")) return json({ error: "forbidden" }, 403, headers);
       const bounded = await boundedRequest(request, 320 * 1024);
       if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
       const data = await bounded.json();
@@ -535,6 +562,20 @@ async function handle(request, env) {
       await env.SECURITY_KV.put("assistant:knowledge:updated", new Date().toISOString());
       await recordSecurityEvent(env, "assistant_knowledge_updated", ip, { characters: markdown.length });
       return json({ ok: true, characters: markdown.length }, 200, headers);
+    }
+    if (path === "/api/site/theme" && request.method === "PUT") {
+      if (!permitted("site:theme")) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 8192);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      let data;
+      try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+      const theme = cleanSiteTheme(data && data.theme);
+      if (!theme) return json({ error: "invalid_site_theme" }, 400, headers);
+      await env.SECURITY_KV.put("site:theme", JSON.stringify(theme));
+      const updatedAt = new Date().toISOString();
+      await env.SECURITY_KV.put("site:theme:updated", updatedAt);
+      await recordSecurityEvent(env, "site_theme_updated", ip, { modes: ["light","dark"] });
+      return json({ ok: true, updatedAt }, 200, headers);
     }
     if (path === "/api/admins" && request.method === "GET") {
       if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
