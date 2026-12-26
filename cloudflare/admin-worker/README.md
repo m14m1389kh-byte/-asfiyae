@@ -48,8 +48,8 @@ The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin
 
 - Three incorrect password or TOTP attempts from one IP within a rolling 24-hour window trigger a permanent IP block.
 - Five invalid bearer-session requests from one IP within a rolling 30-day window trigger a permanent IP block.
-- Each IP maps deterministically to one of 16 Durable Object shards; SQLite operations are synchronous within the shard, avoiding KV read-modify-write races while distributing load.
-- Permanent blocks are mirrored to KV for the administrator UI and remain until an authenticated administrator removes them.
+- Each IP maps deterministically to one of 16 Durable Object shards; SQLite operations are synchronous within the shard, avoiding KV read-modify-write races while distributing load. Daily Durable Object alarms remove expired attempt rows without touching permanent blocks.
+- Permanent blocks are authoritative in Durable Object SQLite and mirrored to KV for compatibility. The admin list queries all 16 shards and merges legacy KV-only blocks; blocks have no expiry and remain until an authenticated administrator removes them.
 - Authenticated administrators can list blocked IPs at `GET /api/security/blocked` and remove a block with `DELETE /api/security/blocked?ip=...`.
 - Security events are retained in KV for 30 days and exposed at `GET /api/security/events`; console logs contain only a SHA-256 IP fingerprint.
 - Admin passwords are migrated on the first successful legacy-password login to a salted PBKDF2-SHA-256 hash (600,000 iterations). The plaintext secret can then be removed. An explicit `ADMIN_PASSWORD_HASH` secret can override the stored hash for password rotation.
@@ -59,4 +59,4 @@ The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin
 - Request bodies are streamed and bounded before parsing; declared Content-Length is not trusted as the only size check.
 - A manual GitHub Actions workflow-dispatch runs non-destructive live checks for Pages security headers, API CORS, authentication boundaries and request-size/content-type enforcement. It does not submit incorrect credentials or risk blocking the operator IP.
 
-This protects the admin API, not the public GitHub Pages site itself. Whole-site IP blocking requires routing the public site through a Cloudflare-proxied custom domain. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
+The Cloudflare Pages host applies the site-wide browser security headers. The legacy GitHub Pages origin remains separately reachable and does not honor the `_headers` file; it should be retired or redirected after the custom-domain cutover. These IP blocks protect the admin API, not public-page viewing. Whole-site IP blocking requires a verified custom domain routed through Cloudflare. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
