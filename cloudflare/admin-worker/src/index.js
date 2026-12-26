@@ -443,6 +443,11 @@ async function handle(request, env) {
   const ip = clientIp(request);
   if (await blockedState(ip, env)) return blockedResponse(headers);
   if (path === "/api/health" && request.method === "GET") return json({ ok: true }, 200, headers);
+  // Published assistant knowledge is read-only to visitors; only an authenticated administrator can replace it.
+  if (path === "/api/assistant/knowledge" && request.method === "GET") {
+    const markdown = await env.SECURITY_KV.get("assistant:knowledge");
+    return json({ active: !!markdown, markdown: markdown || "", updatedAt: await env.SECURITY_KV.get("assistant:knowledge:updated") }, 200, headers);
+  }
   if (path === "/api/login" && request.method === "POST") {
     const bounded = await boundedRequest(request, 8192);
     if (!bounded) return json({ error: "request_too_large" }, 413, headers);
@@ -518,6 +523,19 @@ async function handle(request, env) {
     return json({ email: admin.email, primary: admin.email === primaryEmail, permissions: admin.email === primaryEmail ? ALL_PERMISSIONS : admin.permissions }, 200, headers);
   }
   try {
+    if (path === "/api/assistant/knowledge" && request.method === "POST") {
+      if (!permitted("content:update")) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 320 * 1024);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      const data = await bounded.json();
+      const markdown = typeof data.markdown === "string" ? data.markdown.trim() : "";
+      if (!markdown || markdown.length > 300000) return json({ error: "invalid_knowledge_file" }, 400, headers);
+      if (!/\\S/.test(markdown)) return json({ error: "invalid_knowledge_file" }, 400, headers);
+      await env.SECURITY_KV.put("assistant:knowledge", markdown);
+      await env.SECURITY_KV.put("assistant:knowledge:updated", new Date().toISOString());
+      await recordSecurityEvent(env, "assistant_knowledge_updated", ip, { characters: markdown.length });
+      return json({ ok: true, characters: markdown.length }, 200, headers);
+    }
     if (path === "/api/admins" && request.method === "GET") {
       if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
       const items = await auth.listAdmins();
