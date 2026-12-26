@@ -55,7 +55,18 @@ export class SecurityGuard extends DurableObject {
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS failures_ip_kind_time ON failures(ip_hash, kind, attempted_at)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS blocks (ip_hash TEXT PRIMARY KEY, ip TEXT NOT NULL, reason TEXT NOT NULL, blocked_at TEXT NOT NULL)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+      const alarm = await this.ctx.storage.getAlarm();
+      if (alarm === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
     });
+  }
+  async alarm() {
+    const now = Date.now();
+    this.ctx.storage.sql.exec(
+      "DELETE FROM failures WHERE (kind = 'login' AND attempted_at < ?) OR (kind = 'invalid-session' AND attempted_at < ?)",
+      now - 24 * 60 * 60 * 1000,
+      now - 30 * 24 * 60 * 60 * 1000
+    );
+    await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
   async getBlock(ipHash) {
     return this.ctx.storage.sql.exec("SELECT ip_hash, ip, reason, blocked_at AS blockedAt FROM blocks WHERE ip_hash = ?", ipHash).toArray()[0] || null;
