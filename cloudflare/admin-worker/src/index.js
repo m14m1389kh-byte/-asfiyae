@@ -93,8 +93,7 @@ function cleanProjects(value) {
     const title = { fa: String(p.title?.fa || "").slice(0,160), en: String(p.title?.en || "").slice(0,160) };
     const description = { fa: String(p.description?.fa || "").slice(0,2000), en: String(p.description?.en || "").slice(0,2000) };
     if (!title.fa) throw new Error("title_required");
-    if (p.category === "poster" && !/^media\/portfolio\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover || "")) throw new Error("poster_image_required");
-    if (p.cover && !/^media\/portfolio\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover)) throw new Error("invalid_media_path");
+    if (!p.cover || !/^media\/portfolio\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover)) throw new Error("cover_image_required");
     if (p.category !== "poster" && !isAparatVideoUrl(p.videoUrl)) throw new Error("valid_aparat_url_required");
     const out = { id: slug, slug, category: p.category, title, description };
     if (p.orientation) out.orientation = p.orientation;
@@ -189,7 +188,7 @@ async function handle(request, env) {
     return json({ error: "not_found" }, 404, headers);
   } catch (e) {
     const message = String(e && e.message || "");
-    const status = message === "invalid_projects" || message.startsWith("invalid_") || message === "title_required" || message === "poster_image_required" || message === "valid_aparat_url_required" ? 400 : 502;
+    const status = message === "invalid_projects" || message.startsWith("invalid_") || message === "title_required" || message === "poster_image_required" || message === "cover_image_required" || message === "valid_aparat_url_required" ? 400 : 502;
     return json({ error: status === 400 ? message : "github_operation_failed" }, status, headers);
   }
 }
