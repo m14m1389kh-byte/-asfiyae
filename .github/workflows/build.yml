@@ -47,6 +47,8 @@ jobs:
       - name: Install temporary Playwright runner
         run: npm install --no-save --package-lock=false playwright
       - name: Verify mobile layouts and preserved touch interactions
+        env:
+          BASE_PATH: /asfiyae/
         run: |
           export CHROME_PATH="$(which google-chrome || which chromium || which chromium-browser)"
           test -n "$CHROME_PATH"
