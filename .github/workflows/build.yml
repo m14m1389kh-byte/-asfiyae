@@ -34,7 +34,7 @@ jobs:
         run: npm ci
       - name: Build static site for GitHub Pages
         env:
-          BASE_PATH: /asfiyae/
+          BASE_PATH: /q7n4-vx29-kp/
         run: npm run build
       - name: Verify generated service worker and cache policy
         run: node scripts/service-worker-smoke.mjs
@@ -48,7 +48,7 @@ jobs:
         run: npm install --no-save --package-lock=false playwright
       - name: Verify mobile layouts and preserved touch interactions
         env:
-          BASE_PATH: /asfiyae/
+          BASE_PATH: /q7n4-vx29-kp/
         run: |
           export CHROME_PATH="$(which google-chrome || which chromium || which chromium-browser)"
           test -n "$CHROME_PATH"

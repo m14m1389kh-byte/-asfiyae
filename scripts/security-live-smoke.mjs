@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-const site = (process.env.ASFIYAE_SITE_URL || "https://m14m1389kh-byte.github.io/asfiyae").replace(/\/+$/, "");
+const site = (process.env.ASFIYAE_SITE_URL || "https://m14m1389kh-byte.github.io/q7n4-vx29-kp").replace(/\/+$/, "");
 const siteOrigin = new URL(site).origin;
 const api = (process.env.ASFIYAE_ADMIN_API_URL || "https://asfiyae-admin-api.m14m1389kh.workers.dev").replace(/\/+$/, "");
 async function get(url, options = {}) { return fetch(url, options); }
