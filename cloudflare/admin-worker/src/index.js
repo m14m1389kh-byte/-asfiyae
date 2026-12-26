@@ -241,7 +241,7 @@ async function sessionToken(env, ip) {
   await env.SECURITY_KV.put("session:" + sid, JSON.stringify({ ipHash, createdAt: now, lastSeenAt: now }), { expirationTtl: SESSION_SECONDS });
   return payload + "." + await sign(payload, env.SESSION_SECRET);
 }
-async function readSession(request, env) {
+async function readSession(request, env, allowExpired = false) {
   if (!env.SESSION_SECRET) return null;
   const authorization = request.headers.get("authorization") || "";
   const bearer = authorization.match(/^Bearer ([A-Za-z0-9._-]+)$/);
@@ -250,14 +250,20 @@ async function readSession(request, env) {
   if (token.length !== 2 || !equal(await sign(token[0], env.SESSION_SECRET), token[1])) return null;
   try {
     const payload = JSON.parse(new TextDecoder().decode(fromB64(token[0])));
-    if (!payload.sid || payload.exp <= Math.floor(Date.now()/1000) || payload.ipHash !== await digestHex(clientIp(request))) return null;
+    if (!payload.sid || (!allowExpired && payload.exp <= Math.floor(Date.now()/1000)) || payload.ipHash !== await digestHex(clientIp(request))) return null;
     return payload;
   } catch { return null; }
 }
 async function isLegacySession(request, env) {
-  const payload = await readSession(request, env);
+  const payload = await readSession(request, env, true);
   if (!payload) return false;
-  return await env.SECURITY_KV.get("session:" + payload.sid) === payload.ipHash;
+  const raw = await env.SECURITY_KV.get("session:" + payload.sid);
+  if (raw === payload.ipHash) return true;
+  if (payload.exp <= Math.floor(Date.now() / 1000) || !raw) return payload.exp <= Math.floor(Date.now() / 1000);
+  try {
+    const state = JSON.parse(raw);
+    return Number(state.lastSeenAt || 0) > 0 && Date.now() - Number(state.lastSeenAt) > SESSION_IDLE_SECONDS * 1000;
+  } catch { return false; }
 }
 async function validSession(request, env) {
   const payload = await readSession(request, env);
