@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "perf/**"
+      - "performance/**"
     paths-ignore:
       - docs/performance-audit/**
   workflow_dispatch:
@@ -194,29 +195,39 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - uses: browser-actions/setup-chrome@v1
-      - name: Wait for baseline and optimized Cloudflare Pages deployments
-        env:
-          BASELINE: https://asfiyae.pages.dev
-          OPTIMIZED: https://perf-comprehensive-optimizat.asfiyae.pages.dev
+      # Compare two clean local static builds. The production host is GitHub Pages;
+      # no Cloudflare Pages preview deployment is required for this audit.
+      - name: Checkout main as the performance baseline
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: baseline
+      - name: Build baseline from main
+        working-directory: baseline
         run: |
-          for url in "$BASELINE/fa/" "$OPTIMIZED/fa/"; do
+          npm ci
+          BASE_PATH=/ npm run build
+      - name: Build candidate
+        run: |
+          npm ci
+          BASE_PATH=/ npm run build
+      - name: Serve both static builds locally
+        run: |
+          python3 -m http.server 4173 --directory baseline/dist >/tmp/asfiyae-baseline.log 2>&1 &
+          echo $! >/tmp/asfiyae-baseline.pid
+          python3 -m http.server 4174 --directory dist >/tmp/asfiyae-candidate.log 2>&1 &
+          echo $! >/tmp/asfiyae-candidate.pid
+          for url in http://127.0.0.1:4173/fa/ http://127.0.0.1:4174/fa/; do
             ready=0
-            for attempt in $(seq 1 36); do
-              if curl --silent --show-error --fail --location "$url" --output /tmp/asfiyae-page.html; then
-                if [ "$url" = "$OPTIMIZED/fa/" ] && ! grep -q 'data-page="home"' /tmp/asfiyae-page.html; then
-                  echo "Waiting for the latest optimized build marker: $url"
-                  sleep 10
-                  continue
-                fi
-                echo "Ready: $url"
-                ready=1
-                break
-              fi
-              sleep 10
+            for attempt in $(seq 1 30); do
+              if curl --silent --fail "$url" --output /dev/null; then ready=1; break; fi
+              sleep 2
             done
             if [ "$ready" -ne 1 ]; then
-              echo "Site did not become available with the expected build marker: $url"
+              cat /tmp/asfiyae-baseline.log /tmp/asfiyae-candidate.log
+              echo "Local static build did not become available: $url"
               exit 1
             fi
           done
@@ -224,8 +235,8 @@ jobs:
         run: npm install --global lighthouse
       - name: Run repeated mobile and desktop homepage audits
         env:
-          BASELINE: https://asfiyae.pages.dev
-          OPTIMIZED: https://perf-comprehensive-optimizat.asfiyae.pages.dev
+          BASELINE: http://127.0.0.1:4173
+          OPTIMIZED: http://127.0.0.1:4174
         run: |
           mkdir -p lighthouse-results
           CHROME="$(which google-chrome || which chromium || which chromium-browser)"
