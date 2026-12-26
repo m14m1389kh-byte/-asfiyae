@@ -24,7 +24,7 @@ requireHeader(home, "referrer-policy", /strict-origin-when-cross-origin/i);
 assert.doesNotMatch(header(home, "content-security-policy"), /script-src[^;]*'unsafe-inline'/i, "Inline scripts must be hash-authorized");
 assert.match(header(home, "content-security-policy"), /script-src-attr 'none'/i, "Inline event-handler attributes must be blocked");
 assert.doesNotMatch(header(home, "content-security-policy"), /(?:^|[\s;])https:(?:[\s;]|$)|(?:^|[\s;])wss:(?:[\s;]|$)/, "Public CSP must not use wildcard network schemes");
-assert.notEqual(header(home, "access-control-allow-origin"), "*", "Public Pages must not expose wildcard CORS");
+assert.equal(header(home, "access-control-allow-origin"), site, "Public Pages must restrict CORS to the production origin");
 
 console.log("Public Pages security headers", {
   hsts: header(home, "strict-transport-security"),
