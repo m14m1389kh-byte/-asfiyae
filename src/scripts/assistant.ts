@@ -11,7 +11,30 @@ export function start(host: HTMLElement) {
   const items = data.items as Item[];
   const byId = new Map(items.map((i) => [i.id, i]));
   // هر دو زبان تطبیق داده می‌شوند؛ پاسخ به زبان صفحه است
-  const match = createMatcher(items.map((i) => ({ id: i.id, phrases: [i.q.fa, i.q.en, ...i.alt.fa, ...i.alt.en] })));
+  let knowledgeMode = false;
+  let knowledgeItems: Item[] = [];
+  let match = createMatcher(items.map((i) => ({ id: i.id, phrases: [i.q.fa, i.q.en, ...i.alt.fa, ...i.alt.en] })));
+  const loadKnowledge = async () => {
+    try {
+      const response = await fetch('https://asfiyae-admin-api.m14m1389kh.workers.dev/api/assistant/knowledge', { cache: 'no-store' });
+      if (!response.ok) return;
+      const payload = await response.json() as { active?: boolean; markdown?: string };
+      if (!payload.active || !payload.markdown) return;
+      const sections = payload.markdown.split(/^##\\s+/m).slice(1);
+      const parsed: Item[] = sections.map((section, index) => {
+        const lines = section.trim().split(/\\r?\\n/);
+        const question = (lines.shift() || '').trim();
+        const answer = lines.join('\\n').trim().replace(/^\\s*[-*]\\s+/gm, '').replace(/\\*\\*(.*?)\\*\\*/g, '$1').replace(/\\*(.*?)\\*/g, '$1').replace(/\\[(.*?)\\]\\((.*?)\\)/g, '$1');
+        return { id: 'knowledge-' + index, category: 'knowledge', q: { fa: question, en: question }, alt: { fa: [], en: [] }, a: { fa: answer, en: answer } } as Item;
+      }).filter(item => item.q.fa.length > 2 && item.a.fa.length > 0);
+      if (!parsed.length) return;
+      knowledgeItems = parsed;
+      knowledgeMode = true;
+      match = createMatcher(parsed.map(item => ({ id: item.id, phrases: [item.q.fa, ...item.alt.fa] })));
+    } catch {
+      // If the knowledge endpoint is temporarily unavailable, retain the bundled assistant.
+    }
+  };
   const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
   const $ = <T extends Element>(s: string) => host.querySelector<T>(s)!;
@@ -86,6 +109,17 @@ export function start(host: HTMLElement) {
 
   function answer(text: string, known?: Item) {
     const found = known ? ({ type: 'answer', id: known.id } as const) : match(text);
+    if (knowledgeMode) {
+      if (found.type === 'answer') {
+        const item = knowledgeItems.find((entry) => entry.id === found.id);
+        return item ? reply(item.a[lang] || item.a.fa) : reply(lang === 'fa' ? 'پاسخ این پرسش در دانش بارگذاری‌شده پیدا نشد.' : 'I could not find this answer in the uploaded knowledge.');
+      }
+      if (found.type === 'suggest') {
+        const suggestions = found.ids.map((id) => knowledgeItems.find((entry) => entry.id === id)).filter((item): item is Item => !!item);
+        return reply(lang === 'fa' ? 'منظورتان کدام‌یک از این موارد است؟' : 'Which of these topics do you mean?', undefined, questions(suggestions));
+      }
+      return reply(lang === 'fa' ? 'برای این پرسش در فایل دانش بارگذاری‌شده پاسخ مرتبطی پیدا نکردم.' : 'I could not find a relevant answer in the uploaded knowledge.');
+    }
     if (found.type === 'answer') {
       const item = byId.get(found.id)!;
       return reply(item.a[lang], item.link);
@@ -176,7 +210,9 @@ export function start(host: HTMLElement) {
   // اولین پیام: خوشامد و معرفی ربات، و پس از آن موضوع‌ها
   const top = el('span', '');
   log.append(top);
-  queue = respond(top, 1100, () => reply(data.texts.welcome[lang], undefined, categories())).then(() => top.remove());
+  queue = loadKnowledge().then(() => respond(top, 650, () => knowledgeMode
+    ? reply(lang === 'fa' ? 'سلام. پرسش خود را درباره اطلاعات ثبت‌شده بپرسید.' : 'Hello. Ask a question about the published information.')
+    : reply(data.texts.welcome[lang], undefined, categories()))).then(() => top.remove());
   // پنجره پس از رسیدن شیوه‌نامه‌اش باز می‌شود
   const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: styles });
   css.onload = css.onerror = () => {
