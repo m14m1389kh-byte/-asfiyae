@@ -93,8 +93,8 @@ function cleanProjects(value) {
     const title = { fa: String(p.title?.fa || "").slice(0,160), en: String(p.title?.en || "").slice(0,160) };
     const description = { fa: String(p.description?.fa || "").slice(0,2000), en: String(p.description?.en || "").slice(0,2000) };
     if (!title.fa) throw new Error("title_required");
-    if (p.category === "poster" && !/^media\\/portfolio\\/[a-z0-9-]+\\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover || "")) throw new Error("poster_image_required");
-    if (p.cover && !/^media\\/portfolio\\/[a-z0-9-]+\\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover)) throw new Error("invalid_media_path");
+    if (p.category === "poster" && !/^media\/portfolio\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover || "")) throw new Error("poster_image_required");
+    if (p.cover && !/^media\/portfolio\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover)) throw new Error("invalid_media_path");
     if (p.category !== "poster" && !isAparatVideoUrl(p.videoUrl)) throw new Error("valid_aparat_url_required");
     const out = { id: slug, slug, category: p.category, title, description };
     if (p.orientation) out.orientation = p.orientation;
@@ -174,7 +174,7 @@ async function handle(request, env) {
     }
     if (path === "/api/media" && request.method === "DELETE") {
       const mediaPath = url.searchParams.get("path") || "";
-      if (!/^media\\/portfolio\\/[a-z0-9-]+\\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(mediaPath)) return json({ error: "invalid_media_path" }, 400, headers);
+      if (!/^media\/portfolio\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(mediaPath)) return json({ error: "invalid_media_path" }, 400, headers);
       const check = await fetch(repoPath(env, "public/" + mediaPath), { headers: githubHeaders(env) });
       if (check.status === 404) return json({ ok: true }, 200, headers);
       if (!check.ok) throw new Error("github_read_" + check.status);
