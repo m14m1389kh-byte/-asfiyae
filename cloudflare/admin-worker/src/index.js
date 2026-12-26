@@ -485,7 +485,9 @@ async function handle(request, env) {
       return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
     } catch (error) {
       console.error("ASFIYAE_ADMIN_AUTH_FAILURE", String(error && error.message || "unknown"));
-      return json({ error: "security_service_unavailable" }, 503, headers);
+      const reason = String(error && error.message || "");
+      const safeError = ["email_delivery_not_configured", "gmail_oauth_refresh_failed", "gmail_send_failed"].includes(reason) ? reason : "security_service_unavailable";
+      return json({ error: safeError }, 503, headers);
     }
   }
   if (path === "/api/login/verify-email" && request.method === "POST") {
