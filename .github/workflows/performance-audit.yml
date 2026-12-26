@@ -313,7 +313,7 @@ jobs:
                 return v == null ? null : id.includes('layout-shift') ? Number(v.toFixed(3)) : Math.round(v);
               };
               const resources = r.audits?.['resource-summary']?.details?.items ?? [];
-              const resourceBytes = type => resources.filter(x => x.resourceType === type).reduce((n,x)=>n+(x.transferSize||0),0);
+              const resourceBytes = type => resources.filter(x => (x.resourceType || '').toLowerCase() === type.toLowerCase()).reduce((n,x)=>n+(x.transferSize||0),0);
               rows.push({
                 file, performance:score('performance'), accessibility:score('accessibility'),
                 bestPractices:score('best-practices'), seo:score('seo'),
@@ -321,7 +321,8 @@ jobs:
                 TBT:metric('total-blocking-time'), CLS:metric('cumulative-layout-shift'),
                 speedIndex:metric('speed-index'), INP:metric('interaction-to-next-paint'),
                 totalBytes:metric('total-byte-weight'), javascriptBytes:resourceBytes('Script'),
-                cssBytes:resourceBytes('Stylesheet'), mainThreadMs:metric('mainthread-work-breakdown')
+                cssBytes:resourceBytes('Stylesheet'), imageBytes:resourceBytes('Image'),
+                mainThreadMs:metric('mainthread-work-breakdown')
               });
             } catch {}
           }
@@ -338,6 +339,10 @@ jobs:
               ['performance','accessibility','bestPractices','seo','FCP','LCP','TBT','CLS','speedIndex','INP','totalBytes','javascriptBytes','cssBytes','mainThreadMs']
                 .map(k=>[k,median(group.map(x=>x[k]))])
             );
+          }
+          const mobile = homepage['optimized-mobile'];
+          if (mobile && typeof mobile.imageBytes === 'number' && mobile.imageBytes > 100000) {
+            throw new Error('Initial mobile image transfer exceeded 100 KB; below-the-fold portfolio images may be loading too early.');
           }
           const summary={homepageMedian:homepage,routeAudits:rows.filter(x=>!/-[123]\.json$/.test(x.file)),runs:rows};
           console.log(JSON.stringify(summary,null,2));
