@@ -17,7 +17,7 @@ test("TOTP matches RFC 6238 SHA-1 test vector and accepts a valid time step", as
 
 test("PBKDF2 hash verifies only the original password", async () => {
   const encoded = await passwordHash("correct horse battery staple");
-  assert.match(encoded, /^pbkdf2-sha256\$310000\$/);
+  assert.match(encoded, /^pbkdf2-sha256\$600000\$/);
   assert.equal(await verifyPasswordHash("correct horse battery staple", encoded), true);
   assert.equal(await verifyPasswordHash("wrong password", encoded), false);
   assert.equal(await verifyPasswordHash("correct horse battery staple", encoded + "tampered"), false);
