@@ -36,7 +36,7 @@ jobs:
       - name: Run cryptographic security regression tests
         run: npm run test:security
       - name: Syntax-check the Cloudflare Worker and crypto module
-        run: node --check cloudflare/admin-worker/src/index.js && node --check cloudflare/admin-worker/src/security-crypto.js && node --check scripts/security-live-smoke.mjs
+        run: node --check cloudflare/admin-worker/src/index.js && node --check cloudflare/admin-worker/src/security-crypto.js && node --check scripts/security-live-smoke.mjs && node --check scripts/generate-csp.mjs
 
   live-smoke:
     name: Non-destructive production security smoke test
