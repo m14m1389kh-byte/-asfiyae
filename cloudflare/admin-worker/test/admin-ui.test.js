@@ -101,6 +101,7 @@ test("admin security cards, nested portfolio navigation and contextual stats are
   assert.match(adminHtml, /class="permission-group"/);
   assert.match(adminHtml, /id="portfolioSubnav"/);
   assert.match(adminHtml, /data-portfolio-toggle/);
+  assert.match(adminHtml, /portfolioToggle\.onclick=\(\)=>\{setView\("projects"\)/);
   assert.match(adminHtml, /id="statsPanel" class="stats"/);
   assert.match(adminHtml, /view!=="projects"/);
   assert.doesNotMatch(adminHtml, /msg\(\$\("appMessage"\),"هشدار امنیتی:/, "normal login events must not be shown as security warnings");
