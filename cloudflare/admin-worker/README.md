@@ -55,7 +55,8 @@ The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin
 - Admin passwords are migrated on the first successful legacy-password login to a salted PBKDF2-SHA-256 hash (310,000 iterations). The plaintext secret can then be removed. An explicit `ADMIN_PASSWORD_HASH` secret can override the stored hash for password rotation.
 - TOTP MFA is mandatory. If no TOTP secret is provisioned, the first valid password login starts a 10-minute enrollment flow and displays an authenticator secret and provisioning URI. Enter a fresh six-digit code to activate MFA. Used time steps are rejected to prevent replay.
 - Sessions expire after eight hours absolute or 30 minutes of inactivity, are bound to the originating IP, and are revoked on logout.
-- Authenticated administrators can inspect active sessions and revoke all other sessions from the security section.
+- Authenticated administrators can inspect active sessions, revoke one session, revoke all other sessions, or revoke every session (including the current one).
 - Request bodies are streamed and bounded before parsing; declared Content-Length is not trusted as the only size check.
+- A manual GitHub Actions workflow-dispatch runs non-destructive live checks for Pages security headers, API CORS, authentication boundaries and request-size/content-type enforcement. It does not submit incorrect credentials or risk blocking the operator IP.
 
 This protects the admin API, not the public GitHub Pages site itself. Whole-site IP blocking requires routing the public site through a Cloudflare-proxied custom domain. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
