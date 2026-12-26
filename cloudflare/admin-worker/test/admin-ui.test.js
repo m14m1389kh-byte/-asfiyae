@@ -96,7 +96,7 @@ test("public theme updates repaint the 3D logo and its shadow", () => {
 
 
 test("admin security cards, nested portfolio navigation and contextual stats are consistent", () => {
-  assert.match(adminHtml, /class="admin-card-grid"/);
+  assert.match(adminHtml, /\$\("adminList"\)\.className="admin-card-grid"/);
   assert.match(adminHtml, /function openAdminModal\(item\)/);
   assert.match(adminHtml, /class="permission-group"/);
   assert.match(adminHtml, /id="portfolioSubnav"/);
