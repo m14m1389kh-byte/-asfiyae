@@ -441,16 +441,12 @@ async function handle(request, env) {
       const byIp = new Map();
       for (const group of durableLists) for (const item of group) byIp.set(item.ip, { permanent: true, ip: item.ip, reason: item.reason, blockedAt: item.blockedAt });
       try {
-        let cursor;
-        do {
-          const page = await env.SECURITY_KV.list({ prefix: "blocked:", limit: 20, cursor });
-          const items = await Promise.all(page.keys.map(async item => {
-            const value = await env.SECURITY_KV.get(item.name);
-            try { return value ? JSON.parse(value) : null; } catch { return null; }
-          }));
-          for (const item of items) if (item && item.ip && !byIp.has(item.ip)) byIp.set(item.ip, item);
-          cursor = page.list_complete ? undefined : page.cursor;
-        } while (cursor);
+        const page = await env.SECURITY_KV.list({ prefix: "blocked:", limit: 20 });
+        const items = await Promise.all(page.keys.map(async item => {
+          const value = await env.SECURITY_KV.get(item.name);
+          try { return value ? JSON.parse(value) : null; } catch { return null; }
+        }));
+        for (const item of items) if (item && item.ip && !byIp.has(item.ip)) byIp.set(item.ip, item);
       } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_READ_FAILED"); }
       return json([...byIp.values()].sort((a,b) => (b.blockedAt || "").localeCompare(a.blockedAt || "")), 200, headers);
     }
