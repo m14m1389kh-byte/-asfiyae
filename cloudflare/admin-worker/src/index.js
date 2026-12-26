@@ -136,6 +136,10 @@ export class SecurityGuard extends DurableObject {
     this.ctx.storage.sql.exec("UPDATE admins SET permissions = ?, updated_at = ? WHERE email = ?", JSON.stringify(permissions), new Date().toISOString(), email);
     return this.getAdmin(email);
   }
+  async setInitialAdminPassword(email, passwordHashValue) {
+    this.ctx.storage.sql.exec("UPDATE admins SET password_hash = ?, updated_at = ? WHERE email = ? AND password_hash IS NULL", passwordHashValue, new Date().toISOString(), email);
+    return this.ctx.storage.sql.exec("SELECT changes() AS changed").one().changed === 1;
+  }
   async deleteAdmin(email) {
     this.ctx.storage.sql.exec("DELETE FROM admins WHERE email = ?", email);
     return true;
@@ -455,7 +459,9 @@ async function handle(request, env) {
       if (!admin) return json({ error: "email_not_allowed" }, 403, headers);
       if (!admin.passwordHash) {
         if (!validPersonalPassword(data.newPassword)) return json({ setupRequired: true, email }, 200, headers);
-        await auth.putAdmin(email, await passwordHash(data.newPassword), parsePermissions(admin.permissions));
+        const initialHash = await passwordHash(data.newPassword);
+        const passwordWasSet = await auth.setInitialAdminPassword(email, initialHash);
+        if (!passwordWasSet) return json({ personalPasswordRequired: true }, 200, headers);
         await recordSecurityEvent(env, "admin_personal_password_created", ip, { adminEmail: email });
       } else {
         if (typeof data.personalPassword !== "string") return json({ personalPasswordRequired: true }, 200, headers);
