@@ -20,17 +20,17 @@ export function start(host: HTMLElement) {
       if (!response.ok) return;
       const payload = await response.json() as { active?: boolean; markdown?: string };
       if (!payload.active || !payload.markdown) return;
-      const sections = payload.markdown.split(/^##\\s+/m).slice(1);
+      const sections = payload.markdown.split(/^##\\s+/m).slice(1, 251);
       const parsed: Item[] = sections.map((section, index) => {
         const lines = section.trim().split(/\\r?\\n/);
         const question = (lines.shift() || '').trim();
-        const answer = lines.join('\\n').trim().replace(/^\\s*[-*]\\s+/gm, '').replace(/\\*\\*(.*?)\\*\\*/g, '$1').replace(/\\*(.*?)\\*/g, '$1').replace(/\\[(.*?)\\]\\((.*?)\\)/g, '$1');
+        const answer = lines.join('\\n').trim().slice(0, 6000).replace(/^\\s*[-*]\\s+/gm, '').replace(/\\*\\*(.*?)\\*\\*/g, '$1').replace(/\\*(.*?)\\*/g, '$1').replace(/\\[(.*?)\\]\\((.*?)\\)/g, '$1');
         return { id: 'knowledge-' + index, category: 'knowledge', q: { fa: question, en: question }, alt: { fa: [], en: [] }, a: { fa: answer, en: answer } } as Item;
       }).filter(item => item.q.fa.length > 2 && item.a.fa.length > 0);
       if (!parsed.length) return;
       knowledgeItems = parsed;
       knowledgeMode = true;
-      match = createMatcher(parsed.map(item => ({ id: item.id, phrases: [item.q.fa, ...item.alt.fa] })));
+      match = createMatcher(parsed.map(item => ({ id: item.id, phrases: [item.q.fa, item.a.fa.slice(0, 1500), ...item.alt.fa] })));
     } catch {
       // If the knowledge endpoint is temporarily unavailable, retain the bundled assistant.
     }
