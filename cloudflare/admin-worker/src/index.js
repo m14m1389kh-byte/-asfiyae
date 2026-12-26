@@ -199,6 +199,9 @@ async function migrateLegacyAttempts(ip, env) {
 async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
   const ipHash = await digestHex(ip);
   const result = await ipGuard(ipHash, env).recordFailure(ipHash, ip, kind, Date.now(), windowSeconds * 1000, threshold, reason);
+  try {
+    await recordSecurityEvent(env, "failed_login_attempt", ip, { kind, attempts: result.count, threshold, blocked: result.blocked, reason });
+  } catch (error) { console.error("ASFIYAE_FAILED_ATTEMPT_AUDIT_WRITE_FAILED", ipHash); }
   if (result.blocked) {
     const blockedAt = result.blockedAt || new Date().toISOString();
     const until = result.blockedUntil || getBlockUntil(blockedAt);
@@ -308,6 +311,21 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
   const event = { type, ip, at, ...extra };
   await env.SECURITY_KV.put(key, JSON.stringify(event), { expirationTtl: SECURITY_EVENT_SECONDS });
   console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify({ type, ipHash: await digestHex(ip), at, ...extra }));
+}
+async function listSecurityAuditEvents(env) {
+  const events = [];
+  let cursor;
+  for (let pageNumber = 0; pageNumber < 10; pageNumber++) {
+    const page = await env.SECURITY_KV.list({ prefix: "event:", limit: 1000, ...(cursor ? { cursor } : {}) });
+    const values = await Promise.all(page.keys.map(async key => {
+      const raw = await env.SECURITY_KV.get(key.name);
+      try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+    }));
+    for (const event of values) if (event && event.at && (event.type === "failed_login_attempt" || String(event.type).startsWith("ip_blocked_"))) events.push(event);
+    if (page.list_complete || !page.cursor) break;
+    cursor = page.cursor;
+  }
+  return events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 async function blockedState(ip, env) {
   await migrateLegacyAttempts(ip, env);
@@ -637,6 +655,37 @@ async function handle(request, env) {
       }
       await recordSecurityEvent(env, "admin_removed", ip, { targetEmail: email });
       return json({ ok: true }, 200, headers);
+    }
+    if (path === "/api/security/attempts" && request.method === "GET") {
+      if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
+      const events = await listSecurityAuditEvents(env);
+      const groups = new Map();
+      for (const event of events) {
+        if (event.type !== "failed_login_attempt" || !event.ip) continue;
+        const row = groups.get(event.ip) || { ip: event.ip, total: 0, login: 0, invalidSession: 0, blocked: false, lastAttemptAt: null };
+        row.total++;
+        if (event.kind === "login") row.login++;
+        if (event.kind === "invalid-session") row.invalidSession++;
+        row.blocked = row.blocked || event.blocked === true;
+        if (!row.lastAttemptAt || Date.parse(event.at) > Date.parse(row.lastAttemptAt)) row.lastAttemptAt = event.at;
+        groups.set(event.ip, row);
+      }
+      const shardIds = Array.from({ length: 16 }, (_, index) => index.toString(16));
+      const blockGroups = await Promise.all(shardIds.map(shard => env.SECURITY_GUARD.getByName("ip-shard:" + shard).listBlocked()));
+      const blocks = blockGroups.flat().map(item => ({ ip: item.ip, reason: item.reason, blockedAt: item.blockedAt, until: item.blockedUntil, permanent: isPermanentBlock(item.blockedUntil) }));
+      const attempts = events.filter(event => event.type === "failed_login_attempt").slice(0, 250);
+      return json({ summary: { attempts: events.filter(event => event.type === "failed_login_attempt").length, uniqueIps: groups.size, blockedIps: blocks.length }, byIp: [...groups.values()].sort((a,b) => Date.parse(b.lastAttemptAt || 0) - Date.parse(a.lastAttemptAt || 0)), attempts, blocks }, 200, headers);
+    }
+    if (path === "/api/security/notifications" && request.method === "GET") {
+      if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
+      const guard = adminGuard(env);
+      const previous = Number(await guard.getValue("security-notifications-last-seen") || 0);
+      const events = await listSecurityAuditEvents(env);
+      const fresh = events.filter(event => Date.parse(event.at) > previous);
+      const failedAttempts = fresh.filter(event => event.type === "failed_login_attempt");
+      const newlyBlocked = [...new Set(fresh.filter(event => String(event.type).startsWith("ip_blocked_")).map(event => event.ip).filter(Boolean))];
+      await guard.putValue("security-notifications-last-seen", String(Date.now()));
+      return json({ failedAttempts: failedAttempts.length, blockedIps: newlyBlocked, attemptsByIp: Object.entries(failedAttempts.reduce((acc,event) => { acc[event.ip] = (acc[event.ip] || 0) + 1; return acc; }, {})).map(([ip,count]) => ({ ip, count })) }, 200, headers);
     }
     if (path === "/api/security/blocked" && request.method === "GET") {
       if (!permitted("security:read")) return json({ error: "forbidden" }, 403, headers);
