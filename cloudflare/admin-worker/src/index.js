@@ -26,7 +26,7 @@ function bodyExceedsLimit(request, maxBytes) {
   return !Number.isSafeInteger(size) || size < 0 || size > maxBytes;
 }
 function hasJsonContentType(request) {
-  return /^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") || "");
+  return /^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "");
 }
 function b64url(bytes) {
   let s = "";
@@ -279,7 +279,7 @@ async function handle(request, env) {
     }
     if (path === "/api/upload" && request.method === "POST") {
       if (bodyExceedsLimit(request, MAX_IMAGE_BYTES + 64 * 1024)) return json({ error: "request_too_large" }, 413, headers);
-      if (!/^multipart\\/form-data(?:\\s*;|$)/i.test(request.headers.get("content-type") || "")) return json({ error: "unsupported_media_type" }, 415, headers);
+      if (!/^multipart\/form-data(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) return json({ error: "unsupported_media_type" }, 415, headers);
       const form = await request.formData();
       const file = form.get("file");
       const slug = String(form.get("slug") || "").toLowerCase();
