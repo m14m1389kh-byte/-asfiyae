@@ -406,7 +406,7 @@ async function issueEmailChallenge(email, env, ip) {
   return { challengeId, maskedEmail: masked };
 }
 async function verifyEmailChallenge(challengeId, code, env, ip) {
-  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\\d{6}$/.test(code)) return { invalid: true };
+  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) return { invalid: true };
   const key = "email-otp:" + challengeId;
   const raw = await env.SECURITY_KV.get(key);
   if (!raw) return { expired: true };
