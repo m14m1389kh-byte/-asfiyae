@@ -56,7 +56,7 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
-          docker run --rm --user root -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://m14m1389kh-byte.github.io/asfiyae/ -m 3 -J zap-baseline.json -r zap-baseline.html -I
+          docker run --rm --user root -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://m14m1389kh-byte.github.io/q7n4-vx29-kp/ -m 3 -J zap-baseline.json -r zap-baseline.html -I
       - name: Upload passive scan report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
