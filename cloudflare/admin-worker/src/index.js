@@ -207,7 +207,11 @@ function validPersonalPassword(value) { return typeof value === "string" && valu
 function parsePermissions(value) {
   let list = [];
   try { list = Array.isArray(value) ? value : JSON.parse(value || "[]"); } catch {}
-  return [...new Set(list.filter(item => ALL_PERMISSIONS.includes(item)))];
+  const permissions = new Set(list.filter(item => ALL_PERMISSIONS.includes(item)));
+  if (["content:create","content:update","content:delete"].some(item => permissions.has(item))) permissions.add("content:read");
+  if (permissions.has("security:unblock")) permissions.add("security:read");
+  if (permissions.has("sessions:revoke")) permissions.add("sessions:read");
+  return [...permissions];
 }
 async function ensurePrimaryAdmin(auth, env) {
   const primary = normalizeEmail(String(env.ADMIN_EMAILS || "").split(",")[0]);
