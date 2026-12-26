@@ -456,6 +456,7 @@ async function handle(request, env) {
         return json({ error: "invalid_credentials", remainingAttempts: 3 - failed.count }, 401, headers);
       }
       const primaryEmail = await ensurePrimaryAdmin(auth, env);
+      if (typeof data.email !== "string" || !data.email.trim()) return json({ emailRequired: true }, 200, headers);
       const email = normalizeEmail(data.email);
       if (!EMAIL_RE.test(email) || email.length > 254) return json({ error: "email_required" }, 400, headers);
       const admin = await auth.getAdmin(email);
