@@ -3,16 +3,16 @@
 @font-face { font-family: 'Peyda'; src: url('../assets/fonts/peyda-bold.woff2') format('woff2'); font-weight: 600 700; font-display: swap; }
 @font-face { font-family: 'Peyda'; src: url('../assets/fonts/peyda-black.woff2') format('woff2'); font-weight: 800 900; font-display: swap; }
 :root {
-  --primary: #2563eb; --primary-hover: #1d4ed8; --primary-soft: #eff6ff;
-  --bg: #fff; --surface: #fff; --subtle: #f8fafc; --border: #e5e7eb;
-  --text: #0f172a; --muted: #5b6678; --shadow: 0 18px 45px -12px rgb(15 23 42 / .2);
+  --primary: var(--asfiyae-light-primary, #2563eb); --primary-hover: var(--asfiyae-light-primaryHover, #1d4ed8); --primary-soft: var(--asfiyae-light-primarySoft, #eff6ff);
+  --bg: var(--asfiyae-light-bg, #fff); --surface: var(--asfiyae-light-surface, #fff); --subtle: var(--asfiyae-light-subtle, #f8fafc); --border: var(--asfiyae-light-border, #e5e7eb);
+  --text: var(--asfiyae-light-text, #0f172a); --muted: var(--asfiyae-light-muted, #5b6678); --shadow: 0 18px 45px -12px rgb(15 23 42 / .2);
   --top: 3.5rem; --header: var(--top);
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --primary: #3b82f6; --primary-hover: #60a5fa; --primary-soft: #0d1b36;
-  --bg: #05070d; --surface: #090d17; --subtle: #0e1422; --border: #1d2638;
-  --text: #f1f5f9; --muted: #9aa6ba; --shadow: 0 18px 45px -12px rgb(0 0 0 / .8);
+  --primary: var(--asfiyae-dark-primary, #3b82f6); --primary-hover: var(--asfiyae-dark-primaryHover, #60a5fa); --primary-soft: var(--asfiyae-dark-primarySoft, #0d1b36);
+  --bg: var(--asfiyae-dark-bg, #05070d); --surface: var(--asfiyae-dark-surface, #090d17); --subtle: var(--asfiyae-dark-subtle, #0e1422); --border: var(--asfiyae-dark-border, #1d2638);
+  --text: var(--asfiyae-dark-text, #f1f5f9); --muted: var(--asfiyae-dark-muted, #9aa6ba); --shadow: 0 18px 45px -12px rgb(0 0 0 / .8);
   color-scheme: dark;
 }
 
