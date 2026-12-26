@@ -3,8 +3,8 @@ const COOKIE = "asfiyae_admin";
 const SESSION_SECONDS = 8 * 60 * 60;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
-const LOGIN_WINDOW_SECONDS = 15 * 60;
-const IP_BLOCK_SECONDS = 24 * 60 * 60;
+const LOGIN_WINDOW_SECONDS = 24 * 60 * 60;
+const INVALID_SESSION_WINDOW_SECONDS = 30 * 24 * 60 * 60;
 const SECURITY_EVENT_SECONDS = 30 * 24 * 60 * 60;
 
 function json(data, status, headers) {
@@ -42,7 +42,8 @@ async function blockedState(ip, env) {
   if (!raw) return null;
   let state;
   try { state = JSON.parse(raw); } catch { await env.SECURITY_KV.delete(key); return null; }
-  if (!state.until || state.until <= Date.now()) { await env.SECURITY_KV.delete(key); return null; }
+  if (state.permanent === true) return state;
+  if (state.until && state.until <= Date.now()) { await env.SECURITY_KV.delete(key); return null; }
   return state;
 }
 function blockedResponse(headers) {
@@ -168,10 +169,10 @@ async function handle(request, env) {
     if (!ok) {
       const count = (Number(state.count) || 0) + 1;
       if (count >= 3) {
-        const until = now + IP_BLOCK_SECONDS * 1000;
-        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ until, reason: "three_failed_logins" }), { expirationTtl: IP_BLOCK_SECONDS });
+        const blockedAt = new Date(now).toISOString();
+        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "three_failed_logins", blockedAt }));
         await env.SECURITY_KV.delete(attemptKey);
-        await recordSecurityEvent(env, "ip_blocked_after_failed_logins", ip, { attempts: count, until: new Date(until).toISOString() });
+        await recordSecurityEvent(env, "ip_blocked_after_failed_logins", ip, { attempts: count, permanent: true });
         return blockedResponse(headers);
       }
       await env.SECURITY_KV.put(attemptKey, JSON.stringify({ count, updatedAt: now }), { expirationTtl: LOGIN_WINDOW_SECONDS });
@@ -193,16 +194,34 @@ async function handle(request, env) {
       try { count = Number(JSON.parse(await env.SECURITY_KV.get(key) || "{}").count) || 0; } catch {}
       count++;
       if (count >= 5) {
-        const until = Date.now() + IP_BLOCK_SECONDS * 1000;
-        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ until, reason: "repeated_invalid_sessions" }), { expirationTtl: IP_BLOCK_SECONDS });
-        await recordSecurityEvent(env, "ip_blocked_after_invalid_sessions", ip, { attempts: count, until: new Date(until).toISOString() });
+        const blockedAt = new Date().toISOString();
+        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "repeated_invalid_sessions", blockedAt }));
+        await recordSecurityEvent(env, "ip_blocked_after_invalid_sessions", ip, { attempts: count, permanent: true });
         return blockedResponse(headers);
       }
-      await env.SECURITY_KV.put(key, JSON.stringify({ count }), { expirationTtl: LOGIN_WINDOW_SECONDS });
+      await env.SECURITY_KV.put(key, JSON.stringify({ count }), { expirationTtl: INVALID_SESSION_WINDOW_SECONDS });
     }
     return json({ error: "unauthorized" }, 401, headers);
   }
   try {
+    if (path === "/api/security/blocked" && request.method === "GET") {
+      const listed = await env.SECURITY_KV.list({ prefix: "blocked:", limit: 1000 });
+      const items = await Promise.all(listed.keys.map(async item => {
+        const value = await env.SECURITY_KV.get(item.name);
+        try { return value ? JSON.parse(value) : null; } catch { return null; }
+      }));
+      return json(items.filter(item => item && item.ip).sort((a,b) => (b.blockedAt || "").localeCompare(a.blockedAt || "")), 200, headers);
+    }
+    if (path === "/api/security/blocked" && request.method === "DELETE") {
+      const targetIp = url.searchParams.get("ip") || "";
+      if (!targetIp || targetIp.length > 64) return json({ error: "invalid_ip" }, 400, headers);
+      const key = "blocked:" + await digestHex(targetIp);
+      const existing = await env.SECURITY_KV.get(key);
+      if (!existing) return json({ error: "ip_not_blocked" }, 404, headers);
+      await env.SECURITY_KV.delete(key);
+      await recordSecurityEvent(env, "ip_unblocked_by_admin", targetIp, { adminIp: ip });
+      return json({ ok: true }, 200, headers);
+    }
     if (path === "/api/security/events" && request.method === "GET") {
       const listed = await env.SECURITY_KV.list({ prefix: "event:", limit: 30 });
       const items = await Promise.all(listed.keys.map(async item => {
