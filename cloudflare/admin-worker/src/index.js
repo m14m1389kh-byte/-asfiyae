@@ -89,7 +89,7 @@ export class SecurityGuard extends DurableObject {
     this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES(?, '1')", marker);
     const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind).one().count;
     if (count >= threshold) {
-      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, reason, blocked_at) VALUES(?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET reason = excluded.reason, blocked_at = excluded.blocked_at", ipHash, reason, new Date(now).toISOString());
+      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, ip, reason, blocked_at) VALUES(?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET ip = excluded.ip, reason = excluded.reason, blocked_at = excluded.blocked_at", ipHash, ip, reason, new Date(now).toISOString());
       return { imported: true, blocked: true, count, blockedAt: new Date(now).toISOString() };
     }
     return { imported: true, blocked: false, count };
