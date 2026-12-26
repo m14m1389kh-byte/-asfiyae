@@ -7,7 +7,9 @@ The public site remains on GitHub Pages. This Worker is a separate, private API 
 Add these in Cloudflare Dashboard → Workers & Pages → asfiyae-admin-api → Settings → Variables and Secrets:
 
 - `ADMIN_USERNAME`: the administrator login name.
-- `ADMIN_PASSWORD`: a temporary legacy password used only until the first successful login migrates it to PBKDF2. Keep it secret during migration; after the first successful login, the Worker stores a salted PBKDF2-SHA-256 hash in the `admin-auth` Durable Object and this secret may be removed.\n- `ADMIN_PASSWORD_HASH` (optional): an explicit PBKDF2 hash override in the format `pbkdf2-sha256$310000$<base64url-salt>$<base64url-hash>`. If set, it takes precedence over the stored hash and legacy password.\n- `ADMIN_TOTP_SECRET` (optional): a pre-provisioned Base32 TOTP secret. If absent, the first valid password login guides the administrator through one-time authenticator enrollment.
+- `ADMIN_PASSWORD`: a temporary legacy password used only until the first successful login migrates it to PBKDF2. Keep it secret during migration; after the first successful login, the Worker stores a salted PBKDF2-SHA-256 hash in the `admin-auth` Durable Object and this secret may be removed.
+- `ADMIN_PASSWORD_HASH` (optional): an explicit PBKDF2 hash override in the format `pbkdf2-sha256$310000$<base64url-salt>$<base64url-hash>`. If set, it takes precedence over the stored hash and legacy password.
+- `ADMIN_TOTP_SECRET` (optional): a pre-provisioned Base32 TOTP secret. If absent, the first valid password login guides the administrator through one-time authenticator enrollment.
 - `GITHUB_TOKEN`: a GitHub fine-grained personal access token limited to this repository, with **Contents: Read and write**. Do not grant workflow, administration, or organization permissions.
 - `SESSION_SECRET`: a cryptographically random value of at least 32 bytes (for example, generate 64 hexadecimal characters with a password manager or `openssl rand -hex 32`).
 
@@ -16,13 +18,15 @@ Mark every configured credential as **Secret**, not plain text. After the succes
 ## Public configuration
 
 The Worker has these non-secret bindings:
+- `SECURITY_KV`: KV namespace `asfiyae-admin-security` for audit events, session records and the blocked-IP display index.
+- `SECURITY_GUARD`: SQLite-backed Durable Object namespace bound to the exported `SecurityGuard` class. Worker metadata must declare `exports.SecurityGuard = { type: "durable-object", storage: "sqlite" }` and a `durable_object_namespace` binding named `SECURITY_GUARD`.
 
 - `GITHUB_OWNER=m14m1389kh-byte`
 - `GITHUB_REPO=asfiyae`
 - `GITHUB_BRANCH=main`
-- `ALLOWED_ORIGINS=https://m14m1389kh-byte.github.io`
+- `ALLOWED_ORIGINS=https://m14m1389kh-byte.github.io,https://asfiyae.pages.dev`
 
-When a custom domain is connected to GitHub Pages, add its exact origin (for example `https://example.com`) to `ALLOWED_ORIGINS` in the Worker settings. Keep the GitHub Pages origin if it should continue to work.
+The Cloudflare Pages project is connected to this repository and uses the root path. Keep both origins while both hosts remain active. Add a custom domain's exact HTTPS origin after that domain has been verified and connected.
 
 ## GitHub Pages
 
