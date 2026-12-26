@@ -25,7 +25,7 @@ function json(data, status, headers) {
 }
 async function boundedRequest(request, maxBytes) {
   const rawLength = request.headers.get("content-length");
-  if (rawLength !== null && (!/^\\d+$/.test(rawLength) || Number(rawLength) > maxBytes)) return null;
+  if (rawLength !== null && (!/^\d+$/.test(rawLength) || Number(rawLength) > maxBytes)) return null;
   if (!request.body) return request;
   const reader = request.body.getReader();
   const chunks = [];
@@ -114,7 +114,8 @@ function base32Encode(bytes) {
   let bits = 0, value = 0, output = "";
   for (const byte of bytes) {
     value = (value << 8) | byte; bits += 8;
-    while (bits >= 5) { output += alphabet[(value >>> (bits - 5)) & 31]; bits -= 5; }
+    while (bits >= 5) { bits -= 5; output += alphabet[(value >>> bits) & 31]; }
+    value &= (1 << bits) - 1;
   }
   if (bits) output += alphabet[(value << (5 - bits)) & 31];
   return output;
@@ -123,11 +124,12 @@ function base32Decode(input) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = 0, value = 0;
   const output = [];
-  for (const char of input.toUpperCase().replace(/=+$/g, "").replace(/\\s/g, "")) {
+  for (const char of input.toUpperCase().replace(/=+$/g, "").replace(/\s/g, "")) {
     const index = alphabet.indexOf(char);
     if (index < 0) throw new Error("invalid_totp_secret");
     value = (value << 5) | index; bits += 5;
-    if (bits >= 8) { output.push((value >>> (bits - 8)) & 255); bits -= 8; }
+    if (bits >= 8) { bits -= 8; output.push((value >>> bits) & 255); }
+    value &= (1 << bits) - 1;
   }
   return new Uint8Array(output);
 }
@@ -142,7 +144,7 @@ async function totpAt(secret, step) {
   return String(binary % 1000000).padStart(6, "0");
 }
 async function verifyTotp(secret, code, now = Date.now()) {
-  if (!/^\\d{6}$/.test(String(code || ""))) return null;
+  if (!/^\d{6}$/.test(String(code || ""))) return null;
   const current = Math.floor(now / 30000);
   for (const step of [current - 1, current, current + 1]) {
     if (step >= 0 && equal(await totpAt(secret, step), String(code))) return step;
@@ -198,8 +200,6 @@ async function verifyLoginMfa(data, env, auth) {
   if (step === null || !(await auth.consumeTotpStep(step))) return { invalid: true };
   return { ok: true };
 }
-async function boundedRequestUnused() { return false; }
-
 function hasJsonContentType(request) {
   return /^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "");
 }
@@ -488,7 +488,9 @@ async function handle(request, env) {
       return json(data.projects, 200, headers);
     }
     if (path === "/api/projects" && request.method === "PUT") {
-      const bounded = await boundedRequest(request, 256 * 1024);\n      if (!bounded) return json({ error: "request_too_large" }, 413, headers);\n      request = bounded;
+      const bounded = await boundedRequest(request, 256 * 1024);
+      if (!bounded) return json({ error: "request_too_large" }, 413, headers);
+      request = bounded;
       if (!hasJsonContentType(request)) return json({ error: "unsupported_media_type" }, 415, headers);
       const data = await request.json();
       const projects = cleanProjects(data.projects);
@@ -498,7 +500,9 @@ async function handle(request, env) {
       return json({ ok: true, count: projects.length }, 200, headers);
     }
     if (path === "/api/upload" && request.method === "POST") {
-      const bounded = await boundedRequest(request, MAX_IMAGE_BYTES + 64 * 1024);\n      if (!bounded) return json({ error: "request_too_large" }, 413, headers);\n      request = bounded;
+      const bounded = await boundedRequest(request, MAX_IMAGE_BYTES + 64 * 1024);
+      if (!bounded) return json({ error: "request_too_large" }, 413, headers);
+      request = bounded;
       if (!/^multipart\/form-data(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) return json({ error: "unsupported_media_type" }, 415, headers);
       const form = await request.formData();
       const file = form.get("file");
