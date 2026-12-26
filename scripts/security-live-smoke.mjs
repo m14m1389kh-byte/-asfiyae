@@ -49,8 +49,10 @@ assert.equal(health.status, 200, "Admin API health endpoint should accept the Gi
 console.log("Admin API security headers", { hsts: header(health, "strict-transport-security"), csp: header(health, "content-security-policy"), allowOrigin: header(health, "access-control-allow-origin"), allowCredentials: header(health, "access-control-allow-credentials") });
 assert.equal((await health.json()).ok, true);
 const theme = await get(api + "/api/site/theme", { headers: { Origin: siteOrigin } });
+const themeBody = await theme.clone().text();
+console.log("Published theme endpoint", { status: theme.status, body: themeBody.slice(0, 400), allowOrigin: header(theme, "access-control-allow-origin") });
 assert.equal(theme.status, 200, "Published site theme should be publicly readable");
-const themeState = await theme.json();
+const themeState = JSON.parse(themeBody);
 assert.ok(themeState.theme && themeState.theme.light && themeState.theme.dark, "Theme endpoint should return both color modes");
 assert.equal(header(theme, "access-control-allow-origin"), siteOrigin);
 const themeWrite = await get(api + "/api/site/theme", {
