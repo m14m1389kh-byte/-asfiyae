@@ -143,7 +143,8 @@ async function migrateLegacyAttempts(ip, env) {
   }
 }
 async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
-  const ipHash = await digestHex(ip);\n  const result = await ipGuard(ipHash, env).recordFailure(ipHash, kind, Date.now(), windowSeconds * 1000, threshold, reason);
+  const ipHash = await digestHex(ip);
+  const result = await ipGuard(ipHash, env).recordFailure(ipHash, kind, Date.now(), windowSeconds * 1000, threshold, reason);
   if (result.blocked) {
     const blockedAt = result.blockedAt || new Date().toISOString();
     await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason, blockedAt }));
@@ -401,7 +402,8 @@ async function handle(request, env) {
         if (failed.blocked) return blockedResponse(headers);
         return json({ error: "mfa_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
       }
-      const ipHash = await digestHex(ip);\n      await ipGuard(ipHash, env).clearFailures(ipHash, "login");
+      const ipHash = await digestHex(ip);
+      await ipGuard(ipHash, env).clearFailures(ipHash, "login");
       await recordSecurityEvent(env, mfa.enrolled ? "admin_mfa_enrolled" : "admin_login_success", ip);
       return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
     } catch (error) {
@@ -443,7 +445,8 @@ async function handle(request, env) {
       const key = "blocked:" + await digestHex(targetIp);
       const existing = await env.SECURITY_KV.get(key);
       if (!existing) return json({ error: "ip_not_blocked" }, 404, headers);
-      const targetHash = await digestHex(targetIp);\n      await ipGuard(targetHash, env).unblock(targetHash);
+      const targetHash = await digestHex(targetIp);
+      await ipGuard(targetHash, env).unblock(targetHash);
       await env.SECURITY_KV.delete(key);
       await recordSecurityEvent(env, "ip_unblocked_by_admin", targetIp, { adminIp: ip });
       return json({ ok: true }, 200, headers);
