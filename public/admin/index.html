@@ -62,7 +62,7 @@ const API="https://asfiyae-admin-api.m14m1389kh.workers.dev";
 const $=id=>document.getElementById(id);
 let projects=[],editing=null,authToken=sessionStorage.getItem("asfiyae_admin_token")||"",activeView="projects";
 const labels={"video":"ویدیوهای تدوین و مستند","ai-video":"ویدئوی هوش مصنوعی","poster":"پوستر و تصویر"};
-async function request(path,options={}){const headers={...(options.body instanceof FormData?{}:{"content-type":"application/json"}),...(options.headers||{})};if(authToken)headers.authorization="Bearer "+authToken;const r=await fetch(API+path,{...options,headers});let data={};try{data=await r.json()}catch{}if(r.status===428&&data.error==="mfa_required")return data;if(!r.ok){if(r.status===401){authToken="";sessionStorage.removeItem("asfiyae_admin_token")}throw new Error(data.error||"request_failed")}return data}
+async function request(path,options={}){const headers={...(options.body instanceof FormData?{}:{"content-type":"application/json"}),...(options.headers||{})};if(authToken)headers.authorization="Bearer "+authToken;const r=await fetch(API+path,{...options,headers});let data={};try{data=await r.json()}catch{}if(!r.ok){if(r.status===401){authToken="";sessionStorage.removeItem("asfiyae_admin_token")}throw new Error(data.error||"request_failed")}return data}
 function msg(el,text,type=""){el.textContent=text;el.className="notice "+type}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function title(p){return p.title?.fa||p.title?.en||p.slug}
