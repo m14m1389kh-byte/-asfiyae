@@ -458,7 +458,8 @@ async function handle(request, env) {
         await auth.putAdmin(email, await passwordHash(data.newPassword), parsePermissions(admin.permissions));
         await recordSecurityEvent(env, "admin_personal_password_created", ip, { adminEmail: email });
       } else {
-        if (typeof data.personalPassword !== "string" || !await verifyPasswordHash(data.personalPassword, admin.passwordHash)) {
+        if (typeof data.personalPassword !== "string") return json({ personalPasswordRequired: true }, 200, headers);
+        if (!await verifyPasswordHash(data.personalPassword, admin.passwordHash)) {
           const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
           if (failed.blocked) return blockedResponse(headers);
           return json({ error: "personal_credentials_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
@@ -522,7 +523,11 @@ async function handle(request, env) {
       if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
       const data = await bounded.json(), email = normalizeEmail(data.email);
       if (!email || email === primaryEmail || !(await auth.getAdmin(email))) return json({ error: "invalid_admin" }, 404, headers);
-      await auth.setAdminPermissions(email, parsePermissions(data.permissions));
+      if (data.resetPassword === true) {
+        await auth.putAdmin(email, null, parsePermissions(data.permissions));
+        const active = await env.SECURITY_KV.list({ prefix: "session:", limit: 1000 });
+        for (const item of active.keys) { const raw = await env.SECURITY_KV.get(item.name); try { if (raw && JSON.parse(raw).adminEmail === email) await env.SECURITY_KV.delete(item.name); } catch {} }
+      } else await auth.setAdminPermissions(email, parsePermissions(data.permissions));
       await recordSecurityEvent(env, "admin_permissions_updated", ip, { targetEmail: email });
       return json({ ok: true }, 200, headers);
     }
