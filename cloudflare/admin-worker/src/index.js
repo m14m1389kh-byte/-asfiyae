@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { base32Encode, passwordHash, verifyPasswordHash, verifyTotp } from "./security-crypto.js";
 
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
@@ -9,7 +10,6 @@ const LOGIN_WINDOW_SECONDS = 24 * 60 * 60;
 const INVALID_SESSION_WINDOW_SECONDS = 30 * 24 * 60 * 60;
 const SECURITY_EVENT_SECONDS = 30 * 24 * 60 * 60;
 const SESSION_IDLE_SECONDS = 30 * 60;
-const PASSWORD_ITERATIONS = 310000;
 
 function json(data, status, headers) {
   return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({
@@ -108,64 +108,6 @@ async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
     await recordSecurityEvent(env, "ip_blocked_" + kind, ip, { attempts: result.count, permanent: true });
   }
   return result;
-}
-function base32Encode(bytes) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = 0, value = 0, output = "";
-  for (const byte of bytes) {
-    value = (value << 8) | byte; bits += 8;
-    while (bits >= 5) { bits -= 5; output += alphabet[(value >>> bits) & 31]; }
-    value &= (1 << bits) - 1;
-  }
-  if (bits) output += alphabet[(value << (5 - bits)) & 31];
-  return output;
-}
-function base32Decode(input) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = 0, value = 0;
-  const output = [];
-  for (const char of input.toUpperCase().replace(/=+$/g, "").replace(/\s/g, "")) {
-    const index = alphabet.indexOf(char);
-    if (index < 0) throw new Error("invalid_totp_secret");
-    value = (value << 5) | index; bits += 5;
-    if (bits >= 8) { bits -= 8; output.push((value >>> bits) & 255); }
-    value &= (1 << bits) - 1;
-  }
-  return new Uint8Array(output);
-}
-async function totpAt(secret, step) {
-  const key = await crypto.subtle.importKey("raw", base32Decode(secret), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
-  const counter = new Uint8Array(8);
-  let n = step;
-  for (let i = 7; i >= 0; i--) { counter[i] = n & 255; n = Math.floor(n / 256); }
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, counter));
-  const offset = mac[mac.length - 1] & 15;
-  const binary = ((mac[offset] & 127) << 24) | (mac[offset + 1] << 16) | (mac[offset + 2] << 8) | mac[offset + 3];
-  return String(binary % 1000000).padStart(6, "0");
-}
-async function verifyTotp(secret, code, now = Date.now()) {
-  if (!/^\d{6}$/.test(String(code || ""))) return null;
-  const current = Math.floor(now / 30000);
-  for (const step of [current - 1, current, current + 1]) {
-    if (step >= 0 && equal(await totpAt(secret, step), String(code))) return step;
-  }
-  return null;
-}
-async function passwordHash(password, saltBytes = crypto.getRandomValues(new Uint8Array(16))) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations: PASSWORD_ITERATIONS }, key, 256));
-  return "pbkdf2-sha256$" + PASSWORD_ITERATIONS + "$" + b64url(saltBytes) + "$" + b64url(bits);
-}
-async function verifyPasswordHash(password, encoded) {
-  const parts = String(encoded || "").split("$");
-  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256" || Number(parts[1]) < 100000 || Number(parts[1]) > 1000000) return false;
-  try {
-    const salt = fromB64(parts[2]);
-    const expected = parts[3];
-    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: Number(parts[1]) }, key, 256));
-    return equal(b64url(bits), expected);
-  } catch { return false; }
 }
 async function verifyAdminPassword(password, env, auth) {
   const stored = env.ADMIN_PASSWORD_HASH || await auth.getValue("password-hash");
