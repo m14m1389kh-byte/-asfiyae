@@ -48,7 +48,7 @@ function openItem(i: number) {
     try {
       const parsed = new URL(item.media);
       const match = (parsed.hostname === 'aparat.com' || parsed.hostname.endsWith('.aparat.com'))
-        ? (parsed.pathname.match(/^\\/v\\/([A-Za-z0-9]+)/) || parsed.pathname.match(/^\\/video\\/video\\/embed\\/videohash\\/([A-Za-z0-9]+)/))
+        ? (parsed.pathname.match(/^\/v\/([A-Za-z0-9]+)/) || parsed.pathname.match(/^\/video\/video\/embed\/videohash\/([A-Za-z0-9]+)/))
         : null;
       if (match) {
         const iframe = document.createElement('iframe');
