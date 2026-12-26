@@ -32,6 +32,27 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
       })();
     </script>
 
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const api = 'https://asfiyae-admin-api.m14m1389kh.workers.dev/api/site/theme';
+        const fields = ['primary', 'primaryHover', 'primarySoft', 'bg', 'surface', 'subtle', 'border', 'text', 'muted'];
+        fetch(api, { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(payload => {
+          if (!payload || !payload.theme) return;
+          for (const mode of ['light', 'dark']) {
+            const colors = payload.theme[mode];
+            if (!colors) continue;
+            for (const field of fields) {
+              const color = colors[field];
+              if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
+                root.style.setProperty('--asfiyae-' + mode + '-' + field, color);
+              }
+            }
+          }
+        }).catch(() => {});
+      })();
+    </script>
+
     {/* ورودی چرخان فقط هنگام ورود از بیرون سایت؛ پیوندهای داخلی، تازه‌سازی و «برگشت» مستقیم به خود سایت می‌روند. */}
     {/* به حافظه‌ی مرورگر وابسته نیست تا در حالت خصوصی یا داخل قاب هم درست کار کند. */}
     {/* پیوندهای «خانه» با ‎#team می‌آیند؛ این نشانه به فرستادن نشانی صفحه‌ی قبل وابسته نیست */}
