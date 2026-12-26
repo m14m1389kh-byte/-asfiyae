@@ -292,10 +292,13 @@ function blockedResponse(headers) {
 async function sessionToken(env, ip, adminEmail) {
   const sid = crypto.randomUUID();
   const ipHash = await digestHex(ip);
+  const admin = await adminGuard(env).getAdmin(adminEmail);
+  if (!admin || !admin.passwordHash) throw new Error("admin_password_not_initialized");
+  const passwordVersion = await digestHex(admin.passwordHash);
   const now = Date.now();
   const exp = Math.floor(now / 1000) + SESSION_SECONDS;
-  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp, sid, ipHash, adminEmail, primaryEmail: normalizeEmail(String(env.ADMIN_EMAILS || "").split(",")[0]) })));
-  await env.SECURITY_KV.put("session:" + sid, JSON.stringify({ ipHash, adminEmail, createdAt: now, lastSeenAt: now }), { expirationTtl: SESSION_SECONDS });
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp, sid, ipHash, adminEmail, passwordVersion, primaryEmail: normalizeEmail(String(env.ADMIN_EMAILS || "").split(",")[0]) })));
+  await env.SECURITY_KV.put("session:" + sid, JSON.stringify({ ipHash, adminEmail, passwordVersion, createdAt: now, lastSeenAt: now }), { expirationTtl: SESSION_SECONDS });
   return payload + "." + await sign(payload, env.SESSION_SECRET);
 }
 async function readSession(request, env, allowExpired = false) {
@@ -337,12 +340,12 @@ async function validSession(request, env) {
     return false;
   }
   const now = Date.now();
-  if (state.ipHash !== payload.ipHash || state.adminEmail !== payload.adminEmail || now - Number(state.lastSeenAt || 0) > SESSION_IDLE_SECONDS * 1000) {
+  if (state.ipHash !== payload.ipHash || state.adminEmail !== payload.adminEmail || state.passwordVersion !== payload.passwordVersion || now - Number(state.lastSeenAt || 0) > SESSION_IDLE_SECONDS * 1000) {
     await env.SECURITY_KV.delete(key);
     return false;
   }
   const adminRecord = await adminGuard(env).getAdmin(payload.adminEmail);
-  if (!adminRecord) { await env.SECURITY_KV.delete(key); return false; }
+  if (!adminRecord || !adminRecord.passwordHash || await digestHex(adminRecord.passwordHash) !== payload.passwordVersion) { await env.SECURITY_KV.delete(key); return false; }
   state.lastSeenAt = now;
   const ttl = Math.max(1, payload.exp - Math.floor(now / 1000));
   await env.SECURITY_KV.put(key, JSON.stringify(state), { expirationTtl: ttl });
