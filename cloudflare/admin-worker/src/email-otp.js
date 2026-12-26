@@ -5,7 +5,12 @@ export function normalizeAdminEmail(value) {
   return email.length <= 254 && EMAIL_RE.test(email) ? email : "";
 }
 
-function base64Wrap(value) {\n  const encoded = btoa(unescape(encodeURIComponent(value)));\n  return encoded.match(/.{1,76}/g)?.join("\\r\\n") || "";\n}\n\nfunction base64UrlUtf8(value) {
+function base64Wrap(value) {
+  const encoded = btoa(unescape(encodeURIComponent(value)));
+  return encoded.match(/.{1,76}/g)?.join("\r\n") || "";
+}
+
+function base64UrlUtf8(value) {
   const bytes = new TextEncoder().encode(value);
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
