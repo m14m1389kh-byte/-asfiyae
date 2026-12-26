@@ -320,7 +320,7 @@ async function isLegacySession(request, env) {
 }
 async function validSession(request, env) {
   const payload = await readSession(request, env);
-  if (!payload) return false;
+  if (!payload || !payload.adminEmail) return false;
   const key = "session:" + payload.sid;
   const raw = await env.SECURITY_KV.get(key);
   if (!raw) return false;
