@@ -383,15 +383,14 @@ function cleanProjects(value) {
 
 async function getAdminEmails(env, auth = adminGuard(env)) {
   let raw = await auth.getValue("admin-emails");
-  if (raw === null) {
+  let parsed = [];
+  try { parsed = raw === null ? [] : JSON.parse(raw); } catch {}
+  if (raw === null || (Array.isArray(parsed) && parsed.length === 0 && String(env.ADMIN_EMAILS || "").trim())) {
     const initial = String(env.ADMIN_EMAILS || "").split(",").map(normalizeAdminEmail).filter(Boolean);
-    raw = JSON.stringify([...new Set(initial)]);
-    await auth.putValue("admin-emails", raw);
+    parsed = [...new Set(initial)];
+    await auth.putValue("admin-emails", JSON.stringify(parsed));
   }
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? [...new Set(parsed.map(normalizeAdminEmail).filter(Boolean))] : [];
-  } catch { return []; }
+  return Array.isArray(parsed) ? [...new Set(parsed.map(normalizeAdminEmail).filter(Boolean))] : [];
 }
 async function issueEmailChallenge(email, env, ip) {
   const challengeId = crypto.randomUUID();
