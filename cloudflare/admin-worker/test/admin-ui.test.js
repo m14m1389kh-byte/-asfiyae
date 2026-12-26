@@ -32,7 +32,7 @@ test("admin login uses allowlisted email and personal passwords without OTP UI",
   assert.match(worker, /path === "\/api\/login"/);
   assert.match(worker, /path === "\/api\/me"/);
   assert.match(adminHtml, /function can\(permission\)/);
-  for (const permission of ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke"]) {
+  for (const permission of ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke","assistant:knowledge","site:theme"]) {
     assert.ok(worker.includes(permission), "Worker should enforce " + permission);
   }
   assert.match(worker, /validPersonalPassword/);
@@ -56,4 +56,14 @@ test("admin login exposes password visibility and knowledge management controls"
   assert.match(worker, /path === "\/api\/assistant\/knowledge"/);
   assert.match(worker, /assistant:knowledge/);
   assert.match(worker, /invalid_knowledge_file/);
+  assert.match(worker, /permitted\("assistant:knowledge"\)/);
+  assert.match(worker, /path === "\/api\/site\/theme"/);
+  assert.match(worker, /permitted\("site:theme"\)/);
+  assert.match(adminHtml, /data-view="theme"/);
+  assert.match(adminHtml, /data-theme-color/);
+  assert.match(adminHtml, /assistant:knowledge/);
+  assert.match(adminHtml, /site:theme/);
+  assert.match(adminHtml, /loadTheme\(\)/);
+  assert.match(adminHtml, /saveTheme\(\)/);
+  assert.match(worker, /cleanSiteTheme/);
 });
