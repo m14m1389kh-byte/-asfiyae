@@ -3,7 +3,9 @@ const COOKIE = "asfiyae_admin";
 const SESSION_SECONDS = 8 * 60 * 60;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
-const attempts = new Map();
+const LOGIN_WINDOW_SECONDS = 15 * 60;
+const IP_BLOCK_SECONDS = 24 * 60 * 60;
+const SECURITY_EVENT_SECONDS = 30 * 24 * 60 * 60;
 
 function json(data, status, headers) {
   return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }, headers || {}) });
@@ -20,18 +22,56 @@ async function sign(value, secret) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64url(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
 }
-async function sessionToken(env) {
-  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now()/1000) + SESSION_SECONDS, nonce: crypto.randomUUID() })));
+function clientIp(request) {
+  return request.headers.get("cf-connecting-ip") || "unknown";
+}
+async function digestHex(value) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+async function recordSecurityEvent(env, type, ip, extra = {}) {
+  const at = new Date().toISOString();
+  const key = "event:" + Date.now() + ":" + crypto.randomUUID();
+  const event = { type, ip, at, ...extra };
+  await env.SECURITY_KV.put(key, JSON.stringify(event), { expirationTtl: SECURITY_EVENT_SECONDS });
+  console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify(event));
+}
+async function blockedState(ip, env) {
+  const key = "blocked:" + await digestHex(ip);
+  const raw = await env.SECURITY_KV.get(key);
+  if (!raw) return null;
+  let state;
+  try { state = JSON.parse(raw); } catch { await env.SECURITY_KV.delete(key); return null; }
+  if (!state.until || state.until <= Date.now()) { await env.SECURITY_KV.delete(key); return null; }
+  return state;
+}
+function blockedResponse(headers) {
+  return json({ error: "ip_blocked", message: "شما به‌دلیل تلاش مشکوک برای ورود به پنل مدیریت، توسط سامانه امنیتی محدود شده‌اید." }, 403, headers);
+}
+async function sessionToken(env, ip) {
+  const sid = crypto.randomUUID();
+  const ipHash = await digestHex(ip);
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now()/1000) + SESSION_SECONDS, sid, ipHash })));
+  await env.SECURITY_KV.put("session:" + sid, ipHash, { expirationTtl: SESSION_SECONDS });
   return payload + "." + await sign(payload, env.SESSION_SECRET);
 }
-async function validSession(request, env) {
-  if (!env.SESSION_SECRET) return false;
+async function readSession(request, env) {
+  if (!env.SESSION_SECRET) return null;
   const authorization = request.headers.get("authorization") || "";
   const bearer = authorization.match(/^Bearer ([A-Za-z0-9._-]+)$/);
-  if (!bearer) return false;
+  if (!bearer) return null;
   const token = bearer[1].split(".");
-  if (token.length !== 2 || !equal(await sign(token[0], env.SESSION_SECRET), token[1])) return false;
-  try { return JSON.parse(new TextDecoder().decode(fromB64(token[0]))).exp > Math.floor(Date.now()/1000); } catch { return false; }
+  if (token.length !== 2 || !equal(await sign(token[0], env.SESSION_SECRET), token[1])) return null;
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(fromB64(token[0])));
+    if (!payload.sid || payload.exp <= Math.floor(Date.now()/1000) || payload.ipHash !== await digestHex(clientIp(request))) return null;
+    return payload;
+  } catch { return null; }
+}
+async function validSession(request, env) {
+  const payload = await readSession(request, env);
+  if (!payload) return false;
+  return await env.SECURITY_KV.get("session:" + payload.sid) === payload.ipHash;
 }
 function isAparatVideoUrl(value) {
   try {
@@ -112,28 +152,65 @@ async function handle(request, env) {
   const origin = allowedOrigin(request, env);
   if (!origin) return json({ error: "origin_not_allowed" }, 403);
   const headers = corsHeaders(origin);
+  if (!env.SECURITY_KV) return json({ error: "security_storage_unavailable" }, 503, headers);
+  const ip = clientIp(request);
+  if (await blockedState(ip, env)) return blockedResponse(headers);
   if (path === "/api/health" && request.method === "GET") return json({ ok: true }, 200, headers);
   if (path === "/api/login" && request.method === "POST") {
     if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
-    const ip = request.headers.get("cf-connecting-ip") || "unknown";
-    const now = Date.now(), state = attempts.get(ip) || { count: 0, until: 0 };
-    if (state.until > now) return json({ error: "too_many_attempts" }, 429, headers);
+    const now = Date.now();
+    const attemptKey = "attempts:" + await digestHex(ip);
+    let state = {};
+    try { state = JSON.parse(await env.SECURITY_KV.get(attemptKey) || "{}"); } catch {}
     let data;
     try { data = await request.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
     const ok = equal(data.username, env.ADMIN_USERNAME) && equal(data.password, env.ADMIN_PASSWORD);
     if (!ok) {
-      state.count++;
-      if (state.count >= 5) { state.until = now + 10 * 60 * 1000; state.count = 0; }
-      attempts.set(ip, state);
-      return json({ error: "invalid_credentials" }, 401, headers);
+      const count = (Number(state.count) || 0) + 1;
+      if (count >= 3) {
+        const until = now + IP_BLOCK_SECONDS * 1000;
+        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ until, reason: "three_failed_logins" }), { expirationTtl: IP_BLOCK_SECONDS });
+        await env.SECURITY_KV.delete(attemptKey);
+        await recordSecurityEvent(env, "ip_blocked_after_failed_logins", ip, { attempts: count, until: new Date(until).toISOString() });
+        return blockedResponse(headers);
+      }
+      await env.SECURITY_KV.put(attemptKey, JSON.stringify({ count, updatedAt: now }), { expirationTtl: LOGIN_WINDOW_SECONDS });
+      return json({ error: "invalid_credentials", remainingAttempts: 3 - count }, 401, headers);
     }
-    attempts.delete(ip);
-    return json({ ok: true, token: await sessionToken(env) }, 200, headers);
+    await env.SECURITY_KV.delete(attemptKey);
+    return json({ ok: true, token: await sessionToken(env, ip) }, 200, headers);
   }
   if (path === "/api/session" && request.method === "GET") return json({ authenticated: await validSession(request, env) }, 200, headers);
-  if (path === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, headers);
-  if (!(await validSession(request, env))) return json({ error: "unauthorized" }, 401, headers);
+  if (path === "/api/logout" && request.method === "POST") {
+    const payload = await readSession(request, env);
+    if (payload) await env.SECURITY_KV.delete("session:" + payload.sid);
+    return json({ ok: true }, 200, headers);
+  }
+  if (!(await validSession(request, env))) {
+    if (request.headers.has("authorization")) {
+      const key = "bad-session:" + await digestHex(ip);
+      let count = 0;
+      try { count = Number(JSON.parse(await env.SECURITY_KV.get(key) || "{}").count) || 0; } catch {}
+      count++;
+      if (count >= 5) {
+        const until = Date.now() + IP_BLOCK_SECONDS * 1000;
+        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ until, reason: "repeated_invalid_sessions" }), { expirationTtl: IP_BLOCK_SECONDS });
+        await recordSecurityEvent(env, "ip_blocked_after_invalid_sessions", ip, { attempts: count, until: new Date(until).toISOString() });
+        return blockedResponse(headers);
+      }
+      await env.SECURITY_KV.put(key, JSON.stringify({ count }), { expirationTtl: LOGIN_WINDOW_SECONDS });
+    }
+    return json({ error: "unauthorized" }, 401, headers);
+  }
   try {
+    if (path === "/api/security/events" && request.method === "GET") {
+      const listed = await env.SECURITY_KV.list({ prefix: "event:", limit: 30 });
+      const items = await Promise.all(listed.keys.map(async item => {
+        const value = await env.SECURITY_KV.get(item.name);
+        try { return value ? JSON.parse(value) : null; } catch { return null; }
+      }));
+      return json(items.filter(Boolean).sort((a,b) => b.at.localeCompare(a.at)), 200, headers);
+    }
     if (path === "/api/projects" && request.method === "GET") {
       const data = await readProjects(env);
       return json(data.projects, 200, headers);
