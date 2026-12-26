@@ -8,7 +8,25 @@ const INVALID_SESSION_WINDOW_SECONDS = 30 * 24 * 60 * 60;
 const SECURITY_EVENT_SECONDS = 30 * 24 * 60 * 60;
 
 function json(data, status, headers) {
-  return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }, headers || {}) });
+  return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "content-security-policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "strict-transport-security": "max-age=31536000"
+  }, headers || {}) });
+}
+function bodyExceedsLimit(request, maxBytes) {
+  const raw = request.headers.get("content-length");
+  if (!raw) return false;
+  const size = Number(raw);
+  return !Number.isSafeInteger(size) || size < 0 || size > maxBytes;
+}
+function hasJsonContentType(request) {
+  return /^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") || "");
 }
 function b64url(bytes) {
   let s = "";
@@ -34,7 +52,7 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
   const key = "event:" + Date.now() + ":" + crypto.randomUUID();
   const event = { type, ip, at, ...extra };
   await env.SECURITY_KV.put(key, JSON.stringify(event), { expirationTtl: SECURITY_EVENT_SECONDS });
-  console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify(event));
+  console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify({ type, ipHash: await digestHex(ip), at, ...extra }));
 }
 async function blockedState(ip, env) {
   const key = "blocked:" + await digestHex(ip);
@@ -106,7 +124,7 @@ function allowedOrigin(request, env) {
   return allowed.includes(origin) ? origin : "";
 }
 function corsHeaders(origin) {
-  return { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "content-type, authorization", "vary": "Origin" };
+  return { "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "content-type, authorization", "vary": "Origin" };
 }
 function cookie(value, maxAge) {
   return COOKIE + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
@@ -176,6 +194,8 @@ async function handle(request, env) {
   if (await blockedState(ip, env)) return blockedResponse(headers);
   if (path === "/api/health" && request.method === "GET") return json({ ok: true }, 200, headers);
   if (path === "/api/login" && request.method === "POST") {
+    if (bodyExceedsLimit(request, 8192)) return json({ error: "request_too_large" }, 413, headers);
+    if (!hasJsonContentType(request)) return json({ error: "unsupported_media_type" }, 415, headers);
     if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
     const now = Date.now();
     const attemptKey = "attempts:" + await digestHex(ip);
@@ -249,6 +269,8 @@ async function handle(request, env) {
       return json(data.projects, 200, headers);
     }
     if (path === "/api/projects" && request.method === "PUT") {
+      if (bodyExceedsLimit(request, 256 * 1024)) return json({ error: "request_too_large" }, 413, headers);
+      if (!hasJsonContentType(request)) return json({ error: "unsupported_media_type" }, 415, headers);
       const data = await request.json();
       const projects = cleanProjects(data.projects);
       const current = await readProjects(env);
@@ -256,6 +278,8 @@ async function handle(request, env) {
       return json({ ok: true, count: projects.length }, 200, headers);
     }
     if (path === "/api/upload" && request.method === "POST") {
+      if (bodyExceedsLimit(request, MAX_IMAGE_BYTES + 64 * 1024)) return json({ error: "request_too_large" }, 413, headers);
+      if (!/^multipart\\/form-data(?:\\s*;|$)/i.test(request.headers.get("content-type") || "")) return json({ error: "unsupported_media_type" }, 415, headers);
       const form = await request.formData();
       const file = form.get("file");
       const slug = String(form.get("slug") || "").toLowerCase();
