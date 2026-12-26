@@ -48,6 +48,19 @@ const health = await get(api + "/api/health", { headers: { Origin: siteOrigin } 
 assert.equal(health.status, 200, "Admin API health endpoint should accept the GitHub Pages origin");
 console.log("Admin API security headers", { hsts: header(health, "strict-transport-security"), csp: header(health, "content-security-policy"), allowOrigin: header(health, "access-control-allow-origin"), allowCredentials: header(health, "access-control-allow-credentials") });
 assert.equal((await health.json()).ok, true);
+const knowledge = await get(api + "/api/assistant/knowledge", { headers: { Origin: siteOrigin } });
+assert.equal(knowledge.status, 200, "Published assistant knowledge should be publicly readable");
+const knowledgeState = await knowledge.json();
+assert.equal(typeof knowledgeState.active, "boolean");
+assert.equal(typeof knowledgeState.markdown, "string");
+assert.equal(header(knowledge, "access-control-allow-origin"), siteOrigin);
+const knowledgeWrite = await get(api + "/api/assistant/knowledge", {
+  method: "POST",
+  headers: { Origin: siteOrigin, "Content-Type": "application/json" },
+  body: JSON.stringify({ markdown: "## unauthorized test\\nThis must not be saved." })
+});
+assert.equal(knowledgeWrite.status, 401, "Knowledge replacement must require an administrator session");
+
 assert.equal(header(health, "access-control-allow-origin"), siteOrigin);
 assert.equal(header(health, "access-control-allow-credentials"), "", "Credentialed CORS must remain disabled");
 assert.match(header(health, "content-security-policy"), /default-src 'none'/i);
