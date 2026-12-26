@@ -15,7 +15,20 @@ function requireHeader(response, name, pattern) {
   if (pattern) assert.match(value, pattern, name + " header did not match expected policy");
 }
 
-const home = await get(site + "/");
+async function waitForProductionHeaders() {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const response = await get(site + "/");
+    const policy = header(response, "content-security-policy");
+    if (policy.includes("script-src-attr 'none'") &&
+        !/script-src[^;]*'unsafe-inline'/i.test(policy) &&
+        header(response, "access-control-allow-origin") === site) return response;
+    if (attempt === 0) console.log("Waiting for the latest Cloudflare Pages security headers to reach production...");
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  throw new Error("Production Pages deployment did not publish the expected CSP and CORS headers within five minutes");
+}
+
+const home = await waitForProductionHeaders();
 assert.equal(home.status, 200, "Cloudflare Pages homepage should be live");
 requireHeader(home, "strict-transport-security", /max-age=31536000/i);
 requireHeader(home, "content-security-policy", /object-src 'none'/i);
