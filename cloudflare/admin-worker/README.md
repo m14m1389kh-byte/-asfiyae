@@ -9,11 +9,11 @@ Add these in Cloudflare Dashboard → Workers & Pages → asfiyae-admin-api → 
 - `ADMIN_USERNAME`: the administrator login name.
 - `ADMIN_PASSWORD`: a temporary legacy password used only until the first successful login migrates it to PBKDF2. Keep it secret during migration; after the first successful login, the Worker stores a salted PBKDF2-SHA-256 hash in the `admin-auth` Durable Object and this secret may be removed.
 - `ADMIN_PASSWORD_HASH` (optional): an explicit PBKDF2 hash override in the format `pbkdf2-sha256$600000$<base64url-salt>$<base64url-hash>`. If set, it takes precedence over the stored hash and legacy password.
-- `ADMIN_TOTP_SECRET` (optional): a pre-provisioned Base32 TOTP secret. If absent, the first valid password login guides the administrator through one-time authenticator enrollment.
+- `ADMIN_EMAILS`: comma-separated administrator allowlist. The first address is the immutable primary administrator. Set it to `m14m1389@gmail.com` for the owner account.
 - `GITHUB_TOKEN`: a GitHub fine-grained personal access token limited to this repository, with **Contents: Read and write**. Do not grant workflow, administration, or organization permissions.
 - `SESSION_SECRET`: a cryptographically random value of at least 32 bytes (for example, generate 64 hexadecimal characters with a password manager or `openssl rand -hex 32`).
 
-Mark every configured credential as **Secret**, not plain text. After the successful migration and a verified MFA login, remove the legacy `ADMIN_PASSWORD` secret unless you intentionally retain it as a recovery path. Never commit their values or paste them into the admin page.
+Mark every configured credential as **Secret**, not plain text. After the successful migration to the PBKDF2 hash, remove the legacy `ADMIN_PASSWORD` secret unless you intentionally retain it as a recovery path. Never commit their values or paste them into the admin page.
 
 ## Public configuration
 
@@ -44,7 +44,7 @@ The Worker validates the origin, issues short-lived signed bearer sessions store
 
 ## Admin security hardening
 
-The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin-security`) for audit/session display records and a SQLite-backed `SECURITY_GUARD` Durable Object namespace for atomic counters, permanent blocks, administrator password hashes, and TOTP replay protection.
+The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin-security`) for audit/session records and a SQLite-backed `SECURITY_GUARD` Durable Object namespace for atomic counters, permanent blocks, administrator accounts, and password hashes.
 
 - Three incorrect password or TOTP attempts from one IP within a rolling 24-hour window trigger a permanent IP block.
 - Five invalid bearer-session requests from one IP within a rolling 30-day window trigger a permanent IP block.
@@ -59,4 +59,4 @@ The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin
 - Request bodies are streamed and bounded before parsing; declared Content-Length is not trusted as the only size check.
 - A manual GitHub Actions workflow-dispatch runs non-destructive live checks for Pages security headers, API CORS, authentication boundaries and request-size/content-type enforcement. It does not submit incorrect credentials or risk blocking the operator IP.
 
-The Cloudflare Pages host applies the site-wide browser security headers. The legacy GitHub Pages origin remains separately reachable and does not honor the `_headers` file; it should be retired or redirected after the custom-domain cutover. These IP blocks protect the admin API, not public-page viewing. Whole-site IP blocking requires a verified custom domain routed through Cloudflare. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
+The public website and admin interface remain hosted on GitHub Pages. The Cloudflare Worker remains the private API and enforces authentication and authorization. These IP blocks protect the admin API, not public-page viewing. Whole-site IP blocking requires a verified custom domain routed through Cloudflare. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
