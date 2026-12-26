@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const origin = 'http://127.0.0.1:4321';
 const basePath = new URL(process.env.BASE_PATH || '/', 'http://localhost').pathname;
-const pageUrl = (path) => origin + basePath + path.replace(/^\\/+/, '');
+const pageUrl = (path) => origin + basePath + path.replace(/^\/+/, '');
 const outDir = 'artifacts/mobile-layout-review';
 await fs.mkdir(outDir, { recursive: true });
 
@@ -76,7 +76,7 @@ async function inspectPage(path, width) {
     )].filter((element) => visible(element) && element.scrollWidth > element.clientWidth + 3)
       .slice(0, 20)
       .map((element) => ({
-        selector: element.tagName.toLowerCase() + (element.className ? '.' + String(element.className).trim().replace(/\\s+/g, '.') : ''),
+        selector: element.tagName.toLowerCase() + (element.className ? '.' + String(element.className).trim().replace(/\s+/g, '.') : ''),
         scrollWidth: element.scrollWidth,
         clientWidth: element.clientWidth,
       }));
@@ -282,7 +282,7 @@ try {
   await desktop.close();
 
   await fs.writeFile(outDir + '/summary.json', JSON.stringify({ mobile: report, desktop: desktopState }, null, 2));
-  process.stdout.write(JSON.stringify({ testedPages: report.length, desktop: desktopState, screenshots: outDir }, null, 2) + '\\n');
+  process.stdout.write(JSON.stringify({ testedPages: report.length, desktop: desktopState, screenshots: outDir }, null, 2) + '\n');
 } finally {
   if (browser) await browser.close();
   preview.kill('SIGTERM');
