@@ -218,18 +218,20 @@ jobs:
         working-directory: baseline
         run: |
           npm ci
-          BASE_PATH=/ npm run build
+          BASE_PATH=/q7n4-vx29-kp/ npm run build
       - name: Build candidate
         run: |
           npm ci
-          BASE_PATH=/ npm run build
+          BASE_PATH=/q7n4-vx29-kp/ npm run build
       - name: Serve both static builds locally
         run: |
+          ln -s . baseline/dist/q7n4-vx29-kp
+          ln -s . dist/q7n4-vx29-kp
           python3 -m http.server 4173 --directory baseline/dist >/tmp/asfiyae-baseline.log 2>&1 &
           echo $! >/tmp/asfiyae-baseline.pid
           python3 -m http.server 4174 --directory dist >/tmp/asfiyae-candidate.log 2>&1 &
           echo $! >/tmp/asfiyae-candidate.pid
-          for url in http://127.0.0.1:4173/fa/ http://127.0.0.1:4174/fa/; do
+          for url in http://127.0.0.1:4173/q7n4-vx29-kp/fa/ http://127.0.0.1:4174/q7n4-vx29-kp/fa/; do
             ready=0
             for attempt in $(seq 1 30); do
               if curl --silent --fail "$url" --output /dev/null; then ready=1; break; fi
@@ -245,8 +247,8 @@ jobs:
         run: npm install --global lighthouse
       - name: Run repeated mobile and desktop homepage audits
         env:
-          BASELINE: http://127.0.0.1:4173
-          OPTIMIZED: http://127.0.0.1:4174
+          BASELINE: http://127.0.0.1:4173/q7n4-vx29-kp
+          OPTIMIZED: http://127.0.0.1:4174/q7n4-vx29-kp
         run: |
           mkdir -p lighthouse-results
           CHROME="$(which google-chrome || which chromium || which chromium-browser)"
