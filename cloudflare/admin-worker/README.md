@@ -31,8 +31,8 @@ Set repository Settings → Pages → Build and deployment → Source to **GitHu
 ## Content
 
 - Video entries use Aparat URLs and are embedded in the portfolio viewer.
-- Poster files are WebP, up to 8 MB, stored under `public/media/portfolio/`.
+- Poster and video cover files support JPEG, PNG, WebP, GIF, and AVIF up to 8 MB, stored under `public/media/portfolio/`.
 - Metadata is stored in `data/projects.json`.
 - Saving content commits to `main`, which starts the GitHub Pages deployment workflow.
 
-The Worker validates the origin, issues short-lived signed bearer sessions stored in the admin tab's session storage (avoiding cross-site cookie restrictions), validates project fields and WebP signatures, and never returns the GitHub token to the browser. The in-memory login throttling is best-effort; add a Cloudflare rate-limiting rule to `/api/login` before relying on the panel for sensitive production workflows.
+The Worker validates the origin, issues short-lived signed bearer sessions stored in the admin tab's session storage (avoiding cross-site cookie restrictions), validates project fields and supported image file signatures, and never returns the GitHub token to the browser. The in-memory login throttling is best-effort; add a Cloudflare rate-limiting rule to `/api/login` before relying on the panel for sensitive production workflows.
