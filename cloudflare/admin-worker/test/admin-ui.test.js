@@ -63,6 +63,7 @@ test("admin login exposes password visibility and knowledge management controls"
   assert.match(adminHtml, /data-theme-color/);
   assert.match(adminHtml, /assistant:knowledge/);
   assert.match(adminHtml, /site:theme/);
+  assert.match(adminHtml, /selected=PERMISSIONS\.filter\(p=>p!=="assistant:knowledge"&&p!=="site:theme"\)/, "new elevated permissions should be opt-in when adding an administrator");
   assert.match(adminHtml, /loadTheme\(\)/);
   assert.match(adminHtml, /saveTheme\(\)/);
   assert.match(worker, /cleanSiteTheme/);
