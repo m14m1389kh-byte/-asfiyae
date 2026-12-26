@@ -445,9 +445,10 @@ async function handle(request, env) {
     if (!bounded) return json({ error: "request_too_large" }, 413, headers);
     if (!hasJsonContentType(bounded)) return json({ error: "unsupported_media_type" }, 415, headers);
     if (!env.ADMIN_USERNAME || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
+    if (env.EMAIL_OTP_ENABLED !== "true") return json({ error: "email_otp_not_configured" }, 503, headers);
     let data;
     try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
-    if (!data || typeof data.username !== "string" || typeof data.password !== "string" || data.username.length > 200 || data.password.length > 1024 || (data.otp && String(data.otp).length > 10)) return json({ error: "invalid_request" }, 400, headers);
+    if (!data || typeof data.username !== "string" || typeof data.password !== "string" || typeof data.email !== "string" || data.username.length > 200 || data.password.length > 1024) return json({ error: "invalid_request" }, 400, headers);
     try {
       const auth = adminGuard(env);
       const passwordOk = equal(data.username, env.ADMIN_USERNAME) && await verifyAdminPassword(data.password, env, auth);
@@ -456,34 +457,20 @@ async function handle(request, env) {
         if (failed.blocked) return blockedResponse(headers);
         return json({ error: "invalid_credentials", remainingAttempts: 3 - failed.count }, 401, headers);
       }
-      if (env.EMAIL_OTP_ENABLED === "true") {
-        const email = normalizeAdminEmail(data.email);
-        if (!email) return json({ error: "valid_email_required" }, 400, headers);
-        const allowed = await getAdminEmails(env, auth);
-        if (!allowed.includes(email)) {
-          const failed = await recordFailure(ip, "unauthorized-email", env, LOGIN_WINDOW_SECONDS, 3, "three_unauthorized_email_attempts");
-          await recordSecurityEvent(env, "unauthorized_admin_email", ip, { emailHash: await digestHex(email), attempts: failed.count, blocked: failed.blocked });
-          if (failed.blocked) return blockedResponse(headers);
-          return json({ error: "email_not_allowed", remainingAttempts: 3 - failed.count }, 403, headers);
-        }
-        const sendLimit = await recordFailure(ip, "email-otp-send", env, 15 * 60, 5, "five_email_otp_requests");
-        if (sendLimit.blocked) return blockedResponse(headers);
-        const challenge = await issueEmailChallenge(email, env, ip);
-        await recordSecurityEvent(env, "admin_email_otp_sent", ip, { emailHash: await digestHex(email) });
-        return json({ emailOtpRequired: true, ...challenge }, 200, headers);
-      }
-      const mfa = await verifyLoginMfa(data, env, auth);
-      if (mfa.setupRequired) return json({ mfaSetupRequired: true, secret: mfa.secret, otpauthUrl: mfa.uri }, 200, headers);
-      if (mfa.required) return json({ error: "mfa_required" }, 428, headers);
-      if (mfa.invalid) {
-        const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
+      const email = normalizeAdminEmail(data.email);
+      if (!email) return json({ error: "valid_email_required" }, 400, headers);
+      const allowed = await getAdminEmails(env, auth);
+      if (!allowed.includes(email)) {
+        const failed = await recordFailure(ip, "unauthorized-email", env, LOGIN_WINDOW_SECONDS, 3, "three_unauthorized_email_attempts");
+        await recordSecurityEvent(env, "unauthorized_admin_email", ip, { emailHash: await digestHex(email), attempts: failed.count, blocked: failed.blocked });
         if (failed.blocked) return blockedResponse(headers);
-        return json({ error: "mfa_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
+        return json({ error: "email_not_allowed", remainingAttempts: 3 - failed.count }, 403, headers);
       }
-      const ipHash = await digestHex(ip);
-      await ipGuard(ipHash, env).clearFailures(ipHash, "login");
-      await recordSecurityEvent(env, mfa.enrolled ? "admin_mfa_enrolled" : "admin_login_success", ip);
-      return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
+      const sendLimit = await recordFailure(ip, "email-otp-send", env, 15 * 60, 5, "five_email_otp_requests");
+      if (sendLimit.blocked) return blockedResponse(headers);
+      const challenge = await issueEmailChallenge(email, env, ip);
+      await recordSecurityEvent(env, "admin_email_otp_sent", ip, { emailHash: await digestHex(email) });
+      return json({ emailOtpRequired: true, ...challenge }, 200, headers);
     } catch (error) {
       console.error("ASFIYAE_ADMIN_AUTH_FAILURE", String(error && error.message || "unknown"));
       const reason = String(error && error.message || "");
@@ -561,8 +548,9 @@ async function handle(request, env) {
       const current = await readSession(request, env);
       const existingEmails = await getAdminEmails(env, auth);
       if (!current?.adminEmail || current.adminEmail !== existingEmails[0]) return json({ error: "admin_owner_required" }, 403, headers);
+      if (email === existingEmails[0]) return json({ error: "primary_admin_email_protected" }, 409, headers);
+      if (!existingEmails.includes(email)) return json({ error: "admin_email_not_found" }, 404, headers);
       const emails = existingEmails.filter(item => item !== email);
-      if (!emails.length) return json({ error: "at_least_one_admin_email_required" }, 409, headers);
       await auth.putValue("admin-emails", JSON.stringify(emails));
       await recordSecurityEvent(env, "admin_email_removed", ip, { emailHash: await digestHex(email) });
       return json({ emails }, 200, headers);
