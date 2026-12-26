@@ -5,7 +5,7 @@ import { Script } from "node:vm";
 
 const root = new URL("../../../", import.meta.url);
 const adminHtml = readFileSync(new URL("public/admin/index.html", root), "utf8");
-const headers = readFileSync(new URL("public/_headers", root), "utf8");
+const cspGenerator = readFileSync(new URL("scripts/generate-csp.mjs", root), "utf8");
 
 test("admin inline JavaScript parses without executing browser code", () => {
   const scripts = [...adminHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -13,10 +13,11 @@ test("admin inline JavaScript parses without executing browser code", () => {
   assert.doesNotThrow(() => new Script(scripts.at(-1)[1], { filename: "public/admin/index.html" }));
 });
 
-test("Cloudflare Pages headers include baseline browser protections", () => {
-  assert.match(headers, /Strict-Transport-Security:/);
-  assert.match(headers, /X-Content-Type-Options: nosniff/);
-  assert.match(headers, /Content-Security-Policy:/);
-  assert.match(headers, /\/admin\/\*/);
-  assert.match(headers, /Cache-Control: no-store/);
+test("GitHub Pages admin policy is generated as a restrictive CSP meta tag", () => {
+  assert.match(cspGenerator, /script-src-attr 'none'/);
+  assert.match(cspGenerator, /frame-src 'none'/);
+  assert.match(cspGenerator, /connect-src 'self' https:\/\/asfiyae-admin-api\.m14m1389kh\.workers\.dev/);
+  assert.match(cspGenerator, /Cache-Control.*no-store, no-cache, must-revalidate/);
+  assert.match(cspGenerator, /meta CSP cannot enforce frame-ancestors or HTTP response headers/);
+  assert.match(adminHtml, /window\.top !== window\.self/, "admin page should include a frame-busting fallback");
 });
