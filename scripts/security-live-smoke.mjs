@@ -48,6 +48,17 @@ const health = await get(api + "/api/health", { headers: { Origin: siteOrigin } 
 assert.equal(health.status, 200, "Admin API health endpoint should accept the GitHub Pages origin");
 console.log("Admin API security headers", { hsts: header(health, "strict-transport-security"), csp: header(health, "content-security-policy"), allowOrigin: header(health, "access-control-allow-origin"), allowCredentials: header(health, "access-control-allow-credentials") });
 assert.equal((await health.json()).ok, true);
+const theme = await get(api + "/api/site/theme", { headers: { Origin: siteOrigin } });
+assert.equal(theme.status, 200, "Published site theme should be publicly readable");
+const themeState = await theme.json();
+assert.ok(themeState.theme && themeState.theme.light && themeState.theme.dark, "Theme endpoint should return both color modes");
+assert.equal(header(theme, "access-control-allow-origin"), siteOrigin);
+const themeWrite = await get(api + "/api/site/theme", {
+  method: "PUT",
+  headers: { Origin: siteOrigin, "Content-Type": "application/json" },
+  body: JSON.stringify({ theme: themeState.theme })
+});
+assert.equal(themeWrite.status, 401, "Theme updates must require an administrator session");
 const knowledge = await get(api + "/api/assistant/knowledge", { headers: { Origin: siteOrigin } });
 assert.equal(knowledge.status, 200, "Published assistant knowledge should be publicly readable");
 const knowledgeState = await knowledge.json();
