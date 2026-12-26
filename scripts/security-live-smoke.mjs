@@ -21,7 +21,7 @@ requireHeader(home, "strict-transport-security", /max-age=31536000/i);
 requireHeader(home, "content-security-policy", /object-src 'none'/i);
 requireHeader(home, "x-content-type-options", /nosniff/i);
 requireHeader(home, "referrer-policy", /strict-origin-when-cross-origin/i);
-assert.doesNotMatch(header(home, "content-security-policy"), /(?:^|[\\s;])https:(?:[\\s;]|$)|(?:^|[\\s;])wss:(?:[\\s;]|$)/, "Public CSP must not use wildcard network schemes");
+assert.doesNotMatch(header(home, "content-security-policy"), /(?:^|[\s;])https:(?:[\s;]|$)|(?:^|[\s;])wss:(?:[\s;]|$)/, "Public CSP must not use wildcard network schemes");
 assert.notEqual(header(home, "access-control-allow-origin"), "*", "Public Pages must not expose wildcard CORS");
 
 console.log("Public Pages security headers", {
