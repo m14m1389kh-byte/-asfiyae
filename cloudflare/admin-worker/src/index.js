@@ -70,6 +70,24 @@ export class SecurityGuard extends DurableObject {
     }
     return { blocked: false, count };
   }
+  async importFailures(kind, source, timestamps, now, windowMs, threshold, reason) {
+    const marker = "legacy-import:" + source;
+    const imported = this.ctx.storage.sql.exec("SELECT value FROM settings WHERE key = ?", marker).toArray()[0];
+    if (imported) return { imported: false, blocked: false, count: 0 };
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE kind = ? AND attempted_at < ?", kind, now - windowMs);
+    for (const timestamp of timestamps) {
+      if (Number.isSafeInteger(timestamp) && timestamp > now - windowMs && timestamp <= now) {
+        this.ctx.storage.sql.exec("INSERT INTO failures(kind, attempted_at) VALUES(?, ?)", kind, timestamp);
+      }
+    }
+    this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES(?, '1')", marker);
+    const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE kind = ?", kind).one().count;
+    if (count >= threshold) {
+      this.ctx.storage.sql.exec("INSERT OR REPLACE INTO blocks(id, reason, blocked_at) VALUES(1, ?, ?)", reason, new Date(now).toISOString());
+      return { imported: true, blocked: true, count, blockedAt: new Date(now).toISOString() };
+    }
+    return { imported: true, blocked: false, count };
+  }
   async clearFailures(kind) {
     this.ctx.storage.sql.exec("DELETE FROM failures WHERE kind = ?", kind);
   }
@@ -99,6 +117,30 @@ function ipGuard(ip, env) {
 function adminGuard(env) {
   if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
   return env.SECURITY_GUARD.getByName("admin-auth");
+}
+async function migrateLegacyAttempts(ip, env) {
+  const ipHash = await digestHex(ip);
+  const guard = ipGuard(ipHash, env);
+  const sources = [
+    { key: "attempts:" + ipHash, kind: "login", window: LOGIN_WINDOW_SECONDS, threshold: 3, reason: "three_failed_logins" },
+    { key: "bad-session:" + ipHash, kind: "invalid-session", window: INVALID_SESSION_WINDOW_SECONDS, threshold: 5, reason: "repeated_invalid_sessions" }
+  ];
+  for (const source of sources) {
+    const raw = await env.SECURITY_KV.get(source.key);
+    if (!raw) continue;
+    let attempts = [];
+    try {
+      const parsed = JSON.parse(raw);
+      attempts = Array.isArray(parsed.attempts) ? parsed.attempts : [];
+    } catch {}
+    const result = await guard.importFailures(source.kind, source.key, attempts, Date.now(), source.window * 1000, source.threshold, source.reason);
+    await env.SECURITY_KV.delete(source.key);
+    if (result.blocked) {
+      const blockedAt = result.blockedAt || new Date().toISOString();
+      await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: true, ip, reason: source.reason, blockedAt }));
+      await recordSecurityEvent(env, "ip_blocked_during_security_migration", ip, { attempts: result.count, permanent: true });
+    }
+  }
 }
 async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
   const result = await ipGuard(await digestHex(ip), env).recordFailure(kind, Date.now(), windowSeconds * 1000, threshold, reason);
@@ -172,6 +214,7 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
   console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify({ type, ipHash: await digestHex(ip), at, ...extra }));
 }
 async function blockedState(ip, env) {
+  await migrateLegacyAttempts(ip, env);
   const ipHash = await digestHex(ip);
   if (await ipGuard(ipHash, env).isBlocked()) {
     const raw = await env.SECURITY_KV.get("blocked:" + ipHash);
@@ -220,10 +263,10 @@ async function validSession(request, env) {
   let state;
   try {
     state = JSON.parse(raw);
-    if (!state || typeof state !== "object") throw new Error("legacy");
+    if (!state || typeof state !== "object") throw new Error("invalid_session_record");
   } catch {
-    if (raw !== payload.ipHash) return false;
-    state = { ipHash: raw, createdAt: Date.now(), lastSeenAt: Date.now() };
+    await env.SECURITY_KV.delete(key);
+    return false;
   }
   const now = Date.now();
   if (state.ipHash !== payload.ipHash || now - Number(state.lastSeenAt || 0) > SESSION_IDLE_SECONDS * 1000) {
