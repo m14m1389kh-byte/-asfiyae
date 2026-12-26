@@ -8,12 +8,12 @@ Add these in Cloudflare Dashboard → Workers & Pages → asfiyae-admin-api → 
 
 - `ADMIN_USERNAME`: the administrator login name.
 - `ADMIN_PASSWORD`: a temporary legacy password used only until the first successful login migrates it to PBKDF2. Keep it secret during migration; after the first successful login, the Worker stores a salted PBKDF2-SHA-256 hash in the `admin-auth` Durable Object and this secret may be removed.
-- `ADMIN_PASSWORD_HASH` (optional): an explicit PBKDF2 hash override in the format `pbkdf2-sha256$600000$<base64url-salt>$<base64url-hash>`. If set, it takes precedence over the stored hash and legacy password.
-- `ADMIN_TOTP_SECRET` (optional): a pre-provisioned Base32 TOTP secret. If absent, the first valid password login guides the administrator through one-time authenticator enrollment.
+- `ADMIN_PASSWORD_HASH` (optional): an explicit PBKDF2 hash override in the format `pbkdf2-sha256$100000$<base64url-salt>$<base64url-hash>`. If set, it takes precedence over the stored hash and legacy password.
+- `ADMIN_EMAILS`: comma-separated administrator allowlist. The first address is the immutable primary administrator. Set it to `m14m1389@gmail.com` for the owner account.
 - `GITHUB_TOKEN`: a GitHub fine-grained personal access token limited to this repository, with **Contents: Read and write**. Do not grant workflow, administration, or organization permissions.
 - `SESSION_SECRET`: a cryptographically random value of at least 32 bytes (for example, generate 64 hexadecimal characters with a password manager or `openssl rand -hex 32`).
 
-Mark every configured credential as **Secret**, not plain text. After the successful migration and a verified MFA login, remove the legacy `ADMIN_PASSWORD` secret unless you intentionally retain it as a recovery path. Never commit their values or paste them into the admin page.
+Mark every configured credential as **Secret**, not plain text. After the successful migration to the PBKDF2 hash, remove the legacy `ADMIN_PASSWORD` secret unless you intentionally retain it as a recovery path. Never commit their values or paste them into the admin page.
 
 ## Public configuration
 
@@ -44,19 +44,19 @@ The Worker validates the origin, issues short-lived signed bearer sessions store
 
 ## Admin security hardening
 
-The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin-security`) for audit/session display records and a SQLite-backed `SECURITY_GUARD` Durable Object namespace for atomic counters, permanent blocks, administrator password hashes, and TOTP replay protection.
+The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin-security`) for audit/session records and a SQLite-backed `SECURITY_GUARD` Durable Object namespace for atomic counters, permanent blocks, administrator accounts, and password hashes.
 
-- Three incorrect password or TOTP attempts from one IP within a rolling 24-hour window trigger a permanent IP block.
+- Three incorrect shared or personal password attempts from one IP within a rolling 24-hour window trigger a permanent IP block.
 - Five invalid bearer-session requests from one IP within a rolling 30-day window trigger a permanent IP block.
 - Each IP maps deterministically to one of 16 Durable Object shards; SQLite operations are synchronous within the shard, avoiding KV read-modify-write races while distributing load. Daily Durable Object alarms remove expired attempt rows without touching permanent blocks.
 - Permanent blocks are authoritative in Durable Object SQLite and mirrored to KV for compatibility. The admin list queries all 16 shards and merges legacy KV-only blocks; blocks have no expiry and remain until an authenticated administrator removes them.
 - Authenticated administrators can list blocked IPs at `GET /api/security/blocked` and remove a block with `DELETE /api/security/blocked?ip=...`.
 - Security events are retained in KV for 30 days and exposed at `GET /api/security/events`; console logs contain only a SHA-256 IP fingerprint.
-- Admin passwords are migrated on the first successful legacy-password login to a salted PBKDF2-SHA-256 hash (600,000 iterations). The plaintext secret can then be removed. An explicit `ADMIN_PASSWORD_HASH` secret can override the stored hash for password rotation.
-- TOTP MFA is mandatory. If no TOTP secret is provisioned, the first valid password login starts a 10-minute enrollment flow and displays an authenticator secret and provisioning URI. Enter a fresh six-digit code to activate MFA. Used time steps are rejected to prevent replay.
-- Sessions expire after eight hours absolute or 30 minutes of inactivity, are bound to the originating IP, and are revoked on logout.
+- Login requires the shared administrator username/password, an allowlisted email, and that administrator’s personal password. On first login, an allowlisted account creates its own password (minimum 12 characters). No OTP or email code is sent or requested. Email ownership is intentionally not verified: anyone who knows the shared credentials can claim an allowlisted email before its intended owner does. Add an email only immediately before notifying that administrator to complete first-time setup.\n- The shared password is migrated on first successful login to a salted PBKDF2-SHA-256 hash (100,000 iterations). Personal passwords use the same salted PBKDF2-SHA-256 format. The plaintext secret can then be removed. An explicit `ADMIN_PASSWORD_HASH` secret can override the shared-password hash for password rotation.
+- The primary administrator is bootstrapped from the first `ADMIN_EMAILS` address, has every permission, and cannot be removed or demoted. Only the primary administrator can add/remove administrators, change permissions, or reset a personal password. Resetting a password invalidates that administrator’s sessions and requires a new first-login setup.
+- Sessions expire after eight hours absolute or 30 minutes of inactivity, are bound to the originating IP and administrator account, and are revoked on logout.
 - Authenticated administrators can inspect active sessions, revoke one session, revoke all other sessions, or revoke every session (including the current one).
 - Request bodies are streamed and bounded before parsing; declared Content-Length is not trusted as the only size check.
 - A manual GitHub Actions workflow-dispatch runs non-destructive live checks for Pages security headers, API CORS, authentication boundaries and request-size/content-type enforcement. It does not submit incorrect credentials or risk blocking the operator IP.
 
-The Cloudflare Pages host applies the site-wide browser security headers. The legacy GitHub Pages origin remains separately reachable and does not honor the `_headers` file; it should be retired or redirected after the custom-domain cutover. These IP blocks protect the admin API, not public-page viewing. Whole-site IP blocking requires a verified custom domain routed through Cloudflare. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
+The public website and admin interface remain hosted on GitHub Pages. The Cloudflare Worker remains the private API and enforces authentication and authorization. These IP blocks protect the admin API, not public-page viewing. Whole-site IP blocking requires a verified custom domain routed through Cloudflare. Browsers cannot be closed remotely; the server can only revoke access and show a warning.

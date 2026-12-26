@@ -21,3 +21,24 @@ test("GitHub Pages admin policy is generated as a restrictive CSP meta tag", () 
   assert.match(cspGenerator, /meta CSP cannot enforce frame-ancestors or HTTP response headers/);
   assert.match(adminHtml, /window\.top !== window\.self/, "admin page should include a frame-busting fallback");
 });
+
+test("admin login uses allowlisted email and personal passwords without OTP UI", () => {
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.match(adminHtml, /id="adminEmail"/);
+  assert.match(adminHtml, /id="newPersonalPassword"/);
+  assert.match(adminHtml, /id="personalPassword"/);
+  assert.doesNotMatch(adminHtml, /otpField|mfaSetup|one-time-code/);
+  assert.match(worker, /path === "\/api\/admins"/);
+  assert.match(worker, /path === "\/api\/login"/);
+  assert.match(worker, /path === "\/api\/me"/);
+  assert.match(adminHtml, /function can\(permission\)/);
+  for (const permission of ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke"]) {
+    assert.ok(worker.includes(permission), "Worker should enforce " + permission);
+  }
+  assert.match(worker, /validPersonalPassword/);
+  assert.match(worker, /content:create/);
+  assert.match(worker, /media:upload/);
+  assert.match(worker, /sessions:revoke/);
+  assert.match(worker, /primary_admin_protected/);
+  assert.doesNotMatch(worker.slice(worker.indexOf('if (path === "/api/login"'), worker.indexOf('if (path === "/api/session"')), /verifyLoginMfa/);
+});
