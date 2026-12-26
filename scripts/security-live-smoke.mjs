@@ -21,7 +21,8 @@ async function waitForProductionHeaders() {
     const policy = header(response, "content-security-policy");
     if (policy.includes("script-src-attr 'none'") &&
         !/script-src[^;]*'unsafe-inline'/i.test(policy) &&
-        header(response, "access-control-allow-origin") === site) return response;
+        header(response, "access-control-allow-origin") === site &&
+        header(response, "cross-origin-opener-policy") === "same-origin") return response;
     if (attempt === 0) console.log("Waiting for the latest Cloudflare Pages security headers to reach production...");
     await new Promise(resolve => setTimeout(resolve, 5000));
   }
