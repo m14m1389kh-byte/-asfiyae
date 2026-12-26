@@ -12,37 +12,58 @@ const SAMPLES: Record<string, number> = { vertical: 4, horizontal: 3, poster: 6 
 const LIMIT: Record<string, number> = { vertical: 4, horizontal: 3, poster: 6 };
 
 let order = 0;
-const groups = categories.map((c) => ({
-  id: c.id,
-  title: c.title[lang],
-  sections: (c.children.length ? c.children : [null]).map((s) => {
-    const shape = s?.id ?? 'poster';
-    const real = (projects as any[]).filter((p) => p.category === c.id && (!s || p.orientation === s.id));
-    const list = real.length
-      ? real.map((p) => ({
-          id: String(p.slug ?? p.id),
-          title: pick(p.title),
-          text: pick(p.description),
-          cover: p.cover ? asset(p.cover) : '',
-          media: p.videoUrl ?? (p.media?.[0] ? asset(p.media[0]) : p.cover ? asset(p.cover) : ''),
-          sample: false,
-        }))
-      : Array.from({ length: SAMPLES[shape] }, (_, i) => ({
-          id: `sample-${c.id}-${shape}-${i + 1}`,
-          title: `${c.title[lang]} ${fa ? 'نمونه' : 'sample'} ${(i + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}`,
-          text: t.placeholderText,
-          cover: '',
-          media: '',
-          sample: true,
-        }));
-    return {
-      tag: s?.id ?? '',
-      shape,
-      title: s?.title[lang] ?? '',
-      items: (mode === 'home' ? list.slice(0, LIMIT[shape]) : list).map((w) => ({ ...w, n: ++order, video: c.id !== 'poster' })),
-    };
-  }),
-}));
+const groups = mode === 'home'
+  ? [{
+      id: 'featured',
+      title: fa ? 'گزیده نمونه‌کارها' : 'Featured Work',
+      sections: [{
+        tag: '',
+        shape: 'poster',
+        title: '',
+        items: (projects as any[])
+          .filter((p) => ['video', 'ai-video', 'poster'].includes(p.category))
+          .map((p) => ({
+            id: String(p.slug ?? p.id),
+            title: pick(p.title),
+            text: pick(p.description),
+            cover: p.cover ? asset(p.cover) : '',
+            media: p.videoUrl ?? (p.media?.[0] ? asset(p.media[0]) : p.cover ? asset(p.cover) : ''),
+            sample: false,
+            video: p.category !== 'poster',
+          })),
+      }],
+    }]
+  : categories.map((c) => ({
+      id: c.id,
+      title: c.title[lang],
+      sections: (c.children.length ? c.children : [null]).map((s) => {
+        const shape = s?.id ?? 'poster';
+        const real = (projects as any[]).filter((p) => p.category === c.id && (!s || p.orientation === s.id));
+        const list = real.length
+          ? real.map((p) => ({
+              id: String(p.slug ?? p.id),
+              title: pick(p.title),
+              text: pick(p.description),
+              cover: p.cover ? asset(p.cover) : '',
+              media: p.videoUrl ?? (p.media?.[0] ? asset(p.media[0]) : p.cover ? asset(p.cover) : ''),
+              sample: false,
+            }))
+          : Array.from({ length: SAMPLES[shape] }, (_, i) => ({
+              id: 'sample-' + c.id + '-' + shape + '-' + (i + 1),
+              title: c.title[lang] + ' ' + (fa ? 'نمونه' : 'sample') + ' ' + (i + 1).toLocaleString(fa ? 'fa-IR' : 'en-US'),
+              text: t.placeholderText,
+              cover: '',
+              media: '',
+              sample: true,
+            }));
+        return {
+          tag: s?.id ?? '',
+          shape,
+          title: s?.title[lang] ?? '',
+          items: list.map((w) => ({ ...w, video: c.id !== 'poster' })),
+        };
+      }),
+    }));
 const Heading = mode === 'home' ? 'h2' : 'h1';
 const title = mode === 'favorites' ? t.favorites : t.works;
 // در صفحه‌ی خود نمونه‌کارها عنوان صفحه h1 است، پس عنوان بخش‌ها h2 می‌شود (ظاهر یکسان)
@@ -58,7 +79,7 @@ const Sub = mode === 'home' ? 'h3' : 'h2';
         : (fa ? 'بخشی از نمونه‌کارهای گروه رسانه‌ای اصفیاء' : 'A selection of work by ASFIYAE Media Group')}</p>
     </header>
 
-    {mode !== 'favorites' && (
+    {mode === 'works' && (
       <div class="pf-filters">
         <div class="pf-tabs" role="group" aria-label={t.category}>
           {mode === 'works' && <button type="button" data-cat="" aria-pressed="true">{t.allCategories}</button>}
@@ -75,7 +96,7 @@ const Sub = mode === 'home' ? 'h3' : 'h2';
         {g.sections.map((s) => (
           <div class="pf-section" data-section={s.tag}>
             <Sub class="pf-sub">{g.title}{s.title && <span>{s.title}</span>}</Sub>
-            <ul class={`pf-grid pf-${s.shape}`}>
+            <ul class={`pf-grid pf-${s.shape} ${mode === 'home' ? 'pf-carousel' : ''}`}>
               {s.items.map((w) => (
                 <li class="pf-card" data-id={w.id} data-title={w.title} data-text={w.text} data-media={w.media} data-cover={w.cover} data-shape={s.shape} data-video={w.video ? '1' : ''} data-sample={w.sample ? '1' : ''}>
                   <button type="button" class="pf-open" aria-haspopup="dialog">
@@ -120,6 +141,12 @@ const Sub = mode === 'home' ? 'h3' : 'h2';
     </div>
   </dialog>
 </section>
+
+<style>
+  .pf-carousel { display:flex; gap:1rem; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x mandatory; padding:0 0 .75rem; scrollbar-width:thin; }
+  .pf-carousel > .pf-card { flex:0 0 min(78vw, 330px); min-width:0; scroll-snap-align:start; }
+  @media (min-width:760px) { .pf-carousel > .pf-card { flex-basis: min(32vw, 360px); } }
+</style>
 
 <script>
   import '../scripts/portfolio';
