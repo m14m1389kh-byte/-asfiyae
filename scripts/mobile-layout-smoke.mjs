@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const origin = 'http://127.0.0.1:4321';
+const basePath = new URL(process.env.BASE_PATH || '/', 'http://localhost').pathname;
+const pageUrl = (path) => origin + basePath + path.replace(/^\\/+/, '');
 const outDir = 'artifacts/mobile-layout-review';
 await fs.mkdir(outDir, { recursive: true });
 
@@ -16,7 +18,7 @@ let browser;
 async function waitForPreview() {
   for (let attempt = 0; attempt < 60; attempt++) {
     try {
-      const response = await fetch(origin + '/fa/');
+      const response = await fetch(pageUrl('/fa/'));
       if (response.ok) return;
     } catch {}
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -34,7 +36,7 @@ async function inspectPage(path, width) {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
-  const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  const response = await page.goto(pageUrl(path), { waitUntil: 'domcontentloaded', timeout: 30000 });
   assert(response && response.ok(), path + ' returned HTTP ' + (response?.status() ?? 'no response'));
   try {
     await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 25000 });
@@ -260,7 +262,7 @@ try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const desktopErrors = [];
   desktop.on('pageerror', (error) => desktopErrors.push(error.message));
-  await desktop.goto(origin + '/fa/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await desktop.goto(pageUrl('/fa/'), { waitUntil: 'domcontentloaded', timeout: 30000 });
   // The desktop intro controller owns the loading state until the user enters the site.
   // Verify that its Three.js scene initializes behind the overlay without waiting for lab-done.
   await desktop.waitForFunction(() => {
