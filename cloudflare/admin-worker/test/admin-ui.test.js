@@ -73,6 +73,8 @@ test("theme reset publishes defaults and admin navigation is grouped into cards"
   assert.match(adminHtml, /class="admin-layout"/);
   assert.match(adminHtml, /class="sidebar"/);
   assert.match(adminHtml, /class="security-subcard"/);
+  assert.match(adminHtml, /fetch\(API\+"\/api\/site\/theme"/);
+  assert.match(adminHtml, /applyAdminSiteAccent\(\)/);
   assert.match(adminHtml, /id="projectsView" class="panel"/);
 });
 
