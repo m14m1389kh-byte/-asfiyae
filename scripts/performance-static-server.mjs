@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { createBrotliCompress, createGzip, constants as zlibConstants } from 'node:zlib';
 import { extname, join, resolve, sep } from 'node:path';
 
 const root = resolve(process.argv[2] || '');
@@ -70,17 +71,35 @@ const server = createServer(async (request, response) => {
     const cacheControl = hashedAsset
       ? 'public, max-age=31536000, immutable'
       : 'public, max-age=600';
-    response.writeHead(200, {
-      'Content-Type': types.get(extname(file).toLowerCase()) || 'application/octet-stream',
-      'Content-Length': info.size,
+    const contentType = types.get(extname(file).toLowerCase()) || 'application/octet-stream';
+    const compressible = /^(text\/|application\/(?:javascript|json|xml))/.test(contentType);
+    const accepted = request.headers['accept-encoding'] || '';
+    const encoding = compressible && /(?:^|,)\\s*br(?:\\s*[,;]|$)/.test(accepted)
+      ? 'br'
+      : compressible && /(?:^|,)\\s*gzip(?:\\s*[,;]|$)/.test(accepted) ? 'gzip' : '';
+    const headers = {
+      'Content-Type': contentType,
       'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff',
-    });
+      Vary: 'Accept-Encoding',
+    };
+    if (encoding) headers['Content-Encoding'] = encoding;
+    else headers['Content-Length'] = info.size;
+    response.writeHead(200, headers);
     if (request.method === 'HEAD') {
       response.end();
       return;
     }
-    createReadStream(file).pipe(response);
+    const source = createReadStream(file);
+    if (encoding === 'br') {
+      source.pipe(createBrotliCompress({
+        params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 },
+      })).pipe(response);
+    } else if (encoding === 'gzip') {
+      source.pipe(createGzip()).pipe(response);
+    } else {
+      source.pipe(response);
+    }
   } catch {
     response.writeHead(404, {
       'Content-Type': 'text/plain; charset=utf-8',
