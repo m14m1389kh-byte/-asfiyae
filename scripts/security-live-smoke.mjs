@@ -20,7 +20,7 @@ async function waitForGithubPages() {
     const response = await get(site + "/");
     const html = await response.text();
     const policy = metaContent(html, "Content-Security-Policy");
-    if (response.status === 200 && policy.includes("script-src-attr 'none'") && !/script-src[^;]*'unsafe-inline'/i.test(policy)) return { response, policy };
+    if (response.status === 200 && policy.includes("script-src-attr 'none'") && policy.includes("https://asfiyae-admin-api.m14m1389kh.workers.dev") && !/script-src[^;]*'unsafe-inline'/i.test(policy)) return { response, policy };
     if (attempt === 0) console.log("Waiting for the GitHub Pages deployment to publish the CSP meta policy...");
     await new Promise(resolve => setTimeout(resolve, 5000));
   }
@@ -48,10 +48,18 @@ const health = await get(api + "/api/health", { headers: { Origin: siteOrigin } 
 assert.equal(health.status, 200, "Admin API health endpoint should accept the GitHub Pages origin");
 console.log("Admin API security headers", { hsts: header(health, "strict-transport-security"), csp: header(health, "content-security-policy"), allowOrigin: header(health, "access-control-allow-origin"), allowCredentials: header(health, "access-control-allow-credentials") });
 assert.equal((await health.json()).ok, true);
-const theme = await get(api + "/api/site/theme", { headers: { Origin: siteOrigin } });
-const themeBody = await theme.clone().text();
+async function waitForPublicTheme() {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const response = await get(api + "/api/site/theme", { headers: { Origin: siteOrigin } });
+    const body = await response.clone().text();
+    if (response.status === 200) return { response, body };
+    if (attempt === 0) console.log("Waiting for the Worker theme endpoint to become publicly available; current status:", response.status);
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  throw new Error("Worker theme endpoint did not become publicly available within five minutes");
+}
+const { response: theme, body: themeBody } = await waitForPublicTheme();
 console.log("Published theme endpoint", { status: theme.status, body: themeBody.slice(0, 400), allowOrigin: header(theme, "access-control-allow-origin") });
-assert.equal(theme.status, 200, "Published site theme should be publicly readable");
 const themeState = JSON.parse(themeBody);
 assert.ok(themeState.theme && themeState.theme.light && themeState.theme.dark, "Theme endpoint should return both color modes");
 assert.equal(header(theme, "access-control-allow-origin"), siteOrigin);
