@@ -188,7 +188,7 @@ async function migrateLegacyAttempts(ip, env) {
       const blockedAt = result.blockedAt || new Date().toISOString();
       const until = result.blockedUntil || getBlockUntil(blockedAt);
       try { await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: false, ip, reason: source.reason, blockedAt, until })); } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_WRITE_FAILED", ipHash); }
-      try { await recordSecurityEvent(env, "ip_blocked_during_security_migration", ip, { attempts: result.count, permanent: true }); } catch (error) { console.error("ASFIYAE_BLOCK_AUDIT_WRITE_FAILED", ipHash); }
+      try { await recordSecurityEvent(env, "ip_blocked_during_security_migration", ip, { attempts: result.count, permanent: false, blockedUntil: until }); } catch (error) { console.error("ASFIYAE_BLOCK_AUDIT_WRITE_FAILED", ipHash); }
     }
   }
 }
@@ -199,7 +199,7 @@ async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
     const blockedAt = result.blockedAt || new Date().toISOString();
     const until = result.blockedUntil || getBlockUntil(blockedAt);
     try { await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: false, ip, reason, blockedAt, until })); } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_WRITE_FAILED", await digestHex(ip)); }
-    try { await recordSecurityEvent(env, "ip_blocked_" + kind, ip, { attempts: result.count, permanent: true }); } catch (error) { console.error("ASFIYAE_BLOCK_AUDIT_WRITE_FAILED", await digestHex(ip)); }
+    try { await recordSecurityEvent(env, "ip_blocked_" + kind, ip, { attempts: result.count, permanent: false, blockedUntil: until }); } catch (error) { console.error("ASFIYAE_BLOCK_AUDIT_WRITE_FAILED", await digestHex(ip)); }
   }
   return result;
 }
