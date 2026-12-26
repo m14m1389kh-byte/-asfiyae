@@ -283,17 +283,16 @@ jobs:
           CHROME="$(which google-chrome || which chromium || which chromium-browser)"
           routes=("fa/works/" "fa/about/" "fa/contact/" "fa/social/" "fa/favorites/" "fa/backstage/" "en/" "en/works/" "en/about/" "en/contact/" "en/social/" "en/favorites/" "en/backstage/")
           for route in "${routes[@]}"; do
+            base="$OPTIMIZED"
+            target="optimized"
             for device in mobile desktop; do
-              for target in baseline optimized; do
-                if [ "$target" = "baseline" ]; then base="$BASELINE"; else base="$OPTIMIZED"; fi
-                output="lighthouse-results/${target}-${route//\//-}${device}.json"
-                echo "Auditing route: ${target} ${route} ${device} — ${base}/${route}"
-                if [ "$device" = "desktop" ]; then
-                  lighthouse "$base/$route" --chrome-path="$CHROME" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
-                else
-                  lighthouse "$base/$route" --chrome-path="$CHROME" --form-factor=mobile --throttling-method=simulate --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
-                fi
-              done
+              output="lighthouse-results/${target}-${route//\//-}${device}.json"
+              echo "Auditing route: ${target} ${route} ${device} — ${base}/${route}"
+              if [ "$device" = "desktop" ]; then
+                lighthouse "$base/$route" --chrome-path="$CHROME" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
+              else
+                lighthouse "$base/$route" --chrome-path="$CHROME" --form-factor=mobile --throttling-method=simulate --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
+              fi
             done
           done
       - name: Summarize Lighthouse scores and lab metrics
