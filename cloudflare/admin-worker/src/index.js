@@ -461,7 +461,7 @@ async function handle(request, env) {
       if (!durableBlock && !existing) return json({ error: "ip_not_blocked" }, 404, headers);
       await ipGuard(targetHash, env).unblock(targetHash);
       try { await env.SECURITY_KV.delete(key); } catch {}
-      try { await recordSecurityEvent(env, "ip_unblocked_by_admin", targetIp, { adminIp: ip }); } catch {}
+      try { await recordSecurityEvent(env, "ip_unblocked_by_admin", targetIp, { adminIpHash: await digestHex(ip) }); } catch {}
       return json({ ok: true }, 200, headers);
     }
     if (path === "/api/sessions" && request.method === "GET") {
