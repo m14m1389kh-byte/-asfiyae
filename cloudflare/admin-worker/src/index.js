@@ -1,3 +1,6 @@
+import { DurableObject } from "cloudflare:workers";
+import { base32Encode, passwordHash, verifyPasswordHash, verifyTotp } from "./security-crypto.js";
+
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
 const SESSION_SECONDS = 8 * 60 * 60;
@@ -6,9 +9,201 @@ const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "we
 const LOGIN_WINDOW_SECONDS = 24 * 60 * 60;
 const INVALID_SESSION_WINDOW_SECONDS = 30 * 24 * 60 * 60;
 const SECURITY_EVENT_SECONDS = 30 * 24 * 60 * 60;
+const SESSION_IDLE_SECONDS = 30 * 60;
 
 function json(data, status, headers) {
-  return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }, headers || {}) });
+  return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "content-security-policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "strict-transport-security": "max-age=31536000"
+  }, headers || {}) });
+}
+async function boundedRequest(request, maxBytes) {
+  const rawLength = request.headers.get("content-length");
+  if (rawLength !== null && (!/^\d+$/.test(rawLength) || Number(rawLength) > maxBytes)) return null;
+  if (!request.body) return request;
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    size += part.value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(part.value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  const headers = new Headers(request.headers);
+  headers.delete("content-length");
+  return new Request(request.url, { method: request.method, headers, body: bytes });
+}
+export class SecurityGuard extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ctx.blockConcurrencyWhile(async () => {
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS failures (ip_hash TEXT NOT NULL, kind TEXT NOT NULL, attempted_at INTEGER NOT NULL)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS failures_ip_kind_time ON failures(ip_hash, kind, attempted_at)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS blocks (ip_hash TEXT PRIMARY KEY, ip TEXT NOT NULL, reason TEXT NOT NULL, blocked_at TEXT NOT NULL)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+      const alarm = await this.ctx.storage.getAlarm();
+      if (alarm === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+    });
+  }
+  async alarm() {
+    const now = Date.now();
+    this.ctx.storage.sql.exec(
+      "DELETE FROM failures WHERE (kind = 'login' AND attempted_at < ?) OR (kind = 'invalid-session' AND attempted_at < ?)",
+      now - 24 * 60 * 60 * 1000,
+      now - 30 * 24 * 60 * 60 * 1000
+    );
+    await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+  }
+  async getBlock(ipHash) {
+    return this.ctx.storage.sql.exec("SELECT ip_hash, ip, reason, blocked_at AS blockedAt FROM blocks WHERE ip_hash = ?", ipHash).toArray()[0] || null;
+  }
+  async isBlocked(ipHash) {
+    return !!(await this.getBlock(ipHash));
+  }
+  async listBlocked() {
+    return this.ctx.storage.sql.exec("SELECT ip_hash, ip, reason, blocked_at AS blockedAt FROM blocks").toArray();
+  }
+  async recordFailure(ipHash, ip, kind, now, windowMs, threshold, reason) {
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ? AND kind = ? AND attempted_at < ?", ipHash, kind, now - windowMs);
+    this.ctx.storage.sql.exec("INSERT INTO failures(ip_hash, kind, attempted_at) VALUES(?, ?, ?)", ipHash, kind, now);
+    const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind).one().count;
+    if (count >= threshold) {
+      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, ip, reason, blocked_at) VALUES(?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET ip = excluded.ip, reason = excluded.reason, blocked_at = excluded.blocked_at", ipHash, ip, reason, new Date(now).toISOString());
+      return { blocked: true, count, blockedAt: new Date(now).toISOString() };
+    }
+    return { blocked: false, count };
+  }
+  async importFailures(ipHash, ip, kind, source, timestamps, now, windowMs, threshold, reason) {
+    const marker = "legacy-import:" + ipHash + ":" + source;
+    const imported = this.ctx.storage.sql.exec("SELECT value FROM settings WHERE key = ?", marker).toArray()[0];
+    if (imported) return { imported: false, blocked: false, count: 0 };
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ? AND kind = ? AND attempted_at < ?", ipHash, kind, now - windowMs);
+    for (const timestamp of timestamps) {
+      if (Number.isSafeInteger(timestamp) && timestamp > now - windowMs && timestamp <= now) {
+        this.ctx.storage.sql.exec("INSERT INTO failures(ip_hash, kind, attempted_at) VALUES(?, ?, ?)", ipHash, kind, timestamp);
+      }
+    }
+    this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES(?, '1')", marker);
+    const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind).one().count;
+    if (count >= threshold) {
+      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, ip, reason, blocked_at) VALUES(?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET ip = excluded.ip, reason = excluded.reason, blocked_at = excluded.blocked_at", ipHash, ip, reason, new Date(now).toISOString());
+      return { imported: true, blocked: true, count, blockedAt: new Date(now).toISOString() };
+    }
+    return { imported: true, blocked: false, count };
+  }
+  async clearFailures(ipHash, kind) {
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind);
+  }
+  async unblock(ipHash) {
+    this.ctx.storage.sql.exec("DELETE FROM blocks WHERE ip_hash = ?", ipHash);
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ?", ipHash);
+    return true;
+  }
+  async getValue(key) {
+    const row = this.ctx.storage.sql.exec("SELECT value FROM settings WHERE key = ?", key).toArray()[0];
+    return row ? row.value : null;
+  }
+  async putValue(key, value) {
+    this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value);
+  }
+  async consumeTotpStep(step) {
+    const row = this.ctx.storage.sql.exec("SELECT value FROM settings WHERE key = 'totp-last-step'").toArray()[0];
+    if (row && step <= Number(row.value)) return false;
+    this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES('totp-last-step', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(step));
+    return true;
+  }
+}
+function ipGuard(ip, env) {
+  if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
+  return env.SECURITY_GUARD.getByName("ip-shard:" + String(ip).slice(0, 1));
+}
+function adminGuard(env) {
+  if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
+  return env.SECURITY_GUARD.getByName("admin-auth");
+}
+async function migrateLegacyAttempts(ip, env) {
+  const ipHash = await digestHex(ip);
+  const guard = ipGuard(ipHash, env);
+  const sources = [
+    { key: "attempts:" + ipHash, kind: "login", window: LOGIN_WINDOW_SECONDS, threshold: 3, reason: "three_failed_logins" },
+    { key: "bad-session:" + ipHash, kind: "invalid-session", window: INVALID_SESSION_WINDOW_SECONDS, threshold: 5, reason: "repeated_invalid_sessions" }
+  ];
+  for (const source of sources) {
+    const raw = await env.SECURITY_KV.get(source.key);
+    if (!raw) continue;
+    let attempts = [];
+    try {
+      const parsed = JSON.parse(raw);
+      attempts = Array.isArray(parsed.attempts) ? parsed.attempts : [];
+    } catch {}
+    const result = await guard.importFailures(ipHash, ip, source.kind, source.key, attempts, Date.now(), source.window * 1000, source.threshold, source.reason);
+    await env.SECURITY_KV.delete(source.key);
+    if (result.blocked) {
+      const blockedAt = result.blockedAt || new Date().toISOString();
+      try { await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: true, ip, reason: source.reason, blockedAt })); } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_WRITE_FAILED", ipHash); }
+      try { await recordSecurityEvent(env, "ip_blocked_during_security_migration", ip, { attempts: result.count, permanent: true }); } catch (error) { console.error("ASFIYAE_BLOCK_AUDIT_WRITE_FAILED", ipHash); }
+    }
+  }
+}
+async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
+  const ipHash = await digestHex(ip);
+  const result = await ipGuard(ipHash, env).recordFailure(ipHash, ip, kind, Date.now(), windowSeconds * 1000, threshold, reason);
+  if (result.blocked) {
+    const blockedAt = result.blockedAt || new Date().toISOString();
+    try { await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: true, ip, reason, blockedAt })); } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_WRITE_FAILED", await digestHex(ip)); }
+    try { await recordSecurityEvent(env, "ip_blocked_" + kind, ip, { attempts: result.count, permanent: true }); } catch (error) { console.error("ASFIYAE_BLOCK_AUDIT_WRITE_FAILED", await digestHex(ip)); }
+  }
+  return result;
+}
+async function verifyAdminPassword(password, env, auth) {
+  const stored = env.ADMIN_PASSWORD_HASH || await auth.getValue("password-hash");
+  if (stored) return verifyPasswordHash(password, stored);
+  if (!env.ADMIN_PASSWORD || !equal(password, env.ADMIN_PASSWORD)) return false;
+  await auth.putValue("password-hash", await passwordHash(password));
+  return true;
+}
+function totpUri(secret, username) {
+  const label = encodeURIComponent("Asfiyae:" + String(username || "admin"));
+  return "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Asfiyae&algorithm=SHA1&digits=6&period=30";
+}
+async function verifyLoginMfa(data, env, auth) {
+  let secret = env.ADMIN_TOTP_SECRET || await auth.getValue("totp-secret");
+  if (!secret) {
+    let pending = null;
+    try { pending = JSON.parse(await auth.getValue("totp-pending") || "null"); } catch {}
+    if (!pending || pending.expiresAt <= Date.now()) {
+      secret = base32Encode(crypto.getRandomValues(new Uint8Array(20)));
+      pending = { secret, expiresAt: Date.now() + 10 * 60 * 1000 };
+      await auth.putValue("totp-pending", JSON.stringify(pending));
+    } else secret = pending.secret;
+    if (!data.otp) return { setupRequired: true, secret, uri: totpUri(secret, data.username) };
+    const step = await verifyTotp(secret, data.otp);
+    if (step === null || !(await auth.consumeTotpStep(step))) return { invalid: true };
+    await auth.putValue("totp-secret", secret);
+    await auth.putValue("totp-pending", "");
+    return { ok: true, enrolled: true };
+  }
+  if (!data.otp) return { required: true };
+  const step = await verifyTotp(secret, data.otp);
+  if (step === null || !(await auth.consumeTotpStep(step))) return { invalid: true };
+  return { ok: true };
+}
+function hasJsonContentType(request) {
+  return /^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "");
 }
 function b64url(bytes) {
   let s = "";
@@ -34,10 +229,14 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
   const key = "event:" + Date.now() + ":" + crypto.randomUUID();
   const event = { type, ip, at, ...extra };
   await env.SECURITY_KV.put(key, JSON.stringify(event), { expirationTtl: SECURITY_EVENT_SECONDS });
-  console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify(event));
+  console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify({ type, ipHash: await digestHex(ip), at, ...extra }));
 }
 async function blockedState(ip, env) {
-  const key = "blocked:" + await digestHex(ip);
+  await migrateLegacyAttempts(ip, env);
+  const ipHash = await digestHex(ip);
+  const durableBlock = await ipGuard(ipHash, env).getBlock(ipHash);
+  if (durableBlock) return { permanent: true, ip: durableBlock.ip, reason: durableBlock.reason, blockedAt: durableBlock.blockedAt };
+  const key = "blocked:" + ipHash;
   const raw = await env.SECURITY_KV.get(key);
   if (!raw) return null;
   let state;
@@ -52,11 +251,13 @@ function blockedResponse(headers) {
 async function sessionToken(env, ip) {
   const sid = crypto.randomUUID();
   const ipHash = await digestHex(ip);
-  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now()/1000) + SESSION_SECONDS, sid, ipHash })));
-  await env.SECURITY_KV.put("session:" + sid, ipHash, { expirationTtl: SESSION_SECONDS });
+  const now = Date.now();
+  const exp = Math.floor(now / 1000) + SESSION_SECONDS;
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp, sid, ipHash })));
+  await env.SECURITY_KV.put("session:" + sid, JSON.stringify({ ipHash, createdAt: now, lastSeenAt: now }), { expirationTtl: SESSION_SECONDS });
   return payload + "." + await sign(payload, env.SESSION_SECRET);
 }
-async function readSession(request, env) {
+async function readSession(request, env, allowExpired = false) {
   if (!env.SESSION_SECRET) return null;
   const authorization = request.headers.get("authorization") || "";
   const bearer = authorization.match(/^Bearer ([A-Za-z0-9._-]+)$/);
@@ -65,32 +266,49 @@ async function readSession(request, env) {
   if (token.length !== 2 || !equal(await sign(token[0], env.SESSION_SECRET), token[1])) return null;
   try {
     const payload = JSON.parse(new TextDecoder().decode(fromB64(token[0])));
-    if (!payload.sid || payload.exp <= Math.floor(Date.now()/1000) || payload.ipHash !== await digestHex(clientIp(request))) return null;
+    if (!payload.sid || (!allowExpired && payload.exp <= Math.floor(Date.now()/1000)) || payload.ipHash !== await digestHex(clientIp(request))) return null;
     return payload;
   } catch { return null; }
+}
+async function isLegacySession(request, env) {
+  const payload = await readSession(request, env, true);
+  if (!payload) return false;
+  const raw = await env.SECURITY_KV.get("session:" + payload.sid);
+  if (raw === payload.ipHash) return true;
+  if (payload.exp <= Math.floor(Date.now() / 1000) || !raw) return payload.exp <= Math.floor(Date.now() / 1000);
+  try {
+    const state = JSON.parse(raw);
+    return Number(state.lastSeenAt || 0) > 0 && Date.now() - Number(state.lastSeenAt) > SESSION_IDLE_SECONDS * 1000;
+  } catch { return false; }
 }
 async function validSession(request, env) {
   const payload = await readSession(request, env);
   if (!payload) return false;
-  return await env.SECURITY_KV.get("session:" + payload.sid) === payload.ipHash;
+  const key = "session:" + payload.sid;
+  const raw = await env.SECURITY_KV.get(key);
+  if (!raw) return false;
+  let state;
+  try {
+    state = JSON.parse(raw);
+    if (!state || typeof state !== "object") throw new Error("invalid_session_record");
+  } catch {
+    await env.SECURITY_KV.delete(key);
+    return false;
+  }
+  const now = Date.now();
+  if (state.ipHash !== payload.ipHash || now - Number(state.lastSeenAt || 0) > SESSION_IDLE_SECONDS * 1000) {
+    await env.SECURITY_KV.delete(key);
+    return false;
+  }
+  state.lastSeenAt = now;
+  const ttl = Math.max(1, payload.exp - Math.floor(now / 1000));
+  await env.SECURITY_KV.put(key, JSON.stringify(state), { expirationTtl: ttl });
+  return true;
 }
 async function trackInvalidSession(request, env, ip) {
   if (!request.headers.has("authorization")) return false;
-  const key = "bad-session:" + await digestHex(ip);
-  let attempts = [];
-  try {
-    const previous = JSON.parse(await env.SECURITY_KV.get(key) || "{}");
-    attempts = Array.isArray(previous.attempts) ? previous.attempts.filter(at => Number.isFinite(at) && Date.now() - at < INVALID_SESSION_WINDOW_SECONDS * 1000) : [];
-  } catch {}
-  attempts.push(Date.now());
-  if (attempts.length >= 5) {
-    const blockedAt = new Date().toISOString();
-    await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "repeated_invalid_sessions", blockedAt }));
-    await recordSecurityEvent(env, "ip_blocked_after_invalid_sessions", ip, { attempts: attempts.length, permanent: true });
-    return true;
-  }
-  await env.SECURITY_KV.put(key, JSON.stringify({ attempts }), { expirationTtl: INVALID_SESSION_WINDOW_SECONDS });
-  return false;
+  const result = await recordFailure(ip, "invalid-session", env, INVALID_SESSION_WINDOW_SECONDS, 5, "repeated_invalid_sessions");
+  return result.blocked;
 }
 function isAparatVideoUrl(value) {
   try {
@@ -106,7 +324,7 @@ function allowedOrigin(request, env) {
   return allowed.includes(origin) ? origin : "";
 }
 function corsHeaders(origin) {
-  return { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "content-type, authorization", "vary": "Origin" };
+  return { "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "content-type, authorization", "vary": "Origin" };
 }
 function cookie(value, maxAge) {
   return COOKIE + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
@@ -171,70 +389,128 @@ async function handle(request, env) {
   const origin = allowedOrigin(request, env);
   if (!origin) return json({ error: "origin_not_allowed" }, 403);
   const headers = corsHeaders(origin);
-  if (!env.SECURITY_KV) return json({ error: "security_storage_unavailable" }, 503, headers);
+  if (!env.SECURITY_KV || !env.SECURITY_GUARD) return json({ error: "security_storage_unavailable" }, 503, headers);
   const ip = clientIp(request);
   if (await blockedState(ip, env)) return blockedResponse(headers);
   if (path === "/api/health" && request.method === "GET") return json({ ok: true }, 200, headers);
   if (path === "/api/login" && request.method === "POST") {
-    if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
-    const now = Date.now();
-    const attemptKey = "attempts:" + await digestHex(ip);
-    let state = {};
-    try { state = JSON.parse(await env.SECURITY_KV.get(attemptKey) || "{}"); } catch {}
+    const bounded = await boundedRequest(request, 8192);
+    if (!bounded) return json({ error: "request_too_large" }, 413, headers);
+    if (!hasJsonContentType(bounded)) return json({ error: "unsupported_media_type" }, 415, headers);
+    if (!env.ADMIN_USERNAME || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
     let data;
-    try { data = await request.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
-    const ok = equal(data.username, env.ADMIN_USERNAME) && equal(data.password, env.ADMIN_PASSWORD);
-    if (!ok) {
-      const attempts = (Array.isArray(state.attempts) ? state.attempts : []).filter(at => Number.isFinite(at) && now - at < LOGIN_WINDOW_SECONDS * 1000);
-      attempts.push(now);
-      const count = attempts.length;
-      if (count >= 3) {
-        const blockedAt = new Date(now).toISOString();
-        await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "three_failed_logins", blockedAt }));
-        await env.SECURITY_KV.delete(attemptKey);
-        await recordSecurityEvent(env, "ip_blocked_after_failed_logins", ip, { attempts: count, permanent: true });
-        return blockedResponse(headers);
+    try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+    if (!data || typeof data.username !== "string" || typeof data.password !== "string" || data.username.length > 200 || data.password.length > 1024 || (data.otp && String(data.otp).length > 10)) return json({ error: "invalid_request" }, 400, headers);
+    try {
+      const auth = adminGuard(env);
+      const passwordOk = equal(data.username, env.ADMIN_USERNAME) && await verifyAdminPassword(data.password, env, auth);
+      if (!passwordOk) {
+        const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
+        if (failed.blocked) return blockedResponse(headers);
+        return json({ error: "invalid_credentials", remainingAttempts: 3 - failed.count }, 401, headers);
       }
-      await env.SECURITY_KV.put(attemptKey, JSON.stringify({ attempts, updatedAt: now }), { expirationTtl: LOGIN_WINDOW_SECONDS });
-      return json({ error: "invalid_credentials", remainingAttempts: 3 - count }, 401, headers);
+      const mfa = await verifyLoginMfa(data, env, auth);
+      if (mfa.setupRequired) return json({ mfaSetupRequired: true, secret: mfa.secret, otpauthUrl: mfa.uri }, 200, headers);
+      if (mfa.required) return json({ error: "mfa_required" }, 428, headers);
+      if (mfa.invalid) {
+        const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
+        if (failed.blocked) return blockedResponse(headers);
+        return json({ error: "mfa_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
+      }
+      const ipHash = await digestHex(ip);
+      await ipGuard(ipHash, env).clearFailures(ipHash, "login");
+      await recordSecurityEvent(env, mfa.enrolled ? "admin_mfa_enrolled" : "admin_login_success", ip);
+      return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
+    } catch (error) {
+      console.error("ASFIYAE_ADMIN_AUTH_FAILURE", String(error && error.message || "unknown"));
+      return json({ error: "security_service_unavailable" }, 503, headers);
     }
-    await env.SECURITY_KV.delete(attemptKey);
-    return json({ ok: true, token: await sessionToken(env, ip) }, 200, headers);
   }
   if (path === "/api/session" && request.method === "GET") {
+    const legacy = await isLegacySession(request, env);
     const authenticated = await validSession(request, env);
-    if (!authenticated && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
+    if (!authenticated && !legacy && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
     return json({ authenticated }, 200, headers);
   }
   if (path === "/api/logout" && request.method === "POST") {
+    const legacy = await isLegacySession(request, env);
     const payload = await readSession(request, env);
     const authenticated = payload && await validSession(request, env);
-    if (!authenticated && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
+    if (!authenticated && !legacy && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
     if (authenticated) await env.SECURITY_KV.delete("session:" + payload.sid);
     return json({ ok: true }, 200, headers);
   }
+  const legacySession = await isLegacySession(request, env);
   if (!(await validSession(request, env))) {
-    if (await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
+    if (!legacySession && await trackInvalidSession(request, env, ip)) return blockedResponse(headers);
     return json({ error: "unauthorized" }, 401, headers);
   }
   try {
     if (path === "/api/security/blocked" && request.method === "GET") {
-      const listed = await env.SECURITY_KV.list({ prefix: "blocked:", limit: 1000 });
-      const items = await Promise.all(listed.keys.map(async item => {
-        const value = await env.SECURITY_KV.get(item.name);
-        try { return value ? JSON.parse(value) : null; } catch { return null; }
-      }));
-      return json(items.filter(item => item && item.ip).sort((a,b) => (b.blockedAt || "").localeCompare(a.blockedAt || "")), 200, headers);
+      const shardIds = Array.from({ length: 16 }, (_, index) => index.toString(16));
+      const durableLists = await Promise.all(shardIds.map(shard => env.SECURITY_GUARD.getByName("ip-shard:" + shard).listBlocked()));
+      const byIp = new Map();
+      for (const group of durableLists) for (const item of group) byIp.set(item.ip, { permanent: true, ip: item.ip, reason: item.reason, blockedAt: item.blockedAt });
+      try {
+        const page = await env.SECURITY_KV.list({ prefix: "blocked:", limit: 20 });
+        const items = await Promise.all(page.keys.map(async item => {
+          const value = await env.SECURITY_KV.get(item.name);
+          try { return value ? JSON.parse(value) : null; } catch { return null; }
+        }));
+        for (const item of items) if (item && item.ip && !byIp.has(item.ip)) byIp.set(item.ip, item);
+      } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_READ_FAILED"); }
+      return json([...byIp.values()].sort((a,b) => (b.blockedAt || "").localeCompare(a.blockedAt || "")), 200, headers);
     }
     if (path === "/api/security/blocked" && request.method === "DELETE") {
       const targetIp = url.searchParams.get("ip") || "";
       if (!targetIp || targetIp.length > 64) return json({ error: "invalid_ip" }, 400, headers);
-      const key = "blocked:" + await digestHex(targetIp);
-      const existing = await env.SECURITY_KV.get(key);
-      if (!existing) return json({ error: "ip_not_blocked" }, 404, headers);
-      await env.SECURITY_KV.delete(key);
-      await recordSecurityEvent(env, "ip_unblocked_by_admin", targetIp, { adminIp: ip });
+      const targetHash = await digestHex(targetIp);
+      const key = "blocked:" + targetHash;
+      const durableBlock = await ipGuard(targetHash, env).getBlock(targetHash);
+      let existing = null;
+      try { existing = await env.SECURITY_KV.get(key); } catch {}
+      if (!durableBlock && !existing) return json({ error: "ip_not_blocked" }, 404, headers);
+      await ipGuard(targetHash, env).unblock(targetHash);
+      try { await env.SECURITY_KV.delete(key); } catch {}
+      try { await recordSecurityEvent(env, "ip_unblocked_by_admin", targetIp, { adminIpHash: await digestHex(ip) }); } catch {}
       return json({ ok: true }, 200, headers);
+    }
+    if (path === "/api/sessions" && request.method === "GET") {
+      const current = await readSession(request, env);
+      const listed = await env.SECURITY_KV.list({ prefix: "session:", limit: 25 });
+      const sessions = await Promise.all(listed.keys.map(async item => {
+        const raw = await env.SECURITY_KV.get(item.name);
+        if (!raw) return null;
+        try {
+          const state = JSON.parse(raw);
+          if (!state || typeof state !== "object") return null;
+          return { id: item.name.slice(8), createdAt: state.createdAt, lastSeenAt: state.lastSeenAt, current: item.name === "session:" + current?.sid };
+        } catch { return null; }
+      }));
+      return json({ sessions: sessions.filter(Boolean).sort((a,b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0)), more: !listed.list_complete }, 200, headers);
+    }
+    if (path === "/api/sessions" && request.method === "DELETE") {
+      const current = await readSession(request, env);
+      const targetId = url.searchParams.get("id");
+      let revoked = 0;
+      let remaining = false;
+      if (targetId) {
+        if (!/^[0-9a-f-]{36}$/i.test(targetId)) return json({ error: "invalid_session_id" }, 400, headers);
+        const key = "session:" + targetId;
+        const existing = await env.SECURITY_KV.get(key);
+        if (existing) { await env.SECURITY_KV.delete(key); revoked = 1; }
+      } else {
+        const currentKey = "session:" + current?.sid;
+        const listed = await env.SECURITY_KV.list({ prefix: "session:", limit: 25 });
+        for (const item of listed.keys) {
+          if (item.name === currentKey) continue;
+          await env.SECURITY_KV.delete(item.name);
+          revoked++;
+        }
+        remaining = !listed.list_complete || listed.keys.some(item => item.name !== currentKey);
+      }
+      await recordSecurityEvent(env, "admin_sessions_revoked", ip, { revoked, targetId: targetId || null, othersOnly: true, remaining });
+      return json({ ok: true, revoked, remaining }, 200, headers);
     }
     if (path === "/api/security/events" && request.method === "GET") {
       const listed = await env.SECURITY_KV.list({ prefix: "event:", limit: 30 });
@@ -249,13 +525,22 @@ async function handle(request, env) {
       return json(data.projects, 200, headers);
     }
     if (path === "/api/projects" && request.method === "PUT") {
+      const bounded = await boundedRequest(request, 256 * 1024);
+      if (!bounded) return json({ error: "request_too_large" }, 413, headers);
+      request = bounded;
+      if (!hasJsonContentType(request)) return json({ error: "unsupported_media_type" }, 415, headers);
       const data = await request.json();
       const projects = cleanProjects(data.projects);
       const current = await readProjects(env);
       await writeFile(env, "data/projects.json", btoa(unescape(encodeURIComponent(JSON.stringify(projects, null, 2) + "\n"))), "Update portfolio projects from admin", current.sha);
+      await recordSecurityEvent(env, "portfolio_projects_updated", ip, { count: projects.length });
       return json({ ok: true, count: projects.length }, 200, headers);
     }
     if (path === "/api/upload" && request.method === "POST") {
+      const bounded = await boundedRequest(request, MAX_IMAGE_BYTES + 64 * 1024);
+      if (!bounded) return json({ error: "request_too_large" }, 413, headers);
+      request = bounded;
+      if (!/^multipart\/form-data(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) return json({ error: "unsupported_media_type" }, 415, headers);
       const form = await request.formData();
       const file = form.get("file");
       const slug = String(form.get("slug") || "").toLowerCase();
@@ -279,6 +564,7 @@ async function handle(request, env) {
       if (check.ok) sha = (await check.json()).sha;
       else if (check.status !== 404) throw new Error("github_read_" + check.status);
       await writeFile(env, pathName, content, "Upload portfolio image " + slug, sha);
+      await recordSecurityEvent(env, "portfolio_media_uploaded", ip, { path: "media/portfolio/" + slug + "." + extension, bytes: file.size, mime: file.type });
       return json({ path: "media/portfolio/" + slug + "." + extension }, 200, headers);
     }
     if (path === "/api/media" && request.method === "DELETE") {
@@ -293,6 +579,7 @@ async function handle(request, env) {
         body: JSON.stringify({ message: "Delete portfolio image", sha: item.sha, branch: env.GITHUB_BRANCH || "main" })
       });
       if (!del.ok) throw new Error("github_delete_" + del.status);
+      await recordSecurityEvent(env, "portfolio_media_deleted", ip, { path: mediaPath });
       return json({ ok: true }, 200, headers);
     }
     return json({ error: "not_found" }, 404, headers);
@@ -302,4 +589,10 @@ async function handle(request, env) {
     return json({ error: status === 400 ? message : "github_operation_failed" }, status, headers);
   }
 }
-export default { async fetch(request, env) { return handle(request, env); } };
+export default { async fetch(request, env) {
+  try { return await handle(request, env); }
+  catch (error) {
+    console.error("ASFIYAE_REQUEST_FAILURE", String(error && error.message || "unknown"));
+    return json({ error: "internal_error" }, 500);
+  }
+} };

@@ -3,11 +3,16 @@ name: Build validation
 on:
   push:
     branches:
-      - "**"
+      - main
+      - "security/**"
   pull_request:
     branches:
       - main
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
