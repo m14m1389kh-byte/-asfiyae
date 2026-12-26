@@ -5,8 +5,15 @@ export function normalizeAdminEmail(value) {
   return email.length <= 254 && EMAIL_RE.test(email) ? email : "";
 }
 
+function base64Utf8(value) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
 function base64Wrap(value) {
-  const encoded = btoa(unescape(encodeURIComponent(value)));
+  const encoded = base64Utf8(value);
   return encoded.match(/.{1,76}/g)?.join("\r\n") || "";
 }
 
@@ -49,7 +56,7 @@ export async function sendAdminOtp(env, recipient, code) {
   const mime = [
     "From: Asfiyae Admin <" + sender + ">",
     "To: " + recipient,
-    "Subject: =?UTF-8?B?" + btoa(unescape(encodeURIComponent(subject))) + "?=",
+    "Subject: =?UTF-8?B?" + base64Utf8(subject) + "?=",
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
