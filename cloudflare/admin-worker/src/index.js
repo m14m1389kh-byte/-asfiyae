@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { base32Encode, passwordHash, verifyPasswordHash, verifyTotp } from "./security-crypto.js";
+import { normalizeAdminEmail, sendAdminOtp } from "./email-otp.js";
 
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
@@ -379,6 +380,50 @@ function cleanProjects(value) {
     return out;
   });
 }
+
+async function getAdminEmails(env, auth = adminGuard(env)) {
+  let raw = await auth.getValue("admin-emails");
+  if (raw === null) {
+    const initial = String(env.ADMIN_EMAILS || "").split(",").map(normalizeAdminEmail).filter(Boolean);
+    raw = JSON.stringify([...new Set(initial)]);
+    await auth.putValue("admin-emails", raw);
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? [...new Set(parsed.map(normalizeAdminEmail).filter(Boolean))] : [];
+  } catch { return []; }
+}
+async function issueEmailChallenge(email, env, ip) {
+  const challengeId = crypto.randomUUID();
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  const codeHash = await sign(challengeId + ":" + code, env.SESSION_SECRET);
+  await sendAdminOtp(env, email, code);
+  await env.SECURITY_KV.put("email-otp:" + challengeId, JSON.stringify({
+    email, codeHash, attempts: 0, ipHash: await digestHex(ip), createdAt: Date.now()
+  }), { expirationTtl: 600 });
+  const parts = email.split("@");
+  const masked = parts[0].slice(0, 1) + "***@" + parts[1];
+  return { challengeId, maskedEmail: masked };
+}
+async function verifyEmailChallenge(challengeId, code, env, ip) {
+  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\\d{6}$/.test(code)) return { invalid: true };
+  const key = "email-otp:" + challengeId;
+  const raw = await env.SECURITY_KV.get(key);
+  if (!raw) return { expired: true };
+  let challenge;
+  try { challenge = JSON.parse(raw); } catch { await env.SECURITY_KV.delete(key); return { expired: true }; }
+  if (challenge.ipHash !== await digestHex(ip)) return { invalid: true };
+  if (challenge.attempts >= 5) { await env.SECURITY_KV.delete(key); return { expired: true }; }
+  const expected = await sign(challengeId + ":" + code, env.SESSION_SECRET);
+  if (!equal(expected, challenge.codeHash)) {
+    challenge.attempts++;
+    if (challenge.attempts >= 5) await env.SECURITY_KV.delete(key);
+    else await env.SECURITY_KV.put(key, JSON.stringify(challenge), { expirationTtl: 600 });
+    return { invalid: true, remainingAttempts: 5 - challenge.attempts };
+  }
+  await env.SECURITY_KV.delete(key);
+  return { ok: true, email: challenge.email };
+}
 async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -393,6 +438,9 @@ async function handle(request, env) {
   const ip = clientIp(request);
   if (await blockedState(ip, env)) return blockedResponse(headers);
   if (path === "/api/health" && request.method === "GET") return json({ ok: true }, 200, headers);
+  if (path === "/api/auth/method" && request.method === "GET") {
+    return json({ emailOtpEnabled: env.EMAIL_OTP_ENABLED === "true" }, 200, headers);
+  }
   if (path === "/api/login" && request.method === "POST") {
     const bounded = await boundedRequest(request, 8192);
     if (!bounded) return json({ error: "request_too_large" }, 413, headers);
@@ -409,6 +457,20 @@ async function handle(request, env) {
         if (failed.blocked) return blockedResponse(headers);
         return json({ error: "invalid_credentials", remainingAttempts: 3 - failed.count }, 401, headers);
       }
+      if (env.EMAIL_OTP_ENABLED === "true") {
+        const email = normalizeAdminEmail(data.email);
+        if (!email) return json({ error: "valid_email_required" }, 400, headers);
+        const allowed = await getAdminEmails(env, auth);
+        if (!allowed.includes(email)) {
+          const failed = await recordFailure(ip, "unauthorized-email", env, LOGIN_WINDOW_SECONDS, 3, "three_unauthorized_email_attempts");
+          await recordSecurityEvent(env, "unauthorized_admin_email", ip, { emailHash: await digestHex(email), attempts: failed.count, blocked: failed.blocked });
+          if (failed.blocked) return blockedResponse(headers);
+          return json({ error: "email_not_allowed", remainingAttempts: 3 - failed.count }, 403, headers);
+        }
+        const challenge = await issueEmailChallenge(email, env, ip);
+        await recordSecurityEvent(env, "admin_email_otp_sent", ip, { emailHash: await digestHex(email) });
+        return json({ emailOtpRequired: true, ...challenge }, 200, headers);
+      }
       const mfa = await verifyLoginMfa(data, env, auth);
       if (mfa.setupRequired) return json({ mfaSetupRequired: true, secret: mfa.secret, otpauthUrl: mfa.uri }, 200, headers);
       if (mfa.required) return json({ error: "mfa_required" }, 428, headers);
@@ -423,6 +485,26 @@ async function handle(request, env) {
       return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
     } catch (error) {
       console.error("ASFIYAE_ADMIN_AUTH_FAILURE", String(error && error.message || "unknown"));
+      return json({ error: "security_service_unavailable" }, 503, headers);
+    }
+  }
+  if (path === "/api/login/verify-email" && request.method === "POST") {
+    const bounded = await boundedRequest(request, 2048);
+    if (!bounded) return json({ error: "request_too_large" }, 413, headers);
+    if (!hasJsonContentType(bounded)) return json({ error: "unsupported_media_type" }, 415, headers);
+    let data;
+    try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
+    if (!data || typeof data.challengeId !== "string" || typeof data.otp !== "string") return json({ error: "invalid_request" }, 400, headers);
+    try {
+      const verified = await verifyEmailChallenge(data.challengeId, data.otp, env, ip);
+      if (!verified.ok) return json({ error: verified.expired ? "email_otp_expired" : "email_otp_invalid", remainingAttempts: verified.remainingAttempts }, 401, headers);
+      const ipHash = await digestHex(ip);
+      await ipGuard(ipHash, env).clearFailures(ipHash, "login");
+      await ipGuard(ipHash, env).clearFailures(ipHash, "unauthorized-email");
+      await recordSecurityEvent(env, "admin_login_success_email_otp", ip, { emailHash: await digestHex(verified.email) });
+      return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
+    } catch (error) {
+      console.error("ASFIYAE_EMAIL_OTP_VERIFY_FAILURE", String(error && error.message || "unknown"));
       return json({ error: "security_service_unavailable" }, 503, headers);
     }
   }
@@ -446,6 +528,34 @@ async function handle(request, env) {
     return json({ error: "unauthorized" }, 401, headers);
   }
   try {
+    if (path === "/api/security/admin-emails" && request.method === "GET") {
+      return json({ emails: await getAdminEmails(env) }, 200, headers);
+    }
+    if (path === "/api/security/admin-emails" && request.method === "POST") {
+      const bounded = await boundedRequest(request, 2048);
+      if (!bounded) return json({ error: "request_too_large" }, 413, headers);
+      if (!hasJsonContentType(bounded)) return json({ error: "unsupported_media_type" }, 415, headers);
+      const data = await bounded.json();
+      const email = normalizeAdminEmail(data?.email);
+      if (!email) return json({ error: "invalid_admin_email" }, 400, headers);
+      const auth = adminGuard(env);
+      const emails = await getAdminEmails(env, auth);
+      if (!emails.includes(email)) emails.push(email);
+      if (emails.length > 50) return json({ error: "admin_email_limit_reached" }, 409, headers);
+      await auth.putValue("admin-emails", JSON.stringify(emails));
+      await recordSecurityEvent(env, "admin_email_added", ip, { emailHash: await digestHex(email) });
+      return json({ emails }, 200, headers);
+    }
+    if (path === "/api/security/admin-emails" && request.method === "DELETE") {
+      const email = normalizeAdminEmail(url.searchParams.get("email"));
+      if (!email) return json({ error: "invalid_admin_email" }, 400, headers);
+      const auth = adminGuard(env);
+      const emails = (await getAdminEmails(env, auth)).filter(item => item !== email);
+      if (!emails.length) return json({ error: "at_least_one_admin_email_required" }, 409, headers);
+      await auth.putValue("admin-emails", JSON.stringify(emails));
+      await recordSecurityEvent(env, "admin_email_removed", ip, { emailHash: await digestHex(email) });
+      return json({ emails }, 200, headers);
+    }
     if (path === "/api/security/blocked" && request.method === "GET") {
       const shardIds = Array.from({ length: 16 }, (_, index) => index.toString(16));
       const durableLists = await Promise.all(shardIds.map(shard => env.SECURITY_GUARD.getByName("ip-shard:" + shard).listBlocked()));
