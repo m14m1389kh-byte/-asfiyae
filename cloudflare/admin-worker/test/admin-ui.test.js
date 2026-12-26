@@ -68,3 +68,21 @@ test("admin login exposes password visibility and knowledge management controls"
   assert.match(adminHtml, /saveTheme\(\)/);
   assert.match(worker, /cleanSiteTheme/);
 });
+test("theme reset publishes defaults and admin navigation is grouped into cards", () => {
+  assert.match(adminHtml, /await saveTheme\(THEME_DEFAULTS,/);
+  assert.match(adminHtml, /class="admin-layout"/);
+  assert.match(adminHtml, /class="sidebar"/);
+  assert.match(adminHtml, /class="security-subcard"/);
+  assert.match(adminHtml, /id="projectsView" class="panel"/);
+});
+
+test("public theme updates repaint the 3D logo and its shadow", () => {
+  const base = readFileSync(new URL("src/layouts/Base.astro", root), "utf8");
+  const logo = readFileSync(new URL("src/scripts/logo3d.ts", root), "utf8");
+  const styles = readFileSync(new URL("src/styles/global.css", root), "utf8");
+  assert.match(base, /asfiyae:themechange/);
+  assert.match(logo, /asfiyae:themechange/);
+  assert.match(logo, /side\.color\.set\(hover\)/);
+  assert.match(logo, /gradient\.addColorStop\(0\.5, primary\)/);
+  assert.match(styles, /color-mix\(in srgb, var\(--primary\) 38%, transparent\)/);
+});
