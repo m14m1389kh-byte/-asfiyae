@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { base32Encode, passwordHash, verifyPasswordHash, verifyTotp } from "./security-crypto.js";
+import { passwordHash, verifyPasswordHash } from "./security-crypto.js";
 import { normalizeAdminEmail, sendAdminOtp } from "./email-otp.js";
 
 const API = "https://api.github.com";
@@ -176,32 +176,6 @@ async function verifyAdminPassword(password, env, auth) {
   if (!env.ADMIN_PASSWORD || !equal(password, env.ADMIN_PASSWORD)) return false;
   await auth.putValue("password-hash", await passwordHash(password));
   return true;
-}
-function totpUri(secret, username) {
-  const label = encodeURIComponent("Asfiyae:" + String(username || "admin"));
-  return "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Asfiyae&algorithm=SHA1&digits=6&period=30";
-}
-async function verifyLoginMfa(data, env, auth) {
-  let secret = env.ADMIN_TOTP_SECRET || await auth.getValue("totp-secret");
-  if (!secret) {
-    let pending = null;
-    try { pending = JSON.parse(await auth.getValue("totp-pending") || "null"); } catch {}
-    if (!pending || pending.expiresAt <= Date.now()) {
-      secret = base32Encode(crypto.getRandomValues(new Uint8Array(20)));
-      pending = { secret, expiresAt: Date.now() + 10 * 60 * 1000 };
-      await auth.putValue("totp-pending", JSON.stringify(pending));
-    } else secret = pending.secret;
-    if (!data.otp) return { setupRequired: true, secret, uri: totpUri(secret, data.username) };
-    const step = await verifyTotp(secret, data.otp);
-    if (step === null || !(await auth.consumeTotpStep(step))) return { invalid: true };
-    await auth.putValue("totp-secret", secret);
-    await auth.putValue("totp-pending", "");
-    return { ok: true, enrolled: true };
-  }
-  if (!data.otp) return { required: true };
-  const step = await verifyTotp(secret, data.otp);
-  if (step === null || !(await auth.consumeTotpStep(step))) return { invalid: true };
-  return { ok: true };
 }
 function hasJsonContentType(request) {
   return /^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "");
@@ -493,7 +467,7 @@ async function handle(request, env) {
       await ipGuard(ipHash, env).clearFailures(ipHash, "unauthorized-email");
       await ipGuard(ipHash, env).clearFailures(ipHash, "email-otp-send");
       await recordSecurityEvent(env, "admin_login_success_email_otp", ip, { emailHash: await digestHex(verified.email) });
-      return json({ ok: true, token: await sessionToken(env, ip, verified.email), mfaEnabled: true }, 200, headers);
+      return json({ ok: true, token: await sessionToken(env, ip, verified.email) }, 200, headers);
     } catch (error) {
       console.error("ASFIYAE_EMAIL_OTP_VERIFY_FAILURE", String(error && error.message || "unknown"));
       return json({ error: "security_service_unavailable" }, 503, headers);
