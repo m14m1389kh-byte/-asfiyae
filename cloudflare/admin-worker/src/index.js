@@ -167,7 +167,9 @@ async function handle(request, env) {
     try { data = await request.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
     const ok = equal(data.username, env.ADMIN_USERNAME) && equal(data.password, env.ADMIN_PASSWORD);
     if (!ok) {
-      const count = (Number(state.count) || 0) + 1;
+      const attempts = (Array.isArray(state.attempts) ? state.attempts : []).filter(at => Number.isFinite(at) && now - at < LOGIN_WINDOW_SECONDS * 1000);
+      attempts.push(now);
+      const count = attempts.length;
       if (count >= 3) {
         const blockedAt = new Date(now).toISOString();
         await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "three_failed_logins", blockedAt }));
@@ -175,7 +177,7 @@ async function handle(request, env) {
         await recordSecurityEvent(env, "ip_blocked_after_failed_logins", ip, { attempts: count, permanent: true });
         return blockedResponse(headers);
       }
-      await env.SECURITY_KV.put(attemptKey, JSON.stringify({ count, updatedAt: now }), { expirationTtl: LOGIN_WINDOW_SECONDS });
+      await env.SECURITY_KV.put(attemptKey, JSON.stringify({ attempts, updatedAt: now }), { expirationTtl: LOGIN_WINDOW_SECONDS });
       return json({ error: "invalid_credentials", remainingAttempts: 3 - count }, 401, headers);
     }
     await env.SECURITY_KV.delete(attemptKey);
@@ -190,16 +192,20 @@ async function handle(request, env) {
   if (!(await validSession(request, env))) {
     if (request.headers.has("authorization")) {
       const key = "bad-session:" + await digestHex(ip);
-      let count = 0;
-      try { count = Number(JSON.parse(await env.SECURITY_KV.get(key) || "{}").count) || 0; } catch {}
-      count++;
+      let attempts = [];
+      try {
+        const previous = JSON.parse(await env.SECURITY_KV.get(key) || "{}");
+        attempts = Array.isArray(previous.attempts) ? previous.attempts.filter(at => Number.isFinite(at) && Date.now() - at < INVALID_SESSION_WINDOW_SECONDS * 1000) : [];
+      } catch {}
+      attempts.push(Date.now());
+      const count = attempts.length;
       if (count >= 5) {
         const blockedAt = new Date().toISOString();
         await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "repeated_invalid_sessions", blockedAt }));
         await recordSecurityEvent(env, "ip_blocked_after_invalid_sessions", ip, { attempts: count, permanent: true });
         return blockedResponse(headers);
       }
-      await env.SECURITY_KV.put(key, JSON.stringify({ count }), { expirationTtl: INVALID_SESSION_WINDOW_SECONDS });
+      await env.SECURITY_KV.put(key, JSON.stringify({ attempts }), { expirationTtl: INVALID_SESSION_WINDOW_SECONDS });
     }
     return json({ error: "unauthorized" }, 401, headers);
   }
