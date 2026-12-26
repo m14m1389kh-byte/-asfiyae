@@ -49,8 +49,11 @@ test("admin login exposes password visibility and knowledge management controls"
   assert.match(adminHtml, /data-toggle-password="personalPassword"/);
   assert.match(adminHtml, /data-toggle-password="newPersonalPassword"/);
   assert.match(adminHtml, /data-toggle-password="confirmPersonalPassword"/);
-  assert.match(adminHtml, /data-save-admin/);
-  assert.match(adminHtml, /selectedPermissions\(container\)/);
+  assert.match(adminHtml, /data-open-admin/);
+  assert.match(adminHtml, /id="adminModal"/);
+  assert.match(adminHtml, /id="adminModalPermissions"/);
+  assert.match(adminHtml, /PERMISSION_GROUPS/);
+  assert.match(adminHtml, /selectedPermissions\("adminModalPermissions"\)/);
   assert.match(adminHtml, /data-view="assistant"/);
   assert.match(adminHtml, /accept="\.md,text\/markdown,text\/plain"/);
   assert.match(worker, /path === "\/api\/assistant\/knowledge"/);
@@ -89,4 +92,18 @@ test("public theme updates repaint the 3D logo and its shadow", () => {
   assert.match(logo, /side\.color\.set\(hover\)/);
   assert.match(logo, /gradient\.addColorStop\(0\.5, primary\)/);
   assert.match(styles, /color-mix\(in srgb, var\(--primary\) 38%, transparent\)/);
+});
+
+
+test("admin security cards, nested portfolio navigation and contextual stats are consistent", () => {
+  assert.match(adminHtml, /\$\("adminList"\)\.className="admin-card-grid"/);
+  assert.match(adminHtml, /function openAdminModal\(item\)/);
+  assert.match(adminHtml, /class="permission-group"/);
+  assert.match(adminHtml, /id="portfolioSubnav"/);
+  assert.match(adminHtml, /data-portfolio-toggle/);
+  assert.match(adminHtml, /portfolioToggle\.onclick=\(\)=>\{setView\("projects"\)/);
+  assert.match(adminHtml, /id="statsPanel" class="stats"/);
+  assert.match(adminHtml, /view!=="projects"/);
+  assert.doesNotMatch(adminHtml, /msg\(\$\("appMessage"\),"هشدار امنیتی:/, "normal login events must not be shown as security warnings");
+  assert.doesNotMatch(adminHtml, /if\(events\.length\)\{const latest=events\[0\]/);
 });
