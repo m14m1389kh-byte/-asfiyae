@@ -4,7 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-const origin = 'https://asfiyae.ir';
+const siteBase = 'https://m14m1389kh-byte.github.io/asfiyae/';
+const origin = new URL(siteBase).origin;
+const basePath = new URL(siteBase).pathname;
 
 async function walk(dir) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -24,8 +26,8 @@ let checked = 0;
 for (const file of htmlFiles) {
   const html = await fs.readFile(file, 'utf8');
   const relativePage = path.relative(dist, file).replaceAll(path.sep, '/');
-  const pageUrl = new URL(relativePage.replace(/index\.html$/, ''), origin + '/');
-  for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1/gi)) {
+  const pageUrl = new URL(relativePage.replace(/index\\.html$/, ''), siteBase);
+  for (const match of html.matchAll(/<a\\b[^>]*\\bhref\\s*=\\s*(["'])(.*?)\\1/gi)) {
     const href = match[2]
       .replace(/&amp;/g, '&')
       .replace(/&quot;/g, '"')
@@ -34,17 +36,20 @@ for (const file of htmlFiles) {
 
     let target;
     try { target = new URL(href, pageUrl); } catch { missing.push({ page: relativePage, href, reason: 'invalid URL' }); continue; }
-    if (target.origin !== origin && target.origin !== 'https://asfiyae.pages.dev') continue;
+    if (target.origin !== origin) continue;
 
+    if (!target.pathname.startsWith(basePath)) {
+      missing.push({ page: relativePage, href, reason: 'internal URL escapes GitHub Pages project base path' });
+      continue;
+    }
     let pathname;
-    try { pathname = decodeURIComponent(target.pathname); } catch { missing.push({ page: relativePage, href, reason: 'invalid path encoding' }); continue; }
-    const relativeTarget = pathname.replace(/^\/+/, '');
+    try { pathname = decodeURIComponent(target.pathname.slice(basePath.length)); } catch { missing.push({ page: relativePage, href, reason: 'invalid path encoding' }); continue; }
     const candidates = pathname.endsWith('/')
-      ? [path.join(dist, relativeTarget, 'index.html')]
+      ? [path.join(dist, pathname, 'index.html')]
       : [
-          path.join(dist, relativeTarget),
-          path.join(dist, relativeTarget, 'index.html'),
-          path.join(dist, relativeTarget + '.html'),
+          path.join(dist, pathname),
+          path.join(dist, pathname, 'index.html'),
+          path.join(dist, pathname + '.html'),
         ];
     let exists = false;
     for (const candidate of candidates) {
