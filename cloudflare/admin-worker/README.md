@@ -60,3 +60,21 @@ The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin
 - A manual GitHub Actions workflow-dispatch runs non-destructive live checks for Pages security headers, API CORS, authentication boundaries and request-size/content-type enforcement. It does not submit incorrect credentials or risk blocking the operator IP.
 
 The Cloudflare Pages host applies the site-wide browser security headers. The legacy GitHub Pages origin remains separately reachable and does not honor the `_headers` file; it should be retired or redirected after the custom-domain cutover. These IP blocks protect the admin API, not public-page viewing. Whole-site IP blocking requires a verified custom domain routed through Cloudflare. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
+
+
+## Email OTP administrator login (staged)
+
+The email flow is opt-in and does not replace the existing TOTP flow until configured:
+
+- Set the non-secret Worker variable `EMAIL_OTP_ENABLED=true` only after Gmail OAuth is ready.
+- Add the first/primary administrator address to the secret `ADMIN_EMAILS` as a comma-separated list. The first address is the primary administrator and is the only account allowed to add/remove other administrator addresses.
+- Configure these Worker secrets: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, and `GMAIL_SENDER`. The sender must be the Gmail account that authorized the OAuth client.
+- The OAuth authorization must grant only `https://www.googleapis.com/auth/gmail.send`. Store the refresh token and client secret only in Worker Secrets.
+- The primary administrator can manage the allowlist from the admin panel's Security section. The list is persisted in the `admin-auth` Durable Object; the secret `ADMIN_EMAILS` is used only to bootstrap it once.
+- A correct shared username/password followed by an allowlisted email triggers a six-digit code. Codes expire after 10 minutes, are bound to the requesting IP, and are single-use. Five incorrect code entries invalidate the challenge.
+- Three attempts using an email outside the allowlist from one IP in 24 hours trigger the existing permanent IP block mechanism and create an audit event. Unknown email addresses are stored only as SHA-256 fingerprints in event metadata.
+- Set `EMAIL_OTP_ENABLED=false` (or remove the variable) to fall back to the existing TOTP flow. Do not remove TOTP secrets until email delivery has been tested end-to-end and a recovery path is confirmed.
+
+### Google OAuth note
+
+For a personal Gmail sender, Google OAuth must be configured with offline access so a refresh token can be stored in Worker Secrets. Use the Gmail API `gmail.send` scope, not broad mailbox access. Google OAuth apps left in the External / Testing audience have refresh tokens that expire after seven days; Google's Personal mode is intended for one personal account and does not have that testing-mode expiry. Check the current Google Auth Platform audience requirements before enabling production email login.
