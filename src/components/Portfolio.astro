@@ -17,8 +17,16 @@ const groups = categories.map((c) => ({
   title: c.title[lang],
   sections: (c.children.length ? c.children : [null]).map((s) => {
     const shape = s?.id ?? 'poster';
-    const real = (projects as any[]).filter((p) => p.category === c.id && (!s || p.orientation === s.id));
-    const list = real.length
+    // نمونه‌های آزمایشی هیچ‌وقت اثر واقعی محسوب نمی‌شوند. جایگزین‌های نمایشی
+    // فقط وقتی ساخته می‌شوند که در همین دسته و همین اندازه هیچ اثر واقعی وجود نداشته باشد.
+    const real = (projects as any[]).filter((p) =>
+      p.category === c.id &&
+      (!s || p.orientation === s.id) &&
+      p.isSample !== true &&
+      p.sample !== true &&
+      p.status !== 'sample'
+    );
+    const list = real.length > 0
       ? real.map((p) => ({
           id: String(p.slug ?? p.id),
           title: pick(p.title),
