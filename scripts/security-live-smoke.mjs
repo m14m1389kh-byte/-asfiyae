@@ -22,14 +22,34 @@ requireHeader(home, "content-security-policy", /object-src 'none'/i);
 requireHeader(home, "x-content-type-options", /nosniff/i);
 requireHeader(home, "referrer-policy", /strict-origin-when-cross-origin/i);
 
+console.log("Public Pages security headers", {
+  hsts: header(home, "strict-transport-security"),
+  csp: header(home, "content-security-policy"),
+  cacheControl: header(home, "cache-control"),
+  allowOrigin: header(home, "access-control-allow-origin")
+});
+
 const admin = await get(site + "/admin/");
 assert.equal(admin.status, 200, "Admin UI should be served");
 requireHeader(admin, "cache-control", /no-store/i);
 requireHeader(admin, "content-security-policy", /frame-ancestors 'none'/i);
 requireHeader(admin, "x-frame-options", /DENY/i);
 
+console.log("Admin UI security headers", {
+  cacheControl: header(admin, "cache-control"),
+  csp: header(admin, "content-security-policy"),
+  frameOptions: header(admin, "x-frame-options"),
+  allowOrigin: header(admin, "access-control-allow-origin")
+});
+
 const health = await get(api + "/api/health", { headers: { Origin: site } });
 assert.equal(health.status, 200, "Admin API health endpoint should accept the Pages origin");
+console.log("Admin API security headers", {
+  hsts: header(health, "strict-transport-security"),
+  csp: header(health, "content-security-policy"),
+  allowOrigin: header(health, "access-control-allow-origin"),
+  allowCredentials: header(health, "access-control-allow-credentials")
+});
 assert.equal((await health.json()).ok, true);
 assert.equal(header(health, "access-control-allow-origin"), site);
 assert.equal(header(health, "access-control-allow-credentials"), "", "Credentialed CORS must remain disabled");
