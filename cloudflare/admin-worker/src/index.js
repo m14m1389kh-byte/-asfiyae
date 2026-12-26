@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { base32Encode, passwordHash, verifyPasswordHash, verifyTotp } from "./security-crypto.js";
-import { BLOCK_DURATION_MS, getBlockUntil, isBlockActive } from "./security-policy.js";
+import { BLOCK_DURATION_MS, getBlockUntil, getDurationUntil, isBlockActive, isPermanentBlock } from "./security-policy.js";
 
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
@@ -116,6 +116,10 @@ export class SecurityGuard extends DurableObject {
   }
   async clearFailures(ipHash, kind) {
     this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind);
+  }
+  async setBlock(ipHash, ip, reason, blockedAt, blockedUntil) {
+    this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, ip, reason, blocked_at, blocked_until) VALUES(?, ?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET ip = excluded.ip, reason = excluded.reason, blocked_at = excluded.blocked_at, blocked_until = excluded.blocked_until", ipHash, ip, reason, blockedAt, blockedUntil);
+    return true;
   }
   async unblock(ipHash) {
     this.ctx.storage.sql.exec("DELETE FROM blocks WHERE ip_hash = ?", ipHash);
@@ -639,7 +643,7 @@ async function handle(request, env) {
       const shardIds = Array.from({ length: 16 }, (_, index) => index.toString(16));
       const durableLists = await Promise.all(shardIds.map(shard => env.SECURITY_GUARD.getByName("ip-shard:" + shard).listBlocked()));
       const byIp = new Map();
-      for (const group of durableLists) for (const item of group) byIp.set(item.ip, { permanent: true, ip: item.ip, reason: item.reason, blockedAt: item.blockedAt });
+      for (const group of durableLists) for (const item of group) byIp.set(item.ip, { permanent: isPermanentBlock(item.blockedUntil), ip: item.ip, reason: item.reason, blockedAt: item.blockedAt, until: item.blockedUntil });
       try {
         const page = await env.SECURITY_KV.list({ prefix: "blocked:", limit: 20 });
         const items = await Promise.all(page.keys.map(async item => {
@@ -649,6 +653,28 @@ async function handle(request, env) {
         for (const item of items) if (item && item.ip && !byIp.has(item.ip)) byIp.set(item.ip, item);
       } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_READ_FAILED"); }
       return json([...byIp.values()].sort((a,b) => (b.blockedAt || "").localeCompare(a.blockedAt || "")), 200, headers);
+    }
+    if (path === "/api/security/blocked" && request.method === "PUT") {
+      if (admin.email !== primaryEmail) return json({ error: "forbidden" }, 403, headers);
+      const bounded = await boundedRequest(request, 4096);
+      if (!bounded || !hasJsonContentType(bounded)) return json({ error: "invalid_request" }, 400, headers);
+      const data = await bounded.json();
+      const targetIp = typeof data.ip === "string" ? data.ip.trim() : "";
+      const until = getDurationUntil(data.duration);
+      if (!targetIp || targetIp.length > 64 || until === null) return json({ error: "invalid_block_duration" }, 400, headers);
+      const targetHash = await digestHex(targetIp);
+      const key = "blocked:" + targetHash;
+      const guard = ipGuard(targetHash, env);
+      const durableBlock = await guard.getBlock(targetHash);
+      let existing = null;
+      try { const raw = await env.SECURITY_KV.get(key); existing = raw ? JSON.parse(raw) : null; } catch {}
+      if (!durableBlock && !existing) return json({ error: "ip_not_blocked" }, 404, headers);
+      const blockedAt = (durableBlock && durableBlock.blockedAt) || (existing && existing.blockedAt) || new Date().toISOString();
+      const reason = (durableBlock && durableBlock.reason) || (existing && existing.reason) || "admin_extended_lockout";
+      await guard.setBlock(targetHash, targetIp, reason, blockedAt, until);
+      await env.SECURITY_KV.put(key, JSON.stringify({ permanent: isPermanentBlock(until), ip: targetIp, reason, blockedAt, until }));
+      await recordSecurityEvent(env, "ip_lockout_duration_changed", targetIp, { duration: data.duration, until, adminIpHash: await digestHex(ip) });
+      return json({ ok: true, permanent: isPermanentBlock(until), until }, 200, headers);
     }
     if (path === "/api/security/blocked" && request.method === "DELETE") {
       if (!permitted("security:unblock")) return json({ error: "forbidden" }, 403, headers);
