@@ -529,7 +529,9 @@ async function handle(request, env) {
   }
   try {
     if (path === "/api/security/admin-emails" && request.method === "GET") {
-      const emails = await getAdminEmails(env);\n      const current = await readSession(request, env);\n      return json({ emails, canManage: !!current?.adminEmail && current.adminEmail === emails[0] }, 200, headers);
+      const emails = await getAdminEmails(env);
+      const current = await readSession(request, env);
+      return json({ emails, canManage: !!current?.adminEmail && current.adminEmail === emails[0] }, 200, headers);
     }
     if (path === "/api/security/admin-emails" && request.method === "POST") {
       const bounded = await boundedRequest(request, 2048);
@@ -540,6 +542,8 @@ async function handle(request, env) {
       if (!email) return json({ error: "invalid_admin_email" }, 400, headers);
       const auth = adminGuard(env);
       const emails = await getAdminEmails(env, auth);
+      const current = await readSession(request, env);
+      if (!current?.adminEmail || current.adminEmail !== emails[0]) return json({ error: "admin_owner_required" }, 403, headers);
       if (!emails.includes(email)) emails.push(email);
       if (emails.length > 50) return json({ error: "admin_email_limit_reached" }, 409, headers);
       await auth.putValue("admin-emails", JSON.stringify(emails));
@@ -550,7 +554,10 @@ async function handle(request, env) {
       const email = normalizeAdminEmail(url.searchParams.get("email"));
       if (!email) return json({ error: "invalid_admin_email" }, 400, headers);
       const auth = adminGuard(env);
-      const emails = (await getAdminEmails(env, auth)).filter(item => item !== email);
+      const current = await readSession(request, env);
+      const existingEmails = await getAdminEmails(env, auth);
+      if (!current?.adminEmail || current.adminEmail !== existingEmails[0]) return json({ error: "admin_owner_required" }, 403, headers);
+      const emails = existingEmails.filter(item => item !== email);
       if (!emails.length) return json({ error: "at_least_one_admin_email_required" }, 409, headers);
       await auth.putValue("admin-emails", JSON.stringify(emails));
       await recordSecurityEvent(env, "admin_email_removed", ip, { emailHash: await digestHex(email) });
