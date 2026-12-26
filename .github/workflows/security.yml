@@ -53,6 +53,7 @@ jobs:
       - name: Verify production hosting and admin API security
         run: node scripts/security-live-smoke.mjs
       - name: Run OWASP ZAP passive baseline scan
+        if: always()
         continue-on-error: true
         run: |
           docker run --rm -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://asfiyae.pages.dev -m 3 -J /zap/wrk/zap-baseline.json -I
