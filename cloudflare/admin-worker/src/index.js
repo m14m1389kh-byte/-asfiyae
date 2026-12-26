@@ -249,12 +249,12 @@ async function blockedState(ip, env) {
 function blockedResponse(headers) {
   return json({ error: "ip_blocked", message: "شما به‌دلیل تلاش مشکوک برای ورود به پنل مدیریت، توسط سامانه امنیتی محدود شده‌اید." }, 403, headers);
 }
-async function sessionToken(env, ip) {
+async function sessionToken(env, ip, adminEmail = "") {
   const sid = crypto.randomUUID();
   const ipHash = await digestHex(ip);
   const now = Date.now();
   const exp = Math.floor(now / 1000) + SESSION_SECONDS;
-  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp, sid, ipHash })));
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp, sid, ipHash, ...(adminEmail ? { adminEmail } : {}) })));
   await env.SECURITY_KV.put("session:" + sid, JSON.stringify({ ipHash, createdAt: now, lastSeenAt: now }), { expirationTtl: SESSION_SECONDS });
   return payload + "." + await sign(payload, env.SESSION_SECRET);
 }
@@ -502,7 +502,7 @@ async function handle(request, env) {
       await ipGuard(ipHash, env).clearFailures(ipHash, "login");
       await ipGuard(ipHash, env).clearFailures(ipHash, "unauthorized-email");
       await recordSecurityEvent(env, "admin_login_success_email_otp", ip, { emailHash: await digestHex(verified.email) });
-      return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
+      return json({ ok: true, token: await sessionToken(env, ip, verified.email), mfaEnabled: true }, 200, headers);
     } catch (error) {
       console.error("ASFIYAE_EMAIL_OTP_VERIFY_FAILURE", String(error && error.message || "unknown"));
       return json({ error: "security_service_unavailable" }, 503, headers);
@@ -529,7 +529,7 @@ async function handle(request, env) {
   }
   try {
     if (path === "/api/security/admin-emails" && request.method === "GET") {
-      return json({ emails: await getAdminEmails(env) }, 200, headers);
+      const emails = await getAdminEmails(env);\n      const current = await readSession(request, env);\n      return json({ emails, canManage: !!current?.adminEmail && current.adminEmail === emails[0] }, 200, headers);
     }
     if (path === "/api/security/admin-emails" && request.method === "POST") {
       const bounded = await boundedRequest(request, 2048);
