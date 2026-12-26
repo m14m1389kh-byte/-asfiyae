@@ -78,6 +78,27 @@ function init(host: HTMLElement) {
   const rim = new DirectionalLight('#67e8f9', 0.9);
   rim.position.set(8, -2, 3);
   scene.add(model, key, rim);
+
+  // Repaint the 3D brand mark from the active site palette, including after
+  // the asynchronous public theme request completes.
+  const applyBrandTheme = () => {
+    const styles = getComputedStyle(document.documentElement);
+    const primary = styles.getPropertyValue('--primary').trim() || '#2563eb';
+    const hover = styles.getPropertyValue('--primary-hover').trim() || '#1d4ed8';
+    const soft = styles.getPropertyValue('--primary-soft').trim() || '#eff6ff';
+    const gradient = pen.createLinearGradient(384, 0, 128, 512);
+    gradient.addColorStop(0, soft);
+    gradient.addColorStop(0.5, primary);
+    gradient.addColorStop(1, hover);
+    pen.clearRect(0, 0, 512, 512);
+    pen.fillStyle = gradient;
+    pen.fillRect(0, 0, 512, 512);
+    map.needsUpdate = true;
+    side.color.set(hover);
+    rim.color.set(soft);
+  };
+  applyBrandTheme();
+  document.documentElement.addEventListener('asfiyae:themechange', applyBrandTheme);
   const camera = new PerspectiveCamera(30, 1, 0.1, 100);
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

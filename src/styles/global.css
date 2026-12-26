@@ -50,6 +50,7 @@ button, summary { cursor: pointer; }
 .hdr-brand { gap: .35rem; }
 .logo { display: flex; align-items: center; flex-shrink: 0; }
 .logo-img { height: 2.25rem; width: auto; max-width: 11rem; object-fit: contain; }
+.logo-img, .team-logo img { filter: var(--asfiyae-logo-filter, none); }
 .logo-dark, :root[data-theme='dark'] .logo-light { display: none; }
 :root[data-theme='dark'] .logo-dark { display: block; }
 .logo-text { display: grid; line-height: 1.15; }
@@ -470,7 +471,7 @@ html.intro .hdr { transform: translateY(-105%); visibility: hidden; }
 .search-cats input:checked + span, .search-cats .pill:hover input:checked + span { border-color: transparent; background: var(--grad); color: #fff; box-shadow: 0 8px 18px -8px var(--glow); }
 .search-cats input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* سایه‌ی نرم زیر لوگوی معلق */
-.team-logo::after { content: ''; position: absolute; inset: auto 22% 2% 22%; height: 1.6rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(30 58 138 / .38), transparent); pointer-events: none; animation: team-shadow 6.28s ease-in-out infinite; }
+.team-logo::after { content: ''; position: absolute; inset: auto 22% 2% 22%; height: 1.6rem; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 38%, transparent), transparent); pointer-events: none; animation: team-shadow 6.28s ease-in-out infinite; }
 @keyframes team-shadow { 25% { transform: scale(.86); opacity: .7; } 75% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .team-logo::after { animation: none; } }
 
