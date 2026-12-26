@@ -42,3 +42,18 @@ test("admin login uses allowlisted email and personal passwords without OTP UI",
   assert.match(worker, /primary_admin_protected/);
   assert.doesNotMatch(worker.slice(worker.indexOf('if (path === "/api/login"'), worker.indexOf('if (path === "/api/session"')), /verifyLoginMfa/);
 });
+
+test("admin login exposes password visibility and knowledge management controls", () => {
+  const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.match(adminHtml, /data-toggle-password="password"/);
+  assert.match(adminHtml, /data-toggle-password="personalPassword"/);
+  assert.match(adminHtml, /data-toggle-password="newPersonalPassword"/);
+  assert.match(adminHtml, /data-toggle-password="confirmPersonalPassword"/);
+  assert.match(adminHtml, /data-save-admin/);
+  assert.match(adminHtml, /selectedPermissions\(container\)/);
+  assert.match(adminHtml, /data-view="assistant"/);
+  assert.match(adminHtml, /accept="\.md,text\/markdown,text\/plain"/);
+  assert.match(worker, /path === "\/api\/assistant\/knowledge"/);
+  assert.match(worker, /assistant:knowledge/);
+  assert.match(worker, /invalid_knowledge_file/);
+});
