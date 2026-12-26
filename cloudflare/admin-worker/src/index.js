@@ -385,7 +385,7 @@ async function handle(request, env) {
     const bounded = await boundedRequest(request, 8192);
     if (!bounded) return json({ error: "request_too_large" }, 413, headers);
     if (!hasJsonContentType(bounded)) return json({ error: "unsupported_media_type" }, 415, headers);
-    if (!env.ADMIN_USERNAME || (!env.ADMIN_PASSWORD && !env.ADMIN_PASSWORD_HASH) || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
+    if (!env.ADMIN_USERNAME || !env.SESSION_SECRET || !env.GITHUB_TOKEN) return json({ error: "admin_not_configured" }, 503, headers);
     let data;
     try { data = await bounded.json(); } catch { return json({ error: "invalid_request" }, 400, headers); }
     if (!data || typeof data.username !== "string" || typeof data.password !== "string" || data.username.length > 200 || data.password.length > 1024 || (data.otp && String(data.otp).length > 10)) return json({ error: "invalid_request" }, 400, headers);
