@@ -74,9 +74,9 @@ const server = createServer(async (request, response) => {
     const contentType = types.get(extname(file).toLowerCase()) || 'application/octet-stream';
     const compressible = /^(text\/|application\/(?:javascript|json|xml))/.test(contentType);
     const accepted = request.headers['accept-encoding'] || '';
-    const encoding = compressible && /(?:^|,)\\s*br(?:\\s*[,;]|$)/.test(accepted)
+    const encoding = compressible && /(?:^|,)\s*br(?:\s*[,;]|$)/.test(accepted)
       ? 'br'
-      : compressible && /(?:^|,)\\s*gzip(?:\\s*[,;]|$)/.test(accepted) ? 'gzip' : '';
+      : compressible && /(?:^|,)\s*gzip(?:\s*[,;]|$)/.test(accepted) ? 'gzip' : '';
     const headers = {
       'Content-Type': contentType,
       'Cache-Control': cacheControl,
