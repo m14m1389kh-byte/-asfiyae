@@ -2,6 +2,7 @@ const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
 const SESSION_SECONDS = 8 * 60 * 60;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 const attempts = new Map();
 
 function json(data, status, headers) {
@@ -92,7 +93,8 @@ function cleanProjects(value) {
     const title = { fa: String(p.title?.fa || "").slice(0,160), en: String(p.title?.en || "").slice(0,160) };
     const description = { fa: String(p.description?.fa || "").slice(0,2000), en: String(p.description?.en || "").slice(0,2000) };
     if (!title.fa) throw new Error("title_required");
-    if (p.category === "poster" && !/^media\/portfolio\/[a-z0-9-]+\.webp$/.test(p.cover || "")) throw new Error("poster_image_required");
+    if (p.category === "poster" && !/^media\\/portfolio\\/[a-z0-9-]+\\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover || "")) throw new Error("poster_image_required");
+    if (p.cover && !/^media\\/portfolio\\/[a-z0-9-]+\\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(p.cover)) throw new Error("invalid_media_path");
     if (p.category !== "poster" && !isAparatVideoUrl(p.videoUrl)) throw new Error("valid_aparat_url_required");
     const out = { id: slug, slug, category: p.category, title, description };
     if (p.orientation) out.orientation = p.orientation;
@@ -148,23 +150,31 @@ async function handle(request, env) {
       const form = await request.formData();
       const file = form.get("file");
       const slug = String(form.get("slug") || "").toLowerCase();
-      if (!(file instanceof File) || file.type !== "image/webp" || file.size < 16 || file.size > MAX_IMAGE_BYTES || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(slug)) return json({ error: "invalid_webp_upload" }, 400, headers);
+      if (!(file instanceof File) || !IMAGE_TYPES[file.type] || file.size < 16 || file.size > MAX_IMAGE_BYTES || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(slug)) return json({ error: "invalid_image_upload" }, 400, headers);
       const bytes = new Uint8Array(await file.arrayBuffer());
-      if (String.fromCharCode(...bytes.slice(0,4)) !== "RIFF" || String.fromCharCode(...bytes.slice(8,12)) !== "WEBP") return json({ error: "invalid_webp_file" }, 400, headers);
+      const ascii = (start, end) => String.fromCharCode(...bytes.slice(start, end));
+      const valid = file.type === "image/jpeg" ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+        : file.type === "image/png" ? ascii(0, 8) === String.fromCharCode(137, 80, 78, 71, 13, 10, 26, 10)
+        : file.type === "image/webp" ? ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP"
+        : file.type === "image/gif" ? ["GIF87a", "GIF89a"].includes(ascii(0, 6))
+        : file.type === "image/avif" ? ascii(4, 8) === "ftyp" && ["avif", "avis"].includes(ascii(8, 12))
+        : false;
+      if (!valid) return json({ error: "invalid_image_file" }, 400, headers);
       let binary = "";
       for (let i=0;i<bytes.length;i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i, i+0x8000));
       const content = btoa(binary);
-      const pathName = "public/media/portfolio/" + slug + ".webp";
+      const extension = IMAGE_TYPES[file.type];
+      const pathName = "public/media/portfolio/" + slug + "." + extension;
       let sha;
       const check = await fetch(repoPath(env, pathName), { headers: githubHeaders(env) });
       if (check.ok) sha = (await check.json()).sha;
       else if (check.status !== 404) throw new Error("github_read_" + check.status);
       await writeFile(env, pathName, content, "Upload portfolio image " + slug, sha);
-      return json({ path: "media/portfolio/" + slug + ".webp" }, 200, headers);
+      return json({ path: "media/portfolio/" + slug + "." + extension }, 200, headers);
     }
     if (path === "/api/media" && request.method === "DELETE") {
       const mediaPath = url.searchParams.get("path") || "";
-      if (!/^media\/portfolio\/[a-z0-9-]+\.webp$/.test(mediaPath)) return json({ error: "invalid_media_path" }, 400, headers);
+      if (!/^media\\/portfolio\\/[a-z0-9-]+\\.(?:jpg|jpeg|png|webp|gif|avif)$/.test(mediaPath)) return json({ error: "invalid_media_path" }, 400, headers);
       const check = await fetch(repoPath(env, "public/" + mediaPath), { headers: githubHeaders(env) });
       if (check.status === 404) return json({ ok: true }, 200, headers);
       if (!check.ok) throw new Error("github_read_" + check.status);
