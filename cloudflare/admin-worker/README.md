@@ -48,7 +48,7 @@ The Worker uses two persistence systems: `SECURITY_KV` (namespace `asfiyae-admin
 
 - Three incorrect password or TOTP attempts from one IP within a rolling 24-hour window trigger a permanent IP block.
 - Five invalid bearer-session requests from one IP within a rolling 30-day window trigger a permanent IP block.
-- Each IP is coordinated by its own Durable Object; SQLite operations are synchronous within the object, avoiding KV read-modify-write races.
+- Each IP maps deterministically to one of 256 Durable Object shards; SQLite operations are synchronous within the shard, avoiding KV read-modify-write races while distributing load.
 - Permanent blocks are mirrored to KV for the administrator UI and remain until an authenticated administrator removes them.
 - Authenticated administrators can list blocked IPs at `GET /api/security/blocked` and remove a block with `DELETE /api/security/blocked?ip=...`.
 - Security events are retained in KV for 30 days and exposed at `GET /api/security/events`; console logs contain only a SHA-256 IP fingerprint.
