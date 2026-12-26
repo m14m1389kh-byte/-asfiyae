@@ -20,11 +20,13 @@ const works = (projects as any[])
     meta: categories.find((c) => c.id === p.category)?.title[lang] ?? '',
     text: pick(p.description),
     image: asset(p.cover),
+    media: p.videoUrl ?? '',
+    video: p.category !== 'poster',
     href: `${url(lang, 'works/')}#work-${p.slug}`,
   }));
 const items = works.length
   ? works
-  : subs.map((s) => ({ title: s.label, meta: s.parent, text: t.placeholderText, image: '', href: url(lang, 'works/') }));
+  : subs.map((s) => ({ title: s.label, meta: s.parent, text: t.placeholderText, image: '', media: '', video: false, href: url(lang, 'works/') }));
 ---
 <section class="lab" data-lab data-placeholder={works.length ? '' : t.placeholder} aria-labelledby="lab-title">
   <div class="lab-stage">
@@ -48,13 +50,19 @@ const items = works.length
 <dialog class="lab-modal" id="lab-modal" aria-labelledby="lab-modal-title">
   <button type="button" class="icon-btn boxed" data-lab-close aria-label={t.close}><Icon name="close" /></button>
   <div class="lab-modal-body">
-    <img alt="" />
+    <div class="lab-modal-media"><img alt="" /><div class="lab-modal-video"></div></div>
     <p class="lab-modal-meta"></p>
     <h2 id="lab-modal-title"></h2>
     <p class="lab-modal-text"></p>
     <a class="btn" href={url(lang, 'works/')}>{t.view}</a>
   </div>
 </dialog>
+
+<style>
+  .lab-modal-media { width:100%; }
+  .lab-modal-media img, .lab-modal-media iframe { display:block; width:100%; max-height:65vh; aspect-ratio:16/9; object-fit:contain; border:0; border-radius:12px; }
+  .lab-modal-video:empty { display:none; }
+</style>
 
 <script>
   const root = document.documentElement;
