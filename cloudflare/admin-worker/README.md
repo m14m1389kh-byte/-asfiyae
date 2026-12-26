@@ -36,3 +36,16 @@ Set repository Settings → Pages → Build and deployment → Source to **GitHu
 - Saving content commits to `main`, which starts the GitHub Pages deployment workflow.
 
 The Worker validates the origin, issues short-lived signed bearer sessions stored in the admin tab's session storage (avoiding cross-site cookie restrictions), validates project fields and supported image file signatures, and never returns the GitHub token to the browser. The in-memory login throttling is best-effort; add a Cloudflare rate-limiting rule to `/api/login` before relying on the panel for sensitive production workflows.
+
+
+## Admin security hardening
+
+The deployed Worker uses the `SECURITY_KV` binding (namespace: `asfiyae-admin-security`) for persistent security state. The binding is created in the Cloudflare account and must remain attached to the Worker.
+
+- Three incorrect username/password attempts from one IP within 15 minutes trigger a 24-hour IP block at the admin API.
+- Repeated requests with invalid bearer sessions (five within 15 minutes) also trigger a 24-hour block.
+- Security events are retained in KV for 30 days and exposed to authenticated administrators at `GET /api/security/events`.
+- Sessions expire after eight hours, are bound to the originating IP, and are revoked on logout.
+- The admin UI displays a clear restriction message when the API blocks an IP.
+
+This protects the admin API, not the public GitHub Pages site itself. Whole-site IP blocking requires routing the public site through a Cloudflare-proxied custom domain. Browsers cannot be closed remotely; the server can only revoke access and show a warning.
