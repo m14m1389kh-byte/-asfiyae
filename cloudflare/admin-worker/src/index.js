@@ -364,6 +364,11 @@ async function getAdminEmails(env, auth = adminGuard(env)) {
     parsed = [...new Set(initial)];
     await auth.putValue("admin-emails", JSON.stringify(parsed));
   }
+  if (await auth.getValue("email-only-auth-migrated") !== "1") {
+    await auth.putValue("totp-secret", "");
+    await auth.putValue("totp-pending", "");
+    await auth.putValue("email-only-auth-migrated", "1");
+  }
   return Array.isArray(parsed) ? [...new Set(parsed.map(normalizeAdminEmail).filter(Boolean))] : [];
 }
 async function issueEmailChallenge(email, env, ip) {
