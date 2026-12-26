@@ -53,7 +53,7 @@ test("admin login exposes password visibility and knowledge management controls"
   assert.match(adminHtml, /id="adminModal"/);
   assert.match(adminHtml, /id="adminModalPermissions"/);
   assert.match(adminHtml, /PERMISSION_GROUPS/);
-  assert.match(adminHtml, /selectedPermissions\(container\)/);
+  assert.match(adminHtml, /selectedPermissions\("adminModalPermissions"\)/);
   assert.match(adminHtml, /data-view="assistant"/);
   assert.match(adminHtml, /accept="\.md,text\/markdown,text\/plain"/);
   assert.match(worker, /path === "\/api\/assistant\/knowledge"/);
