@@ -1,4 +1,4 @@
-const PASSWORD_ITERATIONS = 310000;
+const PASSWORD_ITERATIONS = 600000;
 
 function b64url(bytes) {
   let value = "";
