@@ -37,6 +37,24 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
         const root = document.documentElement;
         const api = 'https://asfiyae-admin-api.m14m1389kh.workers.dev/api/site/theme';
         const fields = ['primary', 'primaryHover', 'primarySoft', 'bg', 'surface', 'subtle', 'border', 'text', 'muted'];
+        const updateBrandAssets = () => {
+          const color = getComputedStyle(root).getPropertyValue('--primary').trim();
+          if (/^#[0-9a-f]{6}$/i.test(color)) {
+            const values = color.slice(1).match(/../g).map(value => parseInt(value, 16) / 255);
+            const max = Math.max(...values), min = Math.min(...values), delta = max - min;
+            let hue = 0;
+            if (delta) {
+              if (max === values[0]) hue = 60 * (((values[1] - values[2]) / delta) % 6);
+              else if (max === values[1]) hue = 60 * ((values[2] - values[0]) / delta + 2);
+              else hue = 60 * ((values[0] - values[1]) / delta + 4);
+            }
+            hue = (hue + 360) % 360;
+            root.style.setProperty('--asfiyae-logo-filter', 'hue-rotate(' + (hue - 221) + 'deg) saturate(1.18)');
+          }
+          root.dispatchEvent(new Event('asfiyae:themechange'));
+        };
+        updateBrandAssets();
+        new MutationObserver(updateBrandAssets).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
         fetch(api, { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(payload => {
           if (!payload || !payload.theme) return;
           for (const mode of ['light', 'dark']) {
@@ -49,9 +67,8 @@ const path = Astro.props.path ?? (page ? `${page}/` : '');
               }
             }
           }
-          root.dispatchEvent(new Event('asfiyae:themechange'));
-        }).catch(() => {});
-      })();
+          updateBrandAssets();
+        }).catch(() => {});      })();
     </script>
 
     {/* ورودی چرخان فقط هنگام ورود از بیرون سایت؛ پیوندهای داخلی، تازه‌سازی و «برگشت» مستقیم به خود سایت می‌روند. */}
