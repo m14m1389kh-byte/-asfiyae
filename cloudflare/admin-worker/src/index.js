@@ -51,49 +51,49 @@ export class SecurityGuard extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.ctx.blockConcurrencyWhile(async () => {
-      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS failures (kind TEXT NOT NULL, attempted_at INTEGER NOT NULL)");
-      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS failures_kind_time ON failures(kind, attempted_at)");
-      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS blocks (id INTEGER PRIMARY KEY CHECK(id = 1), reason TEXT NOT NULL, blocked_at TEXT NOT NULL)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS failures (ip_hash TEXT NOT NULL, kind TEXT NOT NULL, attempted_at INTEGER NOT NULL)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS failures_ip_kind_time ON failures(ip_hash, kind, attempted_at)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS blocks (ip_hash TEXT PRIMARY KEY, reason TEXT NOT NULL, blocked_at TEXT NOT NULL)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     });
   }
-  async isBlocked() {
-    return this.ctx.storage.sql.exec("SELECT id FROM blocks WHERE id = 1").toArray().length > 0;
+  async isBlocked(ipHash) {
+    return this.ctx.storage.sql.exec("SELECT ip_hash FROM blocks WHERE ip_hash = ?", ipHash).toArray().length > 0;
   }
-  async recordFailure(kind, now, windowMs, threshold, reason) {
-    this.ctx.storage.sql.exec("DELETE FROM failures WHERE kind = ? AND attempted_at < ?", kind, now - windowMs);
-    this.ctx.storage.sql.exec("INSERT INTO failures(kind, attempted_at) VALUES(?, ?)", kind, now);
-    const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE kind = ?", kind).one().count;
+  async recordFailure(ipHash, kind, now, windowMs, threshold, reason) {
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ? AND kind = ? AND attempted_at < ?", ipHash, kind, now - windowMs);
+    this.ctx.storage.sql.exec("INSERT INTO failures(ip_hash, kind, attempted_at) VALUES(?, ?, ?)", ipHash, kind, now);
+    const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind).one().count;
     if (count >= threshold) {
-      this.ctx.storage.sql.exec("INSERT OR REPLACE INTO blocks(id, reason, blocked_at) VALUES(1, ?, ?)", reason, new Date(now).toISOString());
+      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, reason, blocked_at) VALUES(?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET reason = excluded.reason, blocked_at = excluded.blocked_at", ipHash, reason, new Date(now).toISOString());
       return { blocked: true, count, blockedAt: new Date(now).toISOString() };
     }
     return { blocked: false, count };
   }
-  async importFailures(kind, source, timestamps, now, windowMs, threshold, reason) {
-    const marker = "legacy-import:" + source;
+  async importFailures(ipHash, kind, source, timestamps, now, windowMs, threshold, reason) {
+    const marker = "legacy-import:" + ipHash + ":" + source;
     const imported = this.ctx.storage.sql.exec("SELECT value FROM settings WHERE key = ?", marker).toArray()[0];
     if (imported) return { imported: false, blocked: false, count: 0 };
-    this.ctx.storage.sql.exec("DELETE FROM failures WHERE kind = ? AND attempted_at < ?", kind, now - windowMs);
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ? AND kind = ? AND attempted_at < ?", ipHash, kind, now - windowMs);
     for (const timestamp of timestamps) {
       if (Number.isSafeInteger(timestamp) && timestamp > now - windowMs && timestamp <= now) {
-        this.ctx.storage.sql.exec("INSERT INTO failures(kind, attempted_at) VALUES(?, ?)", kind, timestamp);
+        this.ctx.storage.sql.exec("INSERT INTO failures(ip_hash, kind, attempted_at) VALUES(?, ?, ?)", ipHash, kind, timestamp);
       }
     }
     this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES(?, '1')", marker);
-    const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE kind = ?", kind).one().count;
+    const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind).one().count;
     if (count >= threshold) {
-      this.ctx.storage.sql.exec("INSERT OR REPLACE INTO blocks(id, reason, blocked_at) VALUES(1, ?, ?)", reason, new Date(now).toISOString());
+      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, reason, blocked_at) VALUES(?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET reason = excluded.reason, blocked_at = excluded.blocked_at", ipHash, reason, new Date(now).toISOString());
       return { imported: true, blocked: true, count, blockedAt: new Date(now).toISOString() };
     }
     return { imported: true, blocked: false, count };
   }
-  async clearFailures(kind) {
-    this.ctx.storage.sql.exec("DELETE FROM failures WHERE kind = ?", kind);
+  async clearFailures(ipHash, kind) {
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind);
   }
-  async unblock() {
-    this.ctx.storage.sql.exec("DELETE FROM blocks WHERE id = 1");
-    this.ctx.storage.sql.exec("DELETE FROM failures");
+  async unblock(ipHash) {
+    this.ctx.storage.sql.exec("DELETE FROM blocks WHERE ip_hash = ?", ipHash);
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ?", ipHash);
     return true;
   }
   async getValue(key) {
@@ -112,7 +112,7 @@ export class SecurityGuard extends DurableObject {
 }
 function ipGuard(ip, env) {
   if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
-  return env.SECURITY_GUARD.getByName("ip:" + ip);
+  return env.SECURITY_GUARD.getByName("ip-shard:" + String(ip).slice(0, 2));
 }
 function adminGuard(env) {
   if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
@@ -133,7 +133,7 @@ async function migrateLegacyAttempts(ip, env) {
       const parsed = JSON.parse(raw);
       attempts = Array.isArray(parsed.attempts) ? parsed.attempts : [];
     } catch {}
-    const result = await guard.importFailures(source.kind, source.key, attempts, Date.now(), source.window * 1000, source.threshold, source.reason);
+    const result = await guard.importFailures(ipHash, source.kind, source.key, attempts, Date.now(), source.window * 1000, source.threshold, source.reason);
     await env.SECURITY_KV.delete(source.key);
     if (result.blocked) {
       const blockedAt = result.blockedAt || new Date().toISOString();
@@ -143,7 +143,7 @@ async function migrateLegacyAttempts(ip, env) {
   }
 }
 async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
-  const result = await ipGuard(await digestHex(ip), env).recordFailure(kind, Date.now(), windowSeconds * 1000, threshold, reason);
+  const ipHash = await digestHex(ip);\n  const result = await ipGuard(ipHash, env).recordFailure(ipHash, kind, Date.now(), windowSeconds * 1000, threshold, reason);
   if (result.blocked) {
     const blockedAt = result.blockedAt || new Date().toISOString();
     await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason, blockedAt }));
@@ -216,7 +216,7 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
 async function blockedState(ip, env) {
   await migrateLegacyAttempts(ip, env);
   const ipHash = await digestHex(ip);
-  if (await ipGuard(ipHash, env).isBlocked()) {
+  if (await ipGuard(ipHash, env).isBlocked(ipHash)) {
     const raw = await env.SECURITY_KV.get("blocked:" + ipHash);
     try { return raw ? JSON.parse(raw) : { permanent: true, reason: "security_threshold_reached" }; } catch { return { permanent: true, reason: "security_threshold_reached" }; }
   }
@@ -401,7 +401,7 @@ async function handle(request, env) {
         if (failed.blocked) return blockedResponse(headers);
         return json({ error: "mfa_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
       }
-      await ipGuard(await digestHex(ip), env).clearFailures("login");
+      const ipHash = await digestHex(ip);\n      await ipGuard(ipHash, env).clearFailures(ipHash, "login");
       await recordSecurityEvent(env, mfa.enrolled ? "admin_mfa_enrolled" : "admin_login_success", ip);
       return json({ ok: true, token: await sessionToken(env, ip), mfaEnabled: true }, 200, headers);
     } catch (error) {
@@ -443,7 +443,7 @@ async function handle(request, env) {
       const key = "blocked:" + await digestHex(targetIp);
       const existing = await env.SECURITY_KV.get(key);
       if (!existing) return json({ error: "ip_not_blocked" }, 404, headers);
-      await ipGuard(await digestHex(targetIp), env).unblock();
+      const targetHash = await digestHex(targetIp);\n      await ipGuard(targetHash, env).unblock(targetHash);
       await env.SECURITY_KV.delete(key);
       await recordSecurityEvent(env, "ip_unblocked_by_admin", targetIp, { adminIp: ip });
       return json({ ok: true }, 200, headers);
