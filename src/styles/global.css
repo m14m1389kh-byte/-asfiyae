@@ -50,6 +50,7 @@ button, summary { cursor: pointer; }
 .hdr-brand { gap: .35rem; }
 .logo { display: flex; align-items: center; flex-shrink: 0; }
 .logo-img { height: 2.25rem; width: auto; max-width: 11rem; object-fit: contain; }
+.logo-img, .team-logo img { filter: var(--asfiyae-logo-filter, none); }
 .logo-dark, :root[data-theme='dark'] .logo-light { display: none; }
 :root[data-theme='dark'] .logo-dark { display: block; }
 .logo-text { display: grid; line-height: 1.15; }
