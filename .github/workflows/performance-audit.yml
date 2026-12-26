@@ -223,13 +223,17 @@ jobs:
         run: |
           npm ci
           BASE_PATH=/q7n4-vx29-kp/ npm run build
-      - name: Serve both static builds locally
+      - name: Prepare local builds for GitHub Pages-equivalent audits
         run: |
           ln -s . baseline/dist/q7n4-vx29-kp
           ln -s . dist/q7n4-vx29-kp
-          python3 -m http.server 4173 --directory baseline/dist >/tmp/asfiyae-baseline.log 2>&1 &
+          # Replace only the generated test copies' live theme API URL with a same-origin
+          # no-op response; production HTML and the Cloudflare Worker are untouched.
+          find baseline/dist -type f -name '*.html' -exec sed -i 's#https://asfiyae-admin-api.m14m1389kh.workers.dev/api/site/theme#http://127.0.0.1:4173/api/site/theme#g' {} +
+          find dist -type f -name '*.html' -exec sed -i 's#https://asfiyae-admin-api.m14m1389kh.workers.dev/api/site/theme#http://127.0.0.1:4174/api/site/theme#g' {} +
+          node scripts/performance-static-server.mjs baseline/dist 4173 >/tmp/asfiyae-baseline.log 2>&1 &
           echo $! >/tmp/asfiyae-baseline.pid
-          python3 -m http.server 4174 --directory dist >/tmp/asfiyae-candidate.log 2>&1 &
+          node scripts/performance-static-server.mjs dist 4174 >/tmp/asfiyae-candidate.log 2>&1 &
           echo $! >/tmp/asfiyae-candidate.pid
           for url in http://127.0.0.1:4173/q7n4-vx29-kp/fa/ http://127.0.0.1:4174/q7n4-vx29-kp/fa/; do
             ready=0
@@ -255,6 +259,7 @@ jobs:
           audit() {
             local label="$1"; local url="$2"; local device="$3"; local run="$4"
             local output="lighthouse-results/${label}-${device}-${run}.json"
+            echo "Auditing homepage: ${label} ${device} run ${run} — ${url}"
             if [ "$device" = "desktop" ]; then
               lighthouse "$url" --chrome-path="$CHROME" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
             else
@@ -269,8 +274,8 @@ jobs:
           done
       - name: Audit secondary routes on mobile and desktop
         env:
-          BASELINE: https://asfiyae.pages.dev
-          OPTIMIZED: https://perf-comprehensive-optimizat.asfiyae.pages.dev
+          BASELINE: http://127.0.0.1:4173/q7n4-vx29-kp
+          OPTIMIZED: http://127.0.0.1:4174/q7n4-vx29-kp
         run: |
           CHROME="$(which google-chrome || which chromium || which chromium-browser)"
           routes=("fa/works/" "fa/about/" "fa/contact/" "fa/social/" "fa/favorites/" "fa/backstage/" "en/" "en/works/" "en/about/" "en/contact/" "en/social/" "en/favorites/" "en/backstage/")
@@ -279,6 +284,7 @@ jobs:
               for target in baseline optimized; do
                 if [ "$target" = "baseline" ]; then base="$BASELINE"; else base="$OPTIMIZED"; fi
                 output="lighthouse-results/${target}-${route//\//-}${device}.json"
+                echo "Auditing route: ${target} ${route} ${device} — ${base}/${route}"
                 if [ "$device" = "desktop" ]; then
                   lighthouse "$base/$route" --chrome-path="$CHROME" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="$output" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
                 else
