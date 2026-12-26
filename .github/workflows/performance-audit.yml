@@ -27,16 +27,21 @@ jobs:
           cache: npm
       - name: Install dependencies from the committed lockfile
         run: npm ci
-      - name: Build static site
+      - name: Build static site for GitHub Pages
+        env:
+          BASE_PATH: /q7n4-vx29-kp/
         run: npm run build
       - name: Validate generated routes and SEO metadata
+        env:
+          BASE_PATH: /q7n4-vx29-kp/
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import path from 'node:path';
           const site = JSON.parse(fs.readFileSync('data/site.json', 'utf8'));
           const siteUrl = new URL(site.url);
-          const sitemapUrl = new URL('sitemap.xml', siteUrl).href;
+          const basePath = process.env.BASE_PATH || '/';
+          const sitemapUrl = new URL(`${basePath}sitemap.xml`, siteUrl).href;
           const required = ['404.html','robots.txt','sitemap.xml','fa/index.html','en/index.html','fa/works/index.html','en/works/index.html','fa/about/index.html','en/about/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html'];
           const missing = required.filter(file => !fs.existsSync(path.join('dist', file)));
           if (missing.length) throw new Error('Missing generated routes: ' + missing.join(', '));
@@ -134,6 +139,8 @@ jobs:
         run: npm ci
       - name: Build baseline static site
         working-directory: baseline
+        env:
+          BASE_PATH: /q7n4-vx29-kp/
         run: npm run build
       - name: Compare baseline and optimized output sizes
         run: |
