@@ -82,6 +82,8 @@ test("public theme updates repaint the 3D logo and its shadow", () => {
   const styles = readFileSync(new URL("src/styles/global.css", root), "utf8");
   assert.match(base, /asfiyae:themechange/);
   assert.match(logo, /asfiyae:themechange/);
+  assert.match(base, /--asfiyae-logo-filter/);
+  assert.match(styles, /\.logo-img, \.team-logo img \{ filter: var\(--asfiyae-logo-filter, none\); \}/);
   assert.match(logo, /side\.color\.set\(hover\)/);
   assert.match(logo, /gradient\.addColorStop\(0\.5, primary\)/);
   assert.match(styles, /color-mix\(in srgb, var\(--primary\) 38%, transparent\)/);
