@@ -4,7 +4,7 @@ const site = (process.env.ASFIYAE_SITE_URL || "https://asfiyae.pages.dev").repla
 const api = (process.env.ASFIYAE_ADMIN_API_URL || "https://asfiyae-admin-api.m14m1389kh.workers.dev").replace(/\/+$/, "");
 
 async function get(url, options = {}) {
-  return fetch(url, { redirect: "manual", ...options });
+  return fetch(url, options);
 }
 function header(response, name) {
   return response.headers.get(name) || "";
