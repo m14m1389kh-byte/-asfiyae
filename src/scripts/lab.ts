@@ -4,12 +4,30 @@ import {
   Raycaster, Scene, ShaderMaterial, SRGBColorSpace, Texture, TextureLoader, Vector2, WebGLRenderer,
 } from 'three';
 
-type Item = { title: string; meta: string; text: string; image: string; href: string };
+type Item = { title: string; meta: string; text: string; image: string; media?: string; video?: boolean; href: string };
 
 const section = document.querySelector<HTMLElement>('[data-lab]')!;
 const stage = section.querySelector<HTMLElement>('.lab-stage')!;
 const canvas = section.querySelector<HTMLCanvasElement>('.lab-canvas')!;
 const items: Item[] = JSON.parse(section.querySelector('.lab-data')!.textContent!);
+for (let i = items.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  [items[i], items[j]] = [items[j], items[i]];
+}
+const fallback = section.querySelector('.lab-fallback')!;
+fallback.replaceChildren(...items.map((item, i) => {
+  const li = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.labItem = String(i);
+  const title = document.createElement('b');
+  title.textContent = item.title;
+  const meta = document.createElement('small');
+  meta.textContent = item.meta;
+  button.append(title, meta);
+  li.append(button);
+  return li;
+}));
 const modal = document.querySelector<HTMLDialogElement>('#lab-modal')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hoverPointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -20,9 +38,29 @@ const previews: HTMLCanvasElement[] = [];
 function openItem(i: number) {
   const item = items[i];
   const img = modal.querySelector('img')!;
+  const videoHost = modal.querySelector<HTMLElement>('.lab-modal-video')!;
+  videoHost.replaceChildren();
+  img.hidden = !!item.video && !!item.media;
   img.src = item.image || previews[i]?.toDataURL('image/jpeg', 0.85) || '';
-  img.hidden = !img.getAttribute('src');
+  img.hidden ||= !img.getAttribute('src');
   img.alt = item.title;
+  if (item.video && item.media) {
+    try {
+      const parsed = new URL(item.media);
+      const match = (parsed.hostname === 'aparat.com' || parsed.hostname.endsWith('.aparat.com'))
+        ? (parsed.pathname.match(/^\\/v\\/([A-Za-z0-9]+)/) || parsed.pathname.match(/^\\/video\\/video\\/embed\\/videohash\\/([A-Za-z0-9]+)/))
+        : null;
+      if (match) {
+        const iframe = document.createElement('iframe');
+        iframe.src = 'https://www.aparat.com/video/video/embed/videohash/' + match[1] + '/vt/frame?autoplay=1';
+        iframe.title = item.title;
+        iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        videoHost.append(iframe);
+      }
+    } catch {}
+  }
   modal.querySelector('h2')!.textContent = item.title;
   modal.querySelector('.lab-modal-meta')!.textContent = item.meta;
   modal.querySelector('.lab-modal-text')!.textContent = item.text;
@@ -31,6 +69,7 @@ function openItem(i: number) {
 }
 modal.querySelector('[data-lab-close]')!.addEventListener('click', () => modal.close());
 modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+modal.addEventListener('close', () => modal.querySelector('.lab-modal-video')!.replaceChildren());
 section.querySelectorAll<HTMLElement>('[data-lab-item]').forEach((b) =>
   b.addEventListener('click', () => openItem(Number(b.dataset.labItem))),
 );
