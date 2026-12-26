@@ -16,7 +16,7 @@
 
 ## یادداشت میزبانی
 - Cloudflare Pages: دستور `npm run build`، خروجی `dist`. فایل `_redirects` ریشه را ۳۰۱ به `/fa/` می‌برد.
-- GitHub Pages با زیرمسیر: `BASE_PATH=/نام-مخزن/`. گوگل robots.txt داخل زیرمسیر را نمی‌خواند؛ دامنه‌ی اختصاصی بهتر است.
+- GitHub Pages با زیرمسیر: `BASE_PATH=/<project-path>/`. گوگل robots.txt داخل زیرمسیر را نمی‌خواند؛ دامنه‌ی اختصاصی بهتر است.
 
 ## بازگشت تغییرات
 فایل‌های جدید: `src/components/Seo.astro`، `src/utils/seo.ts`، `src/pages/robots.txt.ts`، `src/pages/[sitemap].xml.ts`، `src/pages/[lang]/works/[slug].astro`، `public/seo/`، `public/_redirects`.
