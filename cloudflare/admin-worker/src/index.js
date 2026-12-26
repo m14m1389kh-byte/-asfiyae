@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { base32Encode, passwordHash, verifyPasswordHash, verifyTotp } from "./security-crypto.js";
+import { BLOCK_DURATION_MS, getBlockUntil, isBlockActive } from "./security-policy.js";
 
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
@@ -54,6 +55,9 @@ export class SecurityGuard extends DurableObject {
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS failures (ip_hash TEXT NOT NULL, kind TEXT NOT NULL, attempted_at INTEGER NOT NULL)");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS failures_ip_kind_time ON failures(ip_hash, kind, attempted_at)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS blocks (ip_hash TEXT PRIMARY KEY, ip TEXT NOT NULL, reason TEXT NOT NULL, blocked_at TEXT NOT NULL)");
+      try { this.ctx.storage.sql.exec("ALTER TABLE blocks ADD COLUMN blocked_until INTEGER"); } catch {}
+      const legacyBlocks = this.ctx.storage.sql.exec("SELECT ip_hash, blocked_at FROM blocks WHERE blocked_until IS NULL").toArray();
+      for (const block of legacyBlocks) this.ctx.storage.sql.exec("UPDATE blocks SET blocked_until = ? WHERE ip_hash = ? AND blocked_until IS NULL", getBlockUntil(block.blocked_at), block.ip_hash);
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS admins (email TEXT PRIMARY KEY, password_hash TEXT, permissions TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)");
       const alarm = await this.ctx.storage.getAlarm();
@@ -70,21 +74,23 @@ export class SecurityGuard extends DurableObject {
     await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
   async getBlock(ipHash) {
-    return this.ctx.storage.sql.exec("SELECT ip_hash, ip, reason, blocked_at AS blockedAt FROM blocks WHERE ip_hash = ?", ipHash).toArray()[0] || null;
+    return this.ctx.storage.sql.exec("SELECT ip_hash, ip, reason, blocked_at AS blockedAt, blocked_until AS blockedUntil FROM blocks WHERE ip_hash = ? AND blocked_until > ?", ipHash, Date.now()).toArray()[0] || null;
   }
   async isBlocked(ipHash) {
     return !!(await this.getBlock(ipHash));
   }
   async listBlocked() {
-    return this.ctx.storage.sql.exec("SELECT ip_hash, ip, reason, blocked_at AS blockedAt FROM blocks").toArray();
+    return this.ctx.storage.sql.exec("SELECT ip_hash, ip, reason, blocked_at AS blockedAt, blocked_until AS blockedUntil FROM blocks WHERE blocked_until > ?", Date.now()).toArray();
   }
   async recordFailure(ipHash, ip, kind, now, windowMs, threshold, reason) {
     this.ctx.storage.sql.exec("DELETE FROM failures WHERE ip_hash = ? AND kind = ? AND attempted_at < ?", ipHash, kind, now - windowMs);
     this.ctx.storage.sql.exec("INSERT INTO failures(ip_hash, kind, attempted_at) VALUES(?, ?, ?)", ipHash, kind, now);
     const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind).one().count;
     if (count >= threshold) {
-      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, ip, reason, blocked_at) VALUES(?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET ip = excluded.ip, reason = excluded.reason, blocked_at = excluded.blocked_at", ipHash, ip, reason, new Date(now).toISOString());
-      return { blocked: true, count, blockedAt: new Date(now).toISOString() };
+      const blockedAt = new Date(now).toISOString();
+      const blockedUntil = now + BLOCK_DURATION_MS;
+      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, ip, reason, blocked_at, blocked_until) VALUES(?, ?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET ip = excluded.ip, reason = excluded.reason, blocked_at = excluded.blocked_at, blocked_until = excluded.blocked_until", ipHash, ip, reason, blockedAt, blockedUntil);
+      return { blocked: true, count, blockedAt, blockedUntil };
     }
     return { blocked: false, count };
   }
@@ -101,8 +107,10 @@ export class SecurityGuard extends DurableObject {
     this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES(?, '1')", marker);
     const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE ip_hash = ? AND kind = ?", ipHash, kind).one().count;
     if (count >= threshold) {
-      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, ip, reason, blocked_at) VALUES(?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET ip = excluded.ip, reason = excluded.reason, blocked_at = excluded.blocked_at", ipHash, ip, reason, new Date(now).toISOString());
-      return { imported: true, blocked: true, count, blockedAt: new Date(now).toISOString() };
+      const blockedAt = new Date(now).toISOString();
+      const blockedUntil = now + BLOCK_DURATION_MS;
+      this.ctx.storage.sql.exec("INSERT INTO blocks(ip_hash, ip, reason, blocked_at, blocked_until) VALUES(?, ?, ?, ?, ?) ON CONFLICT(ip_hash) DO UPDATE SET ip = excluded.ip, reason = excluded.reason, blocked_at = excluded.blocked_at, blocked_until = excluded.blocked_until", ipHash, ip, reason, blockedAt, blockedUntil);
+      return { imported: true, blocked: true, count, blockedAt, blockedUntil };
     }
     return { imported: true, blocked: false, count };
   }
@@ -178,7 +186,8 @@ async function migrateLegacyAttempts(ip, env) {
     await env.SECURITY_KV.delete(source.key);
     if (result.blocked) {
       const blockedAt = result.blockedAt || new Date().toISOString();
-      try { await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: true, ip, reason: source.reason, blockedAt })); } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_WRITE_FAILED", ipHash); }
+      const until = result.blockedUntil || getBlockUntil(blockedAt);
+      try { await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: false, ip, reason: source.reason, blockedAt, until })); } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_WRITE_FAILED", ipHash); }
       try { await recordSecurityEvent(env, "ip_blocked_during_security_migration", ip, { attempts: result.count, permanent: true }); } catch (error) { console.error("ASFIYAE_BLOCK_AUDIT_WRITE_FAILED", ipHash); }
     }
   }
@@ -188,7 +197,8 @@ async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
   const result = await ipGuard(ipHash, env).recordFailure(ipHash, ip, kind, Date.now(), windowSeconds * 1000, threshold, reason);
   if (result.blocked) {
     const blockedAt = result.blockedAt || new Date().toISOString();
-    try { await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: true, ip, reason, blockedAt })); } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_WRITE_FAILED", await digestHex(ip)); }
+    const until = result.blockedUntil || getBlockUntil(blockedAt);
+    try { await env.SECURITY_KV.put("blocked:" + ipHash, JSON.stringify({ permanent: false, ip, reason, blockedAt, until })); } catch (error) { console.error("ASFIYAE_BLOCK_INDEX_WRITE_FAILED", await digestHex(ip)); }
     try { await recordSecurityEvent(env, "ip_blocked_" + kind, ip, { attempts: result.count, permanent: true }); } catch (error) { console.error("ASFIYAE_BLOCK_AUDIT_WRITE_FAILED", await digestHex(ip)); }
   }
   return result;
@@ -299,18 +309,21 @@ async function blockedState(ip, env) {
   await migrateLegacyAttempts(ip, env);
   const ipHash = await digestHex(ip);
   const durableBlock = await ipGuard(ipHash, env).getBlock(ipHash);
-  if (durableBlock) return { permanent: true, ip: durableBlock.ip, reason: durableBlock.reason, blockedAt: durableBlock.blockedAt };
+  if (durableBlock) return { permanent: false, ip: durableBlock.ip, reason: durableBlock.reason, blockedAt: durableBlock.blockedAt, until: durableBlock.blockedUntil };
   const key = "blocked:" + ipHash;
   const raw = await env.SECURITY_KV.get(key);
   if (!raw) return null;
   let state;
   try { state = JSON.parse(raw); } catch { await env.SECURITY_KV.delete(key); return null; }
-  if (state.permanent === true) return state;
-  if (state.until && state.until <= Date.now()) { await env.SECURITY_KV.delete(key); return null; }
-  return state;
+  // Convert legacy permanent rate-limit records to a finite cooldown based on their original timestamp.
+  if (state.permanent === true && !state.until) state.until = getBlockUntil(state.blockedAt);
+  if (!isBlockActive(state.until)) { await env.SECURITY_KV.delete(key); return null; }
+  return { ...state, permanent: false };
 }
-function blockedResponse(headers) {
-  return json({ error: "ip_blocked", message: "شما به‌دلیل تلاش مشکوک برای ورود به پنل مدیریت، توسط سامانه امنیتی محدود شده‌اید." }, 403, headers);
+function blockedResponse(headers, block) {
+  const retryAfter = block && Number.isFinite(Number(block.until)) ? Math.max(1, Math.ceil((Number(block.until) - Date.now()) / 1000)) : null;
+  const responseHeaders = retryAfter ? Object.assign({}, headers, { "retry-after": String(retryAfter) }) : headers;
+  return json({ error: "ip_blocked", message: "به‌دلیل چند تلاش ناموفق، ورود موقتاً محدود شده است. کمی بعد دوباره تلاش کنید.", retryAfter }, 403, responseHeaders);
 }
 async function sessionToken(env, ip, adminEmail) {
   const sid = crypto.randomUUID();
@@ -460,7 +473,8 @@ async function handle(request, env) {
   const headers = corsHeaders(origin);
   if (!env.SECURITY_KV || !env.SECURITY_GUARD) return json({ error: "security_storage_unavailable" }, 503, headers);
   const ip = clientIp(request);
-  if (await blockedState(ip, env)) return blockedResponse(headers);
+  const activeBlock = await blockedState(ip, env);
+  if (activeBlock) return blockedResponse(headers, activeBlock);
   if (path === "/api/health" && request.method === "GET") return json({ ok: true }, 200, headers);
   // Published assistant knowledge is read-only to visitors; only an authenticated administrator can replace it.
   if (path === "/api/assistant/knowledge" && request.method === "GET") {
@@ -488,7 +502,7 @@ async function handle(request, env) {
       const sharedOk = equal(data.username, env.ADMIN_USERNAME) && await verifyAdminPassword(data.password, env, auth);
       if (!sharedOk) {
         const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
-        if (failed.blocked) return blockedResponse(headers);
+        if (failed.blocked) return blockedResponse(headers, { until: failed.blockedUntil });
         return json({ error: "invalid_credentials", remainingAttempts: 3 - failed.count }, 401, headers);
       }
       const primaryEmail = await ensurePrimaryAdmin(auth, env);
@@ -507,7 +521,7 @@ async function handle(request, env) {
         if (typeof data.personalPassword !== "string") return json({ personalPasswordRequired: true }, 200, headers);
         if (!await verifyPasswordHash(data.personalPassword, admin.passwordHash)) {
           const failed = await recordFailure(ip, "login", env, LOGIN_WINDOW_SECONDS, 3, "three_failed_logins");
-          if (failed.blocked) return blockedResponse(headers);
+          if (failed.blocked) return blockedResponse(headers, { until: failed.blockedUntil });
           return json({ error: "personal_credentials_invalid", remainingAttempts: 3 - failed.count }, 401, headers);
         }
       }
