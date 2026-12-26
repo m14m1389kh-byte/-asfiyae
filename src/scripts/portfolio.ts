@@ -5,15 +5,6 @@ const one = <T extends Element = HTMLElement>(s: string) => root.querySelector<T
 const cards = all('.pf-card');
 const groups = all('.pf-group');
 
-if (mode === 'home' && cards.length) {
-  const grid = one('.pf-carousel');
-  for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [cards[i], cards[j]] = [cards[j], cards[i]];
-  }
-  cards.forEach((card) => grid.append(card));
-}
-
 // علاقه‌مندی‌ها
 const KEY = 'asfiyae-favorites';
 const read = (): string[] => {
@@ -38,7 +29,7 @@ function paint() {
 // فیلتر دسته و سایز
 const params = new URLSearchParams(location.search);
 const known = (v: string | null) => (groups.some((g) => g.dataset.group === v) ? v! : '');
-let category = mode === 'home' ? '' : mode === 'works' ? known(params.get('category')) : '';
+let category = mode === 'home' ? groups[0].dataset.group! : mode === 'works' ? known(params.get('category')) : '';
 let size = ['vertical', 'horizontal'].includes(params.get('tag') ?? '') && mode === 'works' ? params.get('tag')! : '';
 
 function filter() {
