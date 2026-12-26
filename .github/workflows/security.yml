@@ -40,7 +40,7 @@ jobs:
 
   live-smoke:
     name: Non-destructive production security smoke test
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
