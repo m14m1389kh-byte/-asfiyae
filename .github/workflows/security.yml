@@ -29,8 +29,10 @@ jobs:
         run: npm ci
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
-      - name: Syntax-check the Cloudflare Worker
-        run: node --check cloudflare/admin-worker/src/index.js
+      - name: Run cryptographic security regression tests
+        run: npm run test:security
+      - name: Syntax-check the Cloudflare Worker and crypto module
+        run: node --check cloudflare/admin-worker/src/index.js && node --check cloudflare/admin-worker/src/security-crypto.js
 
   codeql:
     name: CodeQL static analysis
