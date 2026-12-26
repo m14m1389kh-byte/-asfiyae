@@ -21,6 +21,8 @@ requireHeader(home, "strict-transport-security", /max-age=31536000/i);
 requireHeader(home, "content-security-policy", /object-src 'none'/i);
 requireHeader(home, "x-content-type-options", /nosniff/i);
 requireHeader(home, "referrer-policy", /strict-origin-when-cross-origin/i);
+assert.doesNotMatch(header(home, "content-security-policy"), /script-src[^;]*'unsafe-inline'/i, "Inline scripts must be hash-authorized");
+assert.match(header(home, "content-security-policy"), /script-src-attr 'none'/i, "Inline event-handler attributes must be blocked");
 assert.doesNotMatch(header(home, "content-security-policy"), /(?:^|[\s;])https:(?:[\s;]|$)|(?:^|[\s;])wss:(?:[\s;]|$)/, "Public CSP must not use wildcard network schemes");
 assert.notEqual(header(home, "access-control-allow-origin"), "*", "Public Pages must not expose wildcard CORS");
 
@@ -36,6 +38,8 @@ assert.equal(admin.status, 200, "Admin UI should be served");
 requireHeader(admin, "cache-control", /no-store/i);
 requireHeader(admin, "content-security-policy", /frame-ancestors 'none'/i);
 requireHeader(admin, "x-frame-options", /DENY/i);
+assert.doesNotMatch(header(admin, "content-security-policy"), /script-src[^;]*'unsafe-inline'/i, "Admin inline scripts must be hash-authorized");
+assert.match(header(admin, "content-security-policy"), /script-src-attr 'none'/i, "Admin inline event-handler attributes must be blocked");
 
 console.log("Admin UI security headers", {
   cacheControl: header(admin, "cache-control"),
