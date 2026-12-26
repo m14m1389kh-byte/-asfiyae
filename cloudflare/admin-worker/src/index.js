@@ -458,14 +458,22 @@ async function handle(request, env) {
     }
     if (path === "/api/sessions" && request.method === "DELETE") {
       const current = await readSession(request, env);
-      const listed = await env.SECURITY_KV.list({ prefix: "session:", limit: 1000 });
+      const targetId = url.searchParams.get("id");
       let revoked = 0;
-      for (const item of listed.keys) {
-        if (url.searchParams.get("others") === "true" && item.name === "session:" + current?.sid) continue;
-        await env.SECURITY_KV.delete(item.name);
-        revoked++;
+      if (targetId) {
+        if (!/^[0-9a-f-]{36}$/i.test(targetId)) return json({ error: "invalid_session_id" }, 400, headers);
+        const key = "session:" + targetId;
+        const existing = await env.SECURITY_KV.get(key);
+        if (existing) { await env.SECURITY_KV.delete(key); revoked = 1; }
+      } else {
+        const listed = await env.SECURITY_KV.list({ prefix: "session:", limit: 1000 });
+        for (const item of listed.keys) {
+          if (url.searchParams.get("others") === "true" && item.name === "session:" + current?.sid) continue;
+          await env.SECURITY_KV.delete(item.name);
+          revoked++;
+        }
       }
-      await recordSecurityEvent(env, "admin_sessions_revoked", ip, { revoked });
+      await recordSecurityEvent(env, "admin_sessions_revoked", ip, { revoked, targetId: targetId || null, othersOnly: url.searchParams.get("others") === "true" });
       return json({ ok: true, revoked }, 200, headers);
     }
     if (path === "/api/security/events" && request.method === "GET") {
