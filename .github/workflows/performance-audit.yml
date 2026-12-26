@@ -231,6 +231,9 @@ jobs:
           # no-op response; production HTML and the Cloudflare Worker are untouched.
           find baseline/dist -type f -name '*.html' -exec sed -i 's#https://asfiyae-admin-api.m14m1389kh.workers.dev/api/site/theme#http://127.0.0.1:4173/api/site/theme#g' {} +
           find dist -type f -name '*.html' -exec sed -i 's#https://asfiyae-admin-api.m14m1389kh.workers.dev/api/site/theme#http://127.0.0.1:4174/api/site/theme#g' {} +
+          # Recompute inline-script CSP hashes after the test-only URL substitution.
+          (cd baseline && node scripts/generate-csp.mjs)
+          node scripts/generate-csp.mjs
           node scripts/performance-static-server.mjs baseline/dist 4173 >/tmp/asfiyae-baseline.log 2>&1 &
           echo $! >/tmp/asfiyae-baseline.pid
           node scripts/performance-static-server.mjs dist 4174 >/tmp/asfiyae-candidate.log 2>&1 &
