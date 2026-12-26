@@ -30,6 +30,11 @@ test("admin login uses allowlisted email and personal passwords without OTP UI",
   assert.doesNotMatch(adminHtml, /otpField|mfaSetup|one-time-code/);
   assert.match(worker, /path === "\/api\/admins"/);
   assert.match(worker, /path === "\/api\/login"/);
+  assert.match(worker, /path === "\/api\/me"/);
+  assert.match(adminHtml, /function can\\(permission\\)/);
+  for (const permission of ["content:read","content:create","content:update","content:delete","media:upload","media:delete","security:read","security:unblock","sessions:read","sessions:revoke"]) {
+    assert.ok(worker.includes(permission), "Worker should enforce " + permission);
+  }
   assert.match(worker, /validPersonalPassword/);
   assert.match(worker, /content:create/);
   assert.match(worker, /media:upload/);
