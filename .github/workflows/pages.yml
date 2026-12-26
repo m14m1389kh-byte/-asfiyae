@@ -32,7 +32,7 @@ jobs:
         run: npm ci
       - name: Build site for the GitHub Pages project URL
         env:
-          BASE_PATH: /asfiyae/
+          BASE_PATH: /q7n4-vx29-kp/
         run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
