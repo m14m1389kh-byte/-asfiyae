@@ -34,6 +34,9 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import path from 'node:path';
+          const site = JSON.parse(fs.readFileSync('data/site.json', 'utf8'));
+          const siteUrl = new URL(site.url);
+          const sitemapUrl = new URL('sitemap.xml', siteUrl).href;
           const required = ['404.html','robots.txt','sitemap.xml','fa/index.html','en/index.html','fa/works/index.html','en/works/index.html','fa/about/index.html','en/about/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html'];
           const missing = required.filter(file => !fs.existsSync(path.join('dist', file)));
           if (missing.length) throw new Error('Missing generated routes: ' + missing.join(', '));
@@ -42,7 +45,7 @@ jobs:
             const lang = route.startsWith('fa/') ? 'fa' : 'en';
             if (!html.includes('<title>') || !html.includes('</title>')) throw new Error('Missing title: ' + route);
             if (!html.includes('name="description"')) throw new Error('Missing description: ' + route);
-            if (!html.includes('rel="canonical"') || !html.includes('https://asfiyae.ir/')) throw new Error('Invalid production canonical: ' + route);
+            if (!html.includes('rel="canonical"') || !html.includes(siteUrl.origin + '/')) throw new Error('Invalid configured canonical: ' + route);
             if (!html.includes('<html lang="' + lang + '"')) throw new Error('Missing document language: ' + route);
           }
           for (const route of ['fa/index.html','en/index.html','fa/about/index.html','en/about/index.html','fa/works/index.html','en/works/index.html','fa/contact/index.html','en/contact/index.html','fa/social/index.html','en/social/index.html']) {
@@ -69,9 +72,9 @@ jobs:
             if (!html.includes('noindex')) throw new Error('Expected noindex on placeholder page: ' + route);
           }
           const robots = fs.readFileSync('dist/robots.txt','utf8');
-          if (!robots.includes('https://asfiyae.ir/sitemap.xml')) throw new Error('robots.txt sitemap origin is incorrect');
+          if (!robots.includes(sitemapUrl)) throw new Error('robots.txt sitemap URL does not match data/site.json');
           const sitemap = fs.readFileSync('dist/sitemap.xml','utf8');
-          if (!sitemap.includes('https://asfiyae.ir/')) throw new Error('Sitemap does not use the production domain');
+          if (!sitemap.includes(siteUrl.href)) throw new Error('Sitemap does not use the configured site URL');
           console.log('Validated required routes, titles, descriptions, language attributes, canonical URLs, robots.txt and sitemap.xml.');
           NODE
       - name: Verify generated internal links
