@@ -1,3 +1,5 @@
+import { DurableObject } from "cloudflare:workers";
+
 const API = "https://api.github.com";
 const COOKIE = "asfiyae_admin";
 const SESSION_SECONDS = 8 * 60 * 60;
@@ -6,6 +8,8 @@ const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "we
 const LOGIN_WINDOW_SECONDS = 24 * 60 * 60;
 const INVALID_SESSION_WINDOW_SECONDS = 30 * 24 * 60 * 60;
 const SECURITY_EVENT_SECONDS = 30 * 24 * 60 * 60;
+const SESSION_IDLE_SECONDS = 30 * 60;
+const PASSWORD_ITERATIONS = 310000;
 
 function json(data, status, headers) {
   return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({
@@ -19,12 +23,183 @@ function json(data, status, headers) {
     "strict-transport-security": "max-age=31536000"
   }, headers || {}) });
 }
-function bodyExceedsLimit(request, maxBytes) {
-  const raw = request.headers.get("content-length");
-  if (!raw) return false;
-  const size = Number(raw);
-  return !Number.isSafeInteger(size) || size < 0 || size > maxBytes;
+async function boundedRequest(request, maxBytes) {
+  const rawLength = request.headers.get("content-length");
+  if (rawLength !== null && (!/^\\d+$/.test(rawLength) || Number(rawLength) > maxBytes)) return null;
+  if (!request.body) return request;
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    size += part.value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(part.value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  const headers = new Headers(request.headers);
+  headers.delete("content-length");
+  return new Request(request.url, { method: request.method, headers, body: bytes });
 }
+export class SecurityGuard extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ctx.blockConcurrencyWhile(async () => {
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS failures (kind TEXT NOT NULL, attempted_at INTEGER NOT NULL)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS failures_kind_time ON failures(kind, attempted_at)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS blocks (id INTEGER PRIMARY KEY CHECK(id = 1), reason TEXT NOT NULL, blocked_at TEXT NOT NULL)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    });
+  }
+  async isBlocked() {
+    return this.ctx.storage.sql.exec("SELECT id FROM blocks WHERE id = 1").toArray().length > 0;
+  }
+  async recordFailure(kind, now, windowMs, threshold, reason) {
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE kind = ? AND attempted_at < ?", kind, now - windowMs);
+    this.ctx.storage.sql.exec("INSERT INTO failures(kind, attempted_at) VALUES(?, ?)", kind, now);
+    const count = this.ctx.storage.sql.exec("SELECT COUNT(*) AS count FROM failures WHERE kind = ?", kind).one().count;
+    if (count >= threshold) {
+      this.ctx.storage.sql.exec("INSERT OR REPLACE INTO blocks(id, reason, blocked_at) VALUES(1, ?, ?)", reason, new Date(now).toISOString());
+      return { blocked: true, count, blockedAt: new Date(now).toISOString() };
+    }
+    return { blocked: false, count };
+  }
+  async clearFailures(kind) {
+    this.ctx.storage.sql.exec("DELETE FROM failures WHERE kind = ?", kind);
+  }
+  async unblock() {
+    this.ctx.storage.sql.exec("DELETE FROM blocks WHERE id = 1");
+    this.ctx.storage.sql.exec("DELETE FROM failures");
+    return true;
+  }
+  async getValue(key) {
+    const row = this.ctx.storage.sql.exec("SELECT value FROM settings WHERE key = ?", key).toArray()[0];
+    return row ? row.value : null;
+  }
+  async putValue(key, value) {
+    this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value);
+  }
+  async consumeTotpStep(step) {
+    const row = this.ctx.storage.sql.exec("SELECT value FROM settings WHERE key = 'totp-last-step'").toArray()[0];
+    if (row && step <= Number(row.value)) return false;
+    this.ctx.storage.sql.exec("INSERT INTO settings(key, value) VALUES('totp-last-step', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(step));
+    return true;
+  }
+}
+function ipGuard(ip, env) {
+  if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
+  return env.SECURITY_GUARD.getByName("ip:" + ip);
+}
+function adminGuard(env) {
+  if (!env.SECURITY_GUARD) throw new Error("security_guard_unavailable");
+  return env.SECURITY_GUARD.getByName("admin-auth");
+}
+async function recordFailure(ip, kind, env, windowSeconds, threshold, reason) {
+  const result = await ipGuard(await digestHex(ip), env).recordFailure(kind, Date.now(), windowSeconds * 1000, threshold, reason);
+  if (result.blocked) {
+    const blockedAt = result.blockedAt || new Date().toISOString();
+    await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason, blockedAt }));
+    await recordSecurityEvent(env, "ip_blocked_" + kind, ip, { attempts: result.count, permanent: true });
+  }
+  return result;
+}
+function base32Encode(bytes) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0, value = 0, output = "";
+  for (const byte of bytes) {
+    value = (value << 8) | byte; bits += 8;
+    while (bits >= 5) { output += alphabet[(value >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits) output += alphabet[(value << (5 - bits)) & 31];
+  return output;
+}
+function base32Decode(input) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0, value = 0;
+  const output = [];
+  for (const char of input.toUpperCase().replace(/=+$/g, "").replace(/\\s/g, "")) {
+    const index = alphabet.indexOf(char);
+    if (index < 0) throw new Error("invalid_totp_secret");
+    value = (value << 5) | index; bits += 5;
+    if (bits >= 8) { output.push((value >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return new Uint8Array(output);
+}
+async function totpAt(secret, step) {
+  const key = await crypto.subtle.importKey("raw", base32Decode(secret), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const counter = new Uint8Array(8);
+  let n = step;
+  for (let i = 7; i >= 0; i--) { counter[i] = n & 255; n = Math.floor(n / 256); }
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, counter));
+  const offset = mac[mac.length - 1] & 15;
+  const binary = ((mac[offset] & 127) << 24) | (mac[offset + 1] << 16) | (mac[offset + 2] << 8) | mac[offset + 3];
+  return String(binary % 1000000).padStart(6, "0");
+}
+async function verifyTotp(secret, code, now = Date.now()) {
+  if (!/^\\d{6}$/.test(String(code || ""))) return null;
+  const current = Math.floor(now / 30000);
+  for (const step of [current - 1, current, current + 1]) {
+    if (step >= 0 && equal(await totpAt(secret, step), String(code))) return step;
+  }
+  return null;
+}
+async function passwordHash(password, saltBytes = crypto.getRandomValues(new Uint8Array(16))) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations: PASSWORD_ITERATIONS }, key, 256));
+  return "pbkdf2-sha256$" + PASSWORD_ITERATIONS + "$" + b64url(saltBytes) + "$" + b64url(bits);
+}
+async function verifyPasswordHash(password, encoded) {
+  const parts = String(encoded || "").split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256" || Number(parts[1]) < 100000 || Number(parts[1]) > 1000000) return false;
+  try {
+    const salt = fromB64(parts[2]);
+    const expected = parts[3];
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: Number(parts[1]) }, key, 256));
+    return equal(b64url(bits), expected);
+  } catch { return false; }
+}
+async function verifyAdminPassword(password, env, auth) {
+  const stored = env.ADMIN_PASSWORD_HASH || await auth.getValue("password-hash");
+  if (stored) return verifyPasswordHash(password, stored);
+  if (!env.ADMIN_PASSWORD || !equal(password, env.ADMIN_PASSWORD)) return false;
+  await auth.putValue("password-hash", await passwordHash(password));
+  return true;
+}
+function totpUri(secret, username) {
+  const label = encodeURIComponent("Asfiyae:" + String(username || "admin"));
+  return "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Asfiyae&algorithm=SHA1&digits=6&period=30";
+}
+async function verifyLoginMfa(data, env, auth) {
+  let secret = env.ADMIN_TOTP_SECRET || await auth.getValue("totp-secret");
+  if (!secret) {
+    let pending = null;
+    try { pending = JSON.parse(await auth.getValue("totp-pending") || "null"); } catch {}
+    if (!pending || pending.expiresAt <= Date.now()) {
+      secret = base32Encode(crypto.getRandomValues(new Uint8Array(20)));
+      pending = { secret, expiresAt: Date.now() + 10 * 60 * 1000 };
+      await auth.putValue("totp-pending", JSON.stringify(pending));
+    } else secret = pending.secret;
+    if (!data.otp) return { setupRequired: true, secret, uri: totpUri(secret, data.username) };
+    const step = await verifyTotp(secret, data.otp);
+    if (step === null || !(await auth.consumeTotpStep(step))) return { invalid: true };
+    await auth.putValue("totp-secret", secret);
+    await auth.putValue("totp-pending", "");
+    return { ok: true, enrolled: true };
+  }
+  if (!data.otp) return { required: true };
+  const step = await verifyTotp(secret, data.otp);
+  if (step === null || !(await auth.consumeTotpStep(step))) return { invalid: true };
+  return { ok: true };
+}
+async function boundedRequestUnused() { return false; }
+
 function hasJsonContentType(request) {
   return /^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "");
 }
@@ -55,7 +230,12 @@ async function recordSecurityEvent(env, type, ip, extra = {}) {
   console.warn("ASFIYAE_SECURITY_EVENT", JSON.stringify({ type, ipHash: await digestHex(ip), at, ...extra }));
 }
 async function blockedState(ip, env) {
-  const key = "blocked:" + await digestHex(ip);
+  const ipHash = await digestHex(ip);
+  if (await ipGuard(ipHash, env).isBlocked()) {
+    const raw = await env.SECURITY_KV.get("blocked:" + ipHash);
+    try { return raw ? JSON.parse(raw) : { permanent: true, reason: "security_threshold_reached" }; } catch { return { permanent: true, reason: "security_threshold_reached" }; }
+  }
+  const key = "blocked:" + ipHash;
   const raw = await env.SECURITY_KV.get(key);
   if (!raw) return null;
   let state;
@@ -70,8 +250,10 @@ function blockedResponse(headers) {
 async function sessionToken(env, ip) {
   const sid = crypto.randomUUID();
   const ipHash = await digestHex(ip);
-  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now()/1000) + SESSION_SECONDS, sid, ipHash })));
-  await env.SECURITY_KV.put("session:" + sid, ipHash, { expirationTtl: SESSION_SECONDS });
+  const now = Date.now();
+  const exp = Math.floor(now / 1000) + SESSION_SECONDS;
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp, sid, ipHash })));
+  await env.SECURITY_KV.put("session:" + sid, JSON.stringify({ ipHash, createdAt: now, lastSeenAt: now }), { expirationTtl: SESSION_SECONDS });
   return payload + "." + await sign(payload, env.SESSION_SECRET);
 }
 async function readSession(request, env) {
@@ -90,25 +272,31 @@ async function readSession(request, env) {
 async function validSession(request, env) {
   const payload = await readSession(request, env);
   if (!payload) return false;
-  return await env.SECURITY_KV.get("session:" + payload.sid) === payload.ipHash;
+  const key = "session:" + payload.sid;
+  const raw = await env.SECURITY_KV.get(key);
+  if (!raw) return false;
+  let state;
+  try {
+    state = JSON.parse(raw);
+    if (!state || typeof state !== "object") throw new Error("legacy");
+  } catch {
+    if (raw !== payload.ipHash) return false;
+    state = { ipHash: raw, createdAt: Date.now(), lastSeenAt: Date.now() };
+  }
+  const now = Date.now();
+  if (state.ipHash !== payload.ipHash || now - Number(state.lastSeenAt || 0) > SESSION_IDLE_SECONDS * 1000) {
+    await env.SECURITY_KV.delete(key);
+    return false;
+  }
+  state.lastSeenAt = now;
+  const ttl = Math.max(1, payload.exp - Math.floor(now / 1000));
+  await env.SECURITY_KV.put(key, JSON.stringify(state), { expirationTtl: ttl });
+  return true;
 }
 async function trackInvalidSession(request, env, ip) {
   if (!request.headers.has("authorization")) return false;
-  const key = "bad-session:" + await digestHex(ip);
-  let attempts = [];
-  try {
-    const previous = JSON.parse(await env.SECURITY_KV.get(key) || "{}");
-    attempts = Array.isArray(previous.attempts) ? previous.attempts.filter(at => Number.isFinite(at) && Date.now() - at < INVALID_SESSION_WINDOW_SECONDS * 1000) : [];
-  } catch {}
-  attempts.push(Date.now());
-  if (attempts.length >= 5) {
-    const blockedAt = new Date().toISOString();
-    await env.SECURITY_KV.put("blocked:" + await digestHex(ip), JSON.stringify({ permanent: true, ip, reason: "repeated_invalid_sessions", blockedAt }));
-    await recordSecurityEvent(env, "ip_blocked_after_invalid_sessions", ip, { attempts: attempts.length, permanent: true });
-    return true;
-  }
-  await env.SECURITY_KV.put(key, JSON.stringify({ attempts }), { expirationTtl: INVALID_SESSION_WINDOW_SECONDS });
-  return false;
+  const result = await recordFailure(ip, "invalid-session", env, INVALID_SESSION_WINDOW_SECONDS, 5, "repeated_invalid_sessions");
+  return result.blocked;
 }
 function isAparatVideoUrl(value) {
   try {
